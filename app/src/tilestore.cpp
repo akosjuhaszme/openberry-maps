@@ -411,8 +411,15 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
     if (status == 304) {
         if (maxAge == -2) {
             QString p = tilePath(z, x, y);
+            QFile f(p);
+            QByteArray body;
+            if (f.open(QIODevice::ReadOnly)) body = f.readAll();
             QFile::remove(p);
             QFile::remove(p.left(p.size() - 4) + ".meta");
+            if (!body.isEmpty()) {
+                setStatus(QString());
+                emit tileReady(k, QString(), body);
+            }
             return;
         }
         qint64 oldExpiry = 0;
