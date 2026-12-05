@@ -680,9 +680,11 @@ Page {
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Bottom
             visible: page.searching
-            // Dark like the app theme: StandardListItem text is white in the
-            // dark theme (a white panel made the suggestions unreadable).
-            background: Color.create("#202124")
+            // Follows the active Cascades theme: StandardListItem titles are
+            // white in the dark theme and near-black in the bright one, so the
+            // panel must match or the titles become unreadable.
+            background: Application.themeSupport.theme.colorTheme.style == VisualStyle.Dark
+                        ? Color.create("#202124") : Color.create("#f8f9fa")
 
             ListView {
                 id: suggestionList
