@@ -8,6 +8,18 @@ permissions:
   contents: read
 
 jobs:
+  host-tests:
+    name: Host unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure host tests
+        run: cmake -S tests -B build/host-tests
+      - name: Build host tests
+        run: cmake --build build/host-tests
+      - name: Run host tests
+        run: ctest --test-dir build/host-tests --output-on-failure
+
   bar:
     name: BB10 app .bar
     runs-on: ubuntu-24.04
