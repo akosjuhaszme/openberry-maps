@@ -17,10 +17,9 @@ namespace bb { namespace device { class VibrationController; } }
 //
 // Each fix is projected onto the route (map-matching on the nearest segment
 // around the last position); from that come the next manoeuvre and its
-// distance, remaining time/distance and ETA. EEA safety requirements for a
-// Google route shown on a non-Google map: while driving the route is
-// recalculated at least every 15 s, and when the GPS position is old or
-// imprecise the precise manoeuvre guidance is suspended (degraded state).
+// distance, remaining time/distance and ETA. While driving the route is
+// periodically recalculated, and when the GPS position is old or imprecise
+// the precise manoeuvre guidance is suspended (degraded state).
 // Leaving the route (3 fixes farther than max(35 m, 2x accuracy)) reroutes.
 class Navigator : public QObject
 {
