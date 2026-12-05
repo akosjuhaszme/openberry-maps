@@ -15,8 +15,8 @@ and decisions (in Italian): [PROGETTO.md](PROGETTO.md).
 ## Build requirements
 
 - BlackBerry 10 NDK 10.3.1 in `C:\bbndk` (the packager needs its bundled JRE 1.7).
-- mbedTLS (TLS 1.2) from the sibling `BBport` project:
-  `../BBport/third_party/mbedtls` (see `app/BerryMaps.pro`).
+- mbedTLS 2.28.9 (TLS 1.2), vendored in `third_party/mbedtls`; no sibling
+  checkout is required.
 
 ## Keys (never in the repository)
 

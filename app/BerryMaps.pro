@@ -23,8 +23,8 @@ HEADERS += src/geo.hpp \
            src/tls/tlsnetworkaccessmanager.hpp src/tls/tlsnetworkreply.hpp \
            src/tls/bbportlog.hpp
 
-# Native TLS 1.2 (mbedTLS) vendored in BBport, as in MiniBrowser/BerryProbe.
-MBEDTLS_DIR = $$quote($$_PRO_FILE_PWD_/../../BBport/third_party/mbedtls)
+# Native TLS 1.2 (mbedTLS) vendored in this repository.
+MBEDTLS_DIR = $$quote($$_PRO_FILE_PWD_/../third_party/mbedtls)
 device {
     DEFINES += BBPORT_HAVE_NATIVE_TLS
     INCLUDEPATH += $$quote($$MBEDTLS_DIR/include)
