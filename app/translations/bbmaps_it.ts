@@ -12,6 +12,7 @@
     <message><source>%1 km away</source><translation>A %1 km da te</translation></message>
     <message><source>About</source><translation>Info</translation></message>
     <message><source>Settings</source><translation>Impostazioni</translation></message>
+    <message><source>Send debug log</source><translation>Invia log di debug</translation></message>
     <message><source>Search</source><translation>Cerca</translation></message>
     <message><source>Following</source><translation>Segue</translation></message>
     <message><source>Location</source><translation>Posizione</translation></message>

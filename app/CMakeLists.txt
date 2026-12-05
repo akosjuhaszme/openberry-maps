@@ -18,6 +18,7 @@ qt4_wrap_cpp(MOC_SOURCES
     src/beaconsubmitter.hpp
     src/invokehandler.hpp
     src/locationservice.hpp
+    src/bpscompass.hpp
     src/mapcontroller.hpp
     src/navigator.hpp
     src/networklocator.hpp
@@ -61,6 +62,7 @@ add_custom_target(OpenBerryMapsTranslations DEPENDS ${TRANSLATION_QM_FILES})
 
 add_executable(OpenBerryMaps
     src/beaconsubmitter.cpp
+    src/bpscompass.cpp
     src/invokehandler.cpp
     src/locationservice.cpp
     src/main.cpp
@@ -88,7 +90,6 @@ target_include_directories(OpenBerryMaps PRIVATE
     src/tls
     "$ENV{QNX_TARGET}/usr/include/qt4/QtGui"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtNetwork"
-    "$ENV{QNX_TARGET}/usr/include/qt4/QtSensors"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtMobility"
     ../third_party/opus/include
 )
@@ -102,12 +103,12 @@ target_link_libraries(OpenBerryMaps PRIVATE
     bbmultimedia
     QtDeclarative
     QtLocationSubset
-    QtSensors
     QtNetwork
     QtGui
     QtCore
     wifi
     bbplatform
+    bps
     mbedtls3
     "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/opus/lib/armv7/libopus.a"
     socket
