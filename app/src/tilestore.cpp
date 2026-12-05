@@ -161,11 +161,11 @@ QString TileStore::urlTemplate() const
         return "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
     if (m_source == "carto-voyager") {
         if (requestStyle() == "dark_all")
-            return "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png";
-        return "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
+            return "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}@2x.png";
+        return "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png";
     }
     if (m_source == "carto-dark-matter")
-        return "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png";
+        return "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}@2x.png";
     return m_customUrl;
 }
 

@@ -371,7 +371,7 @@ bool doRequest(Conn &c, const TileJob &job, Response *r, QString *error)
     QElapsedTimer deadline;
     deadline.start();
     QByteArray req = "GET " + job.path + " HTTP/1.1\r\nHost: " + c.host +
-                     "\r\nUser-Agent: BerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/bb-maps)\r\nAccept-Encoding: identity\r\n";
+                     "\r\nUser-Agent: BerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/openberry-maps)\r\nAccept-Encoding: identity\r\n";
     if (!job.etag.isEmpty()) req += "If-None-Match: " + job.etag + "\r\n";
     req += "\r\n";
     int written = 0;
