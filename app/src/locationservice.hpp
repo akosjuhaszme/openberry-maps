@@ -60,6 +60,8 @@ signals:
     void statusChanged();
 
 private slots:
+    void startSensors();
+    void sensorsSurvived();
     void onPosition(const QGeoPositionInfo &info);
     void onTimeout();
     void onTick();
