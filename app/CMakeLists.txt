@@ -26,7 +26,8 @@ set(TRANSLATION_TS_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/translations/bbmaps_hu.ts"
     "${CMAKE_CURRENT_SOURCE_DIR}/translations/bbmaps_it.ts"
 )
-find_program(QT_LRELEASE_EXECUTABLE NAMES lrelease lrelease-qt4 REQUIRED)
+find_program(QT_LRELEASE_EXECUTABLE NAMES lrelease lrelease-qt4 lrelease-qt5
+    HINTS /usr/lib/qt5/bin /usr/lib/x86_64-linux-gnu/qt5/bin /usr/lib/aarch64-linux-gnu/qt5/bin REQUIRED)
 set(TRANSLATION_QM_FILES)
 set(TRANSLATION_QRC_CONTENT "<RCC><qresource prefix=\"/translations\">")
 foreach(TS_FILE ${TRANSLATION_TS_FILES})
