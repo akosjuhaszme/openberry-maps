@@ -1,30 +1,56 @@
-# BerryMaps
+# OpenBerry Maps
 
-Native maps app for BlackBerry 10 (tested on a Q5): configurable OpenStreetMap/CARTO
-base maps, GPS position, Photon search, Nominatim reverse geocoding, Valhalla
-directions and turn-by-turn guidance (car, walk, bike). No API keys needed. Design notes,
-measurements and decisions (in Italian): [PROGETTO.md](PROGETTO.md).
+OpenBerry Maps is a native maps and turn-by-turn navigation app for BlackBerry 10.
+It provides configurable raster maps, GPS and network positioning, place search,
+reverse geocoding, and car, bicycle, and pedestrian routing. No account or API keys
+are required.
 
-## Layout
+This is a fork of <a href="https://github.com/damianolampisti00/BerryMaps">BerryMaps</a>
+by Damiano Lampisti, licensed under GPL-3.0. See [LICENSE](LICENSE) and
+[THIRD_PARTY.md](THIRD_PARTY.md) for the upstream licence and third-party notices.
+The upstream Italian design notes are preserved in [PROGETTO.md](PROGETTO.md).
 
-- `app/` – BerryMaps (Cascades, Qt 4.8). `powershell -File app\package.ps1 -Install`
-  builds, packages and installs it on the phone over SSH (root).
-- `probe/` – BerryProbe, the "Fase 0" hardware diagnostic app.
-- `tools/installbar.sh` – unsigned .bar installer run on the phone as root.
+## Services and attribution
 
-## Build requirements
+- Map tiles: OpenStreetMap Standard by default; CARTO Voyager, CARTO Dark Matter,
+  or a custom HTTPS tile source can be selected. OpenStreetMap data ©
+  [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL;
+  CARTO tiles © [CARTO](https://carto.com/attributions). The app displays the
+  selected map source's attribution on the map.
+- Routing: [Valhalla](https://github.com/valhalla/valhalla); road data ©
+  OpenStreetMap contributors.
+- Place search and autocomplete: [Photon](https://photon.komoot.io/) by Komoot,
+  based on OpenStreetMap data.
+- Reverse geocoding: [Nominatim](https://nominatim.org/), based on OpenStreetMap data.
+- Network positioning: [beaconDB](https://beacondb.net/); optional contribution of
+  good GPS observations is off by default.
 
-- BlackBerry 10 NDK 10.3.1 in `C:\bbndk` (the packager needs its bundled JRE 1.7).
-- mbedTLS 2.28.9 (TLS 1.2), vendored in `third_party/mbedtls`; no sibling
-  checkout is required.
+Public services are rate-limited and have no availability guarantees. The app
+respects their usage policies; configure alternative service endpoints in settings
+where supported.
 
-## Services (no keys)
+## Build and install
 
-Search service endpoints can be overridden with the `services/photonBaseUrl` and
-`services/nominatimBaseUrl` settings. Defaults are `https://photon.komoot.io/api/`
-and `https://nominatim.openstreetmap.org`.
+The GitHub Actions workflow builds an unsigned development `.bar` for every push
+and pull request using the XIAZY BlackBerry 10 toolchain. Download the
+`openberrymaps-dev-bar` artifact from a workflow run to install that build.
 
-Base maps default to keyless OpenStreetMap Standard. CARTO Voyager, CARTO Dark Matter,
-and a custom HTTPS tile URL template can be selected in map settings.
+For a local build, use BlackBerry 10 NDK 10.3.1 and the vendored mbedTLS 2.28.9.
+On Windows, `powershell -File app\package.ps1` builds and packages the app.
 
-Log: `/accounts/1000/shared/misc/berrymaps.log`.
+To install on a rooted BlackBerry 10 phone, configure the phone IP and root SSH
+key in the local `package.config.ps1` file, then run
+`powershell -File app\package.ps1 -Install`. This copies and installs the `.bar`
+over SSH as root. To install manually, copy the `.bar` and `tools/installbar.sh`
+to the phone's Downloads folder, open a root shell, and run
+`cat /accounts/1000/shared/downloads/installbar.sh | sh -s -- <file.bar>`.
+The helper uses the phone's QNX package installer; a rooted device is required.
+
+## Repository layout
+
+- `app/` – OpenBerry Maps application (Cascades, Qt 4.8).
+- `probe/` – BerryProbe hardware diagnostic app.
+- `tools/installbar.sh` – on-device unsigned `.bar` installer.
+
+The app's log is written to
+`/accounts/1000/shared/misc/openberrymaps.log`.

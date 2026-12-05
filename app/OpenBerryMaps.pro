@@ -1,6 +1,6 @@
-APP_NAME = BerryMaps
+APP_NAME = OpenBerryMaps
 
-# BerryMaps, Fase 1: map engine (see ../PROGETTO.md). Configurable OSM/CARTO
+# OpenBerry Maps, Fase 1: map engine (see ../PROGETTO.md). Configurable OSM/CARTO
 # tiles over a keep-alive TLS pool, with a source-specific disk cache.
 
 CONFIG += qt warn_on cascades10 mobility

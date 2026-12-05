@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(BerryMaps LANGUAGES CXX)
+project(OpenBerryMaps LANGUAGES CXX)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/arm/o.le-v7-g")
 
@@ -22,7 +22,7 @@ qt4_wrap_cpp(MOC_SOURCES
     OPTIONS -DBBPORT_HAVE_NATIVE_TLS
 )
 
-add_executable(BerryMaps
+add_executable(OpenBerryMaps
     src/beaconsubmitter.cpp
     src/invokehandler.cpp
     src/locationservice.cpp
@@ -42,9 +42,9 @@ add_executable(BerryMaps
     ${MOC_SOURCES}
 )
 
-target_compile_definitions(BerryMaps PRIVATE BBPORT_HAVE_NATIVE_TLS)
-target_compile_options(BerryMaps PRIVATE -fno-use-cxa-atexit)
-target_include_directories(BerryMaps PRIVATE
+target_compile_definitions(OpenBerryMaps PRIVATE BBPORT_HAVE_NATIVE_TLS)
+target_compile_options(OpenBerryMaps PRIVATE -fno-use-cxa-atexit)
+target_include_directories(OpenBerryMaps PRIVATE
     src
     src/tls
     "$ENV{QNX_TARGET}/usr/include/qt4/QtGui"
@@ -55,7 +55,7 @@ target_include_directories(BerryMaps PRIVATE
     ../third_party/opus/include
 )
 
-target_link_libraries(BerryMaps PRIVATE
+target_link_libraries(OpenBerryMaps PRIVATE
     bbcascades
     bb
     bbdata

@@ -18,7 +18,7 @@ namespace {
 
 const int kDebounceMs = 400;
 const int kMinChars = 2;
-const char *kUserAgent = "BerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/openberry-maps)";
+const char *kUserAgent = "OpenBerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/openberry-maps)";
 const char *kPhotonUrl = "https://photon.komoot.io/api/";
 const char *kNominatimUrl = "https://nominatim.openstreetmap.org";
 

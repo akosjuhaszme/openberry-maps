@@ -1,21 +1,21 @@
 ﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
 <qnx xmlns="http://www.qnx.com/schemas/application/1.0">
-    <id>it.berrymaps.app</id>
+    <id>io.github.akosjuhaszme.openberrymaps</id>
     <configuration name="Device-CMake">
        <entryPointType>Qnx/Cascades</entryPointType>
        <platformArchitecture>armle-v7</platformArchitecture>
-       <asset path="build/cmake/arm/o.le-v7-g/BerryMaps" entry="true" type="Qnx/Elf">BerryMaps</asset>
+       <asset path="build/cmake/arm/o.le-v7-g/OpenBerryMaps" entry="true" type="Qnx/Elf">OpenBerryMaps</asset>
     </configuration>
     <configuration name="Device-Release">
        <entryPointType>Qnx/Cascades</entryPointType>
        <platformArchitecture>armle-v7</platformArchitecture>
-       <asset path="arm/o.le-v7/BerryMaps.so" entry="true" type="Qnx/Elf">BerryMaps.so</asset>
+       <asset path="arm/o.le-v7/OpenBerryMaps.so" entry="true" type="Qnx/Elf">OpenBerryMaps.so</asset>
     </configuration>
-    <name>BerryMaps</name>
+    <name>OpenBerry Maps</name>
     <versionNumber>0.1.1</versionNumber>
     <buildId>42</buildId>
-    <description>Mappe Google native per BlackBerry 10.</description>
-    <author>BerryMaps</author>
+    <description>Open-source maps and navigation for BlackBerry 10.</description>
+    <author>OpenBerry Maps</author>
     <cascadesTheme>dark</cascadesTheme>
     <initialWindow>
         <autoOrients>false</autoOrients>
@@ -26,13 +26,13 @@
     </icon>
     <asset path="icon.png">icon.png</asset>
     <asset path="assets">assets</asset>
-    <!-- Places from other apps (PROGETTO.md §24). The Q5 has no BlackBerry Maps
-         app and Contacts/Calendar invoke it by name, so BerryMaps takes what is
+    <!-- Places from other apps (PROGETTO.md §24). Contacts/Calendar invoke it by
+         name, so OpenBerry Maps takes what is
          sent without a fixed target: shared addresses, geo: URIs, full Google
          Maps links and BB10 map requests. -->
-    <invoke-target id="it.berrymaps.app.open">
+    <invoke-target id="io.github.akosjuhaszme.openberrymaps.open">
         <type>APPLICATION</type>
-        <invoke-target-name>BerryMaps</invoke-target-name>
+        <invoke-target-name>OpenBerry Maps</invoke-target-name>
         <icon>
             <image>icon.png</image>
         </icon>
@@ -70,7 +70,7 @@
     <permission>access_wifi_public</permission>
     <!-- navigation keeps guiding with the app minimized -->
     <permission>run_when_backgrounded</permission>
-    <!-- berrymaps.log copy and the API key file live in shared/misc -->
+    <!-- openberrymaps.log copy lives in shared/misc -->
     <permission>access_shared</permission>
     <env var="LD_LIBRARY_PATH" value="app/native/lib:/usr/lib/qt4/lib"/>
 </qnx>

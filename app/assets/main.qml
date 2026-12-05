@@ -1101,7 +1101,7 @@ Page {
                         topPadding: ui.du(2)
                         bottomPadding: ui.du(2)
                         Label {
-                            text: "BerryMaps " + map.version
+                            text: "OpenBerry Maps " + map.version
                             textStyle.base: SystemDefaults.TextStyles.TitleText
                         }
                         Header { title: "Gesti" }
@@ -1117,7 +1117,7 @@ Page {
                         Header { title: "Dati" }
                         Label {
                             multiline: true
-                            text: "Mappa: " + map.attribution + ".\nRicerca, indirizzi, percorsi e orari dei mezzi: Google Maps."
+                            text: "Mappa: " + map.attribution + ".\nRicerca: Photon; indirizzi: Nominatim; percorsi: Valhalla; posizione da rete: beaconDB."
                         }
                     }
                 }

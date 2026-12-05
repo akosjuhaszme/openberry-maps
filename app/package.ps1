@@ -40,8 +40,8 @@ $full = "$ver.$build"
 # --- build ---
 New-Item -ItemType Directory -Force "$c\build" | Out-Null
 Push-Location "$c\build"
-if (-not (Test-Path Makefile)) {
-    qmake ..\BerryMaps.pro -spec blackberry-armv7le-qcc CONFIG+=device CONFIG+=release
+if (-not (Test-Path Makefile) -or -not (Select-String -Path Makefile -Pattern 'OpenBerryMaps\.pro' -Quiet)) {
+    qmake ..\OpenBerryMaps.pro -spec blackberry-armv7le-qcc CONFIG+=device CONFIG+=release
 }
 make -j4
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw 'make failed' }
@@ -51,11 +51,11 @@ Pop-Location
 $s = "$c\stage"
 Remove-Item $s -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$s\arm\o.le-v7" | Out-Null
-Copy-Item "$c\build\o.le-v7\BerryMaps.so" "$s\arm\o.le-v7\"
+Copy-Item "$c\build\o.le-v7\OpenBerryMaps.so" "$s\arm\o.le-v7\"
 Copy-Item "$c\assets" "$s\assets" -Recurse
 Copy-Item "$c\icon.png", "$c\bar-descriptor.xml" $s
 Push-Location $s
-$bar = "$c\BerryMaps-$full-armv7.bar"
+$bar = "$c\OpenBerryMaps-$full-armv7.bar"
 blackberry-nativepackager -package $bar bar-descriptor.xml -configuration Device-Release -devMode
 Pop-Location
 Write-Host "Created $bar (version $full)"

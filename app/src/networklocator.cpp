@@ -161,7 +161,7 @@ bool NetworkLocator::locate()
     QNetworkRequest req(QUrl("https://api.beacondb.net/v1/geolocate"));
     req.setRawHeader("Content-Type", "application/json");
     // beaconDB asks every client to identify itself.
-    req.setRawHeader("User-Agent", "BerryMaps/0.1 (BlackBerry 10)");
+    req.setRawHeader("User-Agent", "OpenBerryMaps/0.1 (BlackBerry 10)");
     m_reply = m_nam->post(req, json);
     connect(m_reply, SIGNAL(finished()), this, SLOT(onReply()));
     bbportLog(QString("[net] posizione da rete: %1 reti Wi-Fi, %2 celle").arg(aps.size()).arg(towers.size()));
