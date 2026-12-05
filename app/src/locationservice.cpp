@@ -3,6 +3,7 @@
 #include "bbportlog.hpp"
 
 #include <QtCore/qmath.h>
+#include <QSettings>
 #include <bb/location/PositionErrorCode>
 
 namespace {
@@ -123,16 +124,10 @@ void LocationService::start()
     connect(m_src, SIGNAL(updateTimeout()), this, SLOT(onTimeout()));
     bbportLog("[gps] start: startUpdates");
     m_src->startUpdates();
-    bbportLog("[gps] start: compass + magnetometer");
-
-    m_compass = new QCompass(this);
-    m_compass->setSkipDuplicates(true);
-    m_magnet = new QMagnetometer(this);
-    m_magnet->setSkipDuplicates(true);
-    m_compass->start();
-    m_magnet->start();
-
-    bbportLog("[gps] start: sensors started");
+    // The compass/magnetometer start crashed the app on a Passport (log ended at
+    // "compass + magnetometer"). Start them later, outside start(), behind a
+    // crash guard: if the app dies while they start, the next run skips them.
+    QTimer::singleShot(2000, this, SLOT(startSensors()));
     m_running = true;
     m_stationary = false;
     m_sinceStart.start();
@@ -147,6 +142,41 @@ void LocationService::start()
     }
 }
 
+void LocationService::startSensors()
+{
+    if (!m_running || m_compass || m_magnet) return;
+    QSettings settings;
+    if (settings.value("location/sensorCrashGuard", false).toBool()) {
+        bbportLog("[gps] compass disabled: the app crashed while starting it last time");
+        return;
+    }
+    settings.setValue("location/sensorCrashGuard", true);
+    settings.sync();
+    bbportLog("[gps] sensors: new QCompass");
+    m_compass = new QCompass(this);
+    m_compass->setSkipDuplicates(true);
+    bbportLog("[gps] sensors: QCompass start");
+    bool compassOk = m_compass->start();
+    bbportLog(QString("[gps] sensors: QCompass start -> %1").arg(compassOk));
+    bbportLog("[gps] sensors: new QMagnetometer");
+    m_magnet = new QMagnetometer(this);
+    m_magnet->setSkipDuplicates(true);
+    bbportLog("[gps] sensors: QMagnetometer start");
+    bool magnetOk = m_magnet->start();
+    bbportLog(QString("[gps] sensors: QMagnetometer start -> %1").arg(magnetOk));
+    // Clear the guard only after the first readings had time to arrive.
+    QTimer::singleShot(3000, this, SLOT(sensorsSurvived()));
+}
+
+void LocationService::sensorsSurvived()
+{
+    QSettings settings;
+    if (!settings.value("location/sensorCrashGuard", false).toBool()) return;
+    settings.setValue("location/sensorCrashGuard", false);
+    settings.sync();
+    bbportLog("[gps] sensors: running fine");
+}
+
 void LocationService::stop()
 {
     m_tick.stop();
@@ -155,6 +185,8 @@ void LocationService::stop()
         delete m_src;
         m_src = 0;
     }
+    // Sensors that ran until a normal stop did not crash: clear the guard.
+    if (m_compass || m_magnet) sensorsSurvived();
     delete m_compass;
     m_compass = 0;
     delete m_magnet;
