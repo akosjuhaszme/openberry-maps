@@ -2,12 +2,12 @@
 #include "tilefetcher.hpp"
 #include "bbportlog.hpp"
 
-#include <QDate>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QCryptographicHash>
 #include <QList>
 #include <QSettings>
 #include <QThread>
@@ -17,9 +17,6 @@
 namespace {
 
 const int kConnections = 3;
-// CARTO's free tier is 5M tiles/month (non-commercial): this cap only guards
-// against a runaway loop, it is never reached by normal use.
-const int kDailyTileLimit = 30000;
 const qint64 kCacheMaxBytes = 200LL * 1024 * 1024;
 const qint64 kCacheTrimTo = 160LL * 1024 * 1024;
 const qint64 kRetryAfterFailureMs = 5000;
@@ -84,44 +81,36 @@ private:
 } // namespace
 
 TileStore::TileStore(QObject *parent) :
-    QObject(parent), m_fetcher(0), m_style("voyager"), m_quotaCount(0)
+    QObject(parent), m_fetcher(0), m_source("osm"), m_style("voyager")
 {
-    m_fetcher = new TileFetcher("basemaps.cartocdn.com", kConnections, this);
+    m_fetcher = new TileFetcher(QByteArray(), kConnections, this);
     connect(m_fetcher, SIGNAL(finished(QString,int,QByteArray,QByteArray,int,QString)),
             this, SLOT(onFetched(QString,int,QByteArray,QByteArray,int,QString)));
 
-    // Voyager tiles stay where they always were; the night style lives in a
-    // "dark" subfolder, so the startup trim covers both.
-    m_baseRoot = QDir::homePath() + "/tiles/carto";
-    m_cacheRoot = m_baseRoot;
+    m_baseRoot = QDir::homePath() + "/tiles";
+    QSettings s;
+    m_source = s.value("map/tileSource", "osm").toString();
+    if (m_source != "osm" && m_source != "carto-voyager"
+            && m_source != "carto-dark-matter" && m_source != "custom")
+        m_source = "osm";
+    m_customUrl = s.value("map/customTileUrl").toString();
+    m_customAttribution = s.value("map/customTileAttribution").toString();
+    updateCacheRoot();
     QDir().mkpath(m_cacheRoot);
     CacheMaintenance *maint = new CacheMaintenance(m_baseRoot, QStringList()
             << QDir::homePath() + "/tiles/roadmap"    // Google tiles (<= 0.1.0.5)
-            << m_baseRoot + "/dark"                   // un-toned night tiles (0.1.0.23-25)
-            << m_baseRoot + "/night"                  // night tiles with the old dark halos (<= 0.1.0.27)
-            << m_baseRoot + "/night2");               // night tiles with lightened halos (0.1.0.28)
+            << QDir::homePath() + "/tiles/carto/dark" // old style-specific CARTO cache
+            << QDir::homePath() + "/tiles/carto/night"
+            << QDir::homePath() + "/tiles/carto/night2");
     connect(maint, SIGNAL(finished()), maint, SLOT(deleteLater()));
     maint->start(QThread::LowPriority);
 
-    // The key is read from a file, never compiled in or logged (PROGETTO.md §11).
-    const QString keyFiles[2] = { QString("/accounts/1000/shared/misc/berrymaps_cartokey.txt"),
-                                  QDir::homePath() + "/berrymaps_cartokey.txt" };
-    for (int i = 0; i < 2 && m_apiKey.isEmpty(); ++i) {
-        QFile f(keyFiles[i]);
-        if (f.open(QIODevice::ReadOnly)) m_apiKey = QString::fromUtf8(f.readAll()).trimmed();
-    }
-
-    QSettings s;
-    m_quotaDay = s.value("quota/carto/day").toString();
-    m_quotaCount = s.value("quota/carto/count").toInt();
-    // Leftovers of the Google tile source (<= 0.1.0.5).
+    // Leftovers of the Google tile source and the removed CARTO request counter.
     s.remove("tiles");
     s.remove("quota/day");
     s.remove("quota/count");
+    s.remove("quota/carto");
     s.remove("map/source");
-
-    if (m_apiKey.isEmpty())
-        setStatus("Chiave mappa mancante: /accounts/1000/shared/misc/berrymaps_cartokey.txt");
 }
 
 TileStore::~TileStore()
@@ -145,18 +134,102 @@ bool TileStore::parseKey(const QString &key, int *z, int *x, int *y)
     return true;
 }
 
-QString TileStore::rootFor(const QString &style) const
+QString TileStore::cacheId() const
 {
-    // "night3": Dark Matter composed at download (see tilefetcher.cpp); a new
-    // folder whenever the look changes, the old one goes in the startup trim.
-    return style == "dark_all" ? m_baseRoot + "/night3" : m_baseRoot;
+    if (m_source != "custom") return m_source;
+    QByteArray hash = QCryptographicHash::hash(m_customUrl.toUtf8(), QCryptographicHash::Md5).toHex();
+    return "custom-" + QString::fromLatin1(hash);
+}
+
+QString TileStore::requestStyle() const
+{
+    if (m_source == "carto-dark-matter") return "dark_all";
+    if (m_source == "carto-voyager") return m_style;
+    return "standard";
+}
+
+QString TileStore::rootFor(const QString &sourceId, const QString &style) const
+{
+    QString root = m_baseRoot + "/" + sourceId;
+    if (sourceId == "carto-voyager" && style == "dark_all") root += "/night3";
+    return root;
+}
+
+QString TileStore::urlTemplate() const
+{
+    if (m_source == "osm")
+        return "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    if (m_source == "carto-voyager") {
+        if (requestStyle() == "dark_all")
+            return "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png";
+        return "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png";
+    }
+    if (m_source == "carto-dark-matter")
+        return "https://basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png";
+    return m_customUrl;
+}
+
+QString TileStore::jobKey(const QString &tileKey, const QString &sourceId, const QString &style) const
+{
+    return sourceId + "|" + style + "|" + tileKey;
+}
+
+void TileStore::updateCacheRoot()
+{
+    m_cacheRoot = rootFor(cacheId(), requestStyle());
+}
+
+void TileStore::persistSource()
+{
+    QSettings s;
+    s.setValue("map/tileSource", m_source);
+    s.setValue("map/customTileUrl", m_customUrl);
+    s.setValue("map/customTileAttribution", m_customAttribution);
+}
+
+QString TileStore::attribution() const
+{
+    if (m_source == "osm") return QString::fromUtf8("© OpenStreetMap contributors");
+    if (m_source == "custom") return m_customAttribution;
+    return QString::fromUtf8("© OpenStreetMap contributors, © CARTO");
+}
+
+void TileStore::setTileSource(const QString &source)
+{
+    if (source != "osm" && source != "carto-voyager"
+            && source != "carto-dark-matter" && source != "custom")
+        return;
+    if (source == m_source) return;
+    m_source = source;
+    persistSource();
+    updateCacheRoot();
+    QDir().mkpath(m_cacheRoot);
+    m_inflight.clear();
+    m_failedAt.clear();
+    setStatus(QString());
+    emit sourceChanged();
+}
+
+void TileStore::setCustomTileSource(const QString &url, const QString &attributionText)
+{
+    if (m_customUrl == url && m_customAttribution == attributionText && m_source == "custom") return;
+    m_customUrl = url.trimmed();
+    m_customAttribution = attributionText.trimmed();
+    m_source = "custom";
+    persistSource();
+    updateCacheRoot();
+    QDir().mkpath(m_cacheRoot);
+    m_inflight.clear();
+    m_failedAt.clear();
+    setStatus(QString());
+    emit sourceChanged();
 }
 
 void TileStore::setStyle(const QString &style)
 {
     if (style == m_style) return;
     m_style = style;
-    m_cacheRoot = rootFor(style);
+    updateCacheRoot();
     QDir().mkpath(m_cacheRoot);
     // Requests of the other style still in flight are kept for its cache but
     // never shown (see onFetched); their keys must not block this style's.
@@ -206,76 +279,99 @@ void TileStore::setStatus(const QString &text)
     emit statusChanged(text);
 }
 
-bool TileStore::quotaAllows()
-{
-    QString today = QDate::currentDate().toString(Qt::ISODate);
-    if (today != m_quotaDay) {
-        m_quotaDay = today;
-        m_quotaCount = 0;
-    }
-    return m_quotaCount < kDailyTileLimit;
-}
-
 void TileStore::request(int z, int x, int y, int priority)
 {
+    if (m_source == "custom" && m_customAttribution.isEmpty()) {
+        setStatus("Inserisci l'attribuzione per la sorgente personalizzata");
+        return;
+    }
     QString k = key(z, x, y);
-    if (m_inflight.contains(k)) return;
-    if (nowMs() - m_failedAt.value(k, 0) < kRetryAfterFailureMs) return;
+    QString id = cacheId();
+    QString style = requestStyle();
+    QString requestKey = jobKey(k, id, style);
+    if (m_inflight.contains(requestKey)) return;
+    if (nowMs() - m_failedAt.value(requestKey, 0) < kRetryAfterFailureMs) return;
     QString fresh = freshTileUrl(z, x, y);
     if (!fresh.isEmpty()) {
         emit tileReady(k, fresh);
         return;
     }
-    if (m_apiKey.isEmpty()) return;
     Want w = { z, x, y, priority };
     startFetch(w);
 }
 
 void TileStore::startFetch(const Want &w)
 {
-    if (!quotaAllows()) {
-        setStatus(QString("Limite giornaliero di %1 tessere raggiunto").arg(kDailyTileLimit));
+    QString k = key(w.z, w.x, w.y);
+    QString id = cacheId();
+    QString style = requestStyle();
+    QString templ = urlTemplate();
+    if (m_source == "custom" && m_customAttribution.isEmpty()) {
+        setStatus("Inserisci l'attribuzione per la sorgente personalizzata");
         return;
     }
-    QString k = key(w.z, w.x, w.y);
+    QString url = templ;
+    url.replace("{z}", QString::number(w.z));
+    url.replace("{x}", QString::number(w.x));
+    url.replace("{y}", QString::number(w.y));
+    QUrl parsed(url);
+    if (!parsed.isValid() || parsed.scheme() != "https" || parsed.host().isEmpty()
+            || parsed.port(-1) != -1) {
+        setStatus("URL tessere non valido: serve un modello HTTPS con {z}, {x} e {y}");
+        return;
+    }
+    if (m_source == "custom" && (templ.indexOf("{z}") < 0 || templ.indexOf("{x}") < 0
+                                 || templ.indexOf("{y}") < 0)) {
+        setStatus("URL tessere non valido: servono i segnaposto {z}, {x} e {y}");
+        return;
+    }
     qint64 expiry = 0;
     QByteArray etag;
     bool haveFile = QFile::exists(tilePath(w.z, w.x, w.y)) && readMeta(w.z, w.x, w.y, &expiry, &etag);
     TileJob job;
-    job.key = m_style + ":" + k;      // the style travels with the request
-    job.path = QString("/rastertiles/%1/%2/%3/%4@2x.png?key=%5")
-                   .arg(m_style).arg(w.z).arg(w.x).arg(w.y).arg(m_apiKey).toUtf8();
+    job.key = jobKey(k, id, style);
+    job.host = parsed.host().toUtf8();
+    job.path = parsed.encodedPath();
+    if (job.path.isEmpty()) job.path = "/";
+    if (!parsed.encodedQuery().isEmpty()) job.path += "?" + parsed.encodedQuery();
     job.etag = haveFile ? etag : QByteArray();   // expired copy on disk -> revalidate
     job.priority = w.priority;
-    m_inflight.insert(k);
-    ++m_quotaCount;
+    job.composeNight = style == "dark_all"
+            && (m_source == "carto-voyager" || m_source == "carto-dark-matter");
+    m_inflight.insert(job.key);
     m_fetcher->enqueue(job);
 }
 
 void TileStore::setWanted(const QSet<QString> &keys)
 {
     QSet<QString> jobKeys;
-    foreach (const QString &k, keys) jobKeys.insert(m_style + ":" + k);
+    QString id = cacheId();
+    QString style = requestStyle();
+    foreach (const QString &k, keys) jobKeys.insert(jobKey(k, id, style));
     m_fetcher->setWanted(jobKeys);
     // Jobs dropped from the fetcher queue would otherwise stay "in flight"
     // forever and never be asked again when scrolled back into view.
     QList<QString> stale;
     foreach (const QString &k, m_inflight)
-        if (!keys.contains(k)) stale << k;
+        if (!jobKeys.contains(k)) stale << k;
     foreach (const QString &k, stale) m_inflight.remove(k);
 }
 
 void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &body,
                           const QByteArray &etag, int maxAge, const QString &error)
 {
-    const QString style = jobKey.section(':', 0, 0);
-    const QString k = jobKey.section(':', 1);
+    QStringList parts = jobKey.split('|');
+    if (parts.size() != 3) return;
+    const QString sourceId = parts.at(0);
+    const QString style = parts.at(1);
+    const QString k = parts.at(2);
     int z, x, y;
     if (!parseKey(k, &z, &x, &y)) return;
-    if (style != m_style) {
-        // Arrived after a day/night switch: cache it for later, don't show it.
+    const bool current = sourceId == cacheId() && style == requestStyle();
+    if (!current) {
+        // Arrived after a source/style switch: cache it for later, don't show it.
         if (status == 200 && !body.isEmpty()) {
-            QString p = QString("%1/%2/%3/%4.png").arg(rootFor(style)).arg(z).arg(x).arg(y);
+            QString p = QString("%1/%2/%3/%4.png").arg(rootFor(sourceId, style)).arg(z).arg(x).arg(y);
             QDir().mkpath(QFileInfo(p).absolutePath());
             QFile f(p);
             if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(body);
@@ -285,10 +381,7 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
         }
         return;
     }
-    m_inflight.remove(k);
-    QSettings s;
-    s.setValue("quota/carto/day", m_quotaDay);
-    s.setValue("quota/carto/count", m_quotaCount);
+    m_inflight.remove(jobKey);
     const qint64 expiry = nowSecs() + (maxAge > 0 ? maxAge : kDefaultMaxAgeSecs);
 
     if (status == 200 && !body.isEmpty()) {
@@ -313,10 +406,7 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
         emit tileReady(k, QUrl::fromLocalFile(tilePath(z, x, y)).toString());
         return;
     }
-    m_failedAt.insert(k, nowMs());
-    if (status == 401 || status == 403)
-        setStatus(QString("Chiave mappa CARTO rifiutata (HTTP %1)").arg(status));
-    else
-        setStatus(status == 0 ? "Rete non disponibile: " + error
-                              : QString("Errore tessere HTTP %1").arg(status));
+    m_failedAt.insert(jobKey, nowMs());
+    setStatus(status == 0 ? "Rete non disponibile: " + error
+                          : QString("Errore tessere HTTP %1").arg(status));
 }

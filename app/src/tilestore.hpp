@@ -9,13 +9,7 @@
 
 class TileFetcher;
 
-// Base map tiles on disk + daily guard (PROGETTO.md §4.2, §18).
-//
-// Source: CARTO Voyager @2x (OpenStreetMap data), free key, 5M tiles/month for
-// non-commercial use. Measured headers: "public, max-age=15552000" (180 days)
-// plus ETag. A tile is shown only while fresh; once expired it is revalidated
-// with If-None-Match (304 = still valid) before being shown again.
-// Files: <data>/tiles/carto/z/x/y.png plus y.meta ("expiry-epoch etag").
+// Configurable raster tile sources with a source-specific disk cache.
 class TileStore : public QObject
 {
     Q_OBJECT
@@ -33,13 +27,19 @@ public:
     void setWanted(const QSet<QString> &keys);
 
     QString status() const { return m_status; }
-    // "voyager" (day) or "dark_all" (night, CARTO Dark Matter).
+    QString tileSource() const { return m_source; }
+    QString customTileUrl() const { return m_customUrl; }
+    QString customTileAttribution() const { return m_customAttribution; }
+    QString attribution() const;
+    void setTileSource(const QString &source);
+    void setCustomTileSource(const QString &url, const QString &attribution);
     void setStyle(const QString &style);
     QString style() const { return m_style; }
 
 signals:
     void tileReady(const QString &key, const QString &fileUrl);
     void statusChanged(const QString &text);
+    void sourceChanged();
 
 private slots:
     void onFetched(const QString &key, int status, const QByteArray &body,
@@ -49,24 +49,29 @@ private:
     struct Want { int z, x, y, priority; };
 
     QString tilePath(int z, int x, int y) const;
-    QString rootFor(const QString &style) const;
+    QString cacheId() const;
+    QString requestStyle() const;
+    QString rootFor(const QString &cacheId, const QString &style) const;
+    QString urlTemplate() const;
+    QString jobKey(const QString &tileKey, const QString &cacheId, const QString &style) const;
+    void updateCacheRoot();
+    void persistSource();
     bool readMeta(int z, int x, int y, qint64 *expiry, QByteArray *etag) const;
     void writeMeta(int z, int x, int y, qint64 expiry, const QByteArray &etag);
     void startFetch(const Want &w);
-    bool quotaAllows();
     void setStatus(const QString &text);
     static bool parseKey(const QString &key, int *z, int *x, int *y);
 
     TileFetcher *m_fetcher;
-    QString m_apiKey;
     QSet<QString> m_inflight;
     QHash<QString, qint64> m_failedAt;       // ms epoch of the last failure, for backoff
     QString m_cacheRoot;     // current style's folder
-    QString m_baseRoot;      // <data>/tiles/carto
+    QString m_baseRoot;      // <data>/tiles
+    QString m_source;
+    QString m_customUrl;
+    QString m_customAttribution;
     QString m_style;
     QString m_status;
-    QString m_quotaDay;
-    int m_quotaCount;
 };
 
 #endif /* TILESTORE_HPP_ */

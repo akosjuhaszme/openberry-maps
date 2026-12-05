@@ -96,7 +96,6 @@ MapController::MapController(QObject *parent) :
     m_pinView(0), m_hasPin(false), m_pinLat(0), m_pinLon(0), m_fling(0),
     m_cx(0), m_cy(0), m_originX(0), m_originY(0), m_z(kDefaultZoom), m_vw(720), m_vh(720), m_tx(0), m_ty(0),
     m_flinging(false), m_pinching(false), m_pinchX(0), m_pinchY(0), m_pinchScale(1),
-    m_attribution(QString::fromUtf8("© OpenStreetMap contributors, © CARTO")),
     m_loc(new LocationService(this)), m_locating(false), m_following(false),
     m_fullscreen(true), m_awake(true), m_routeZoom(-1), m_navigating(false), m_night(false),
     m_loading(false), m_lastToastMs(0)
@@ -110,6 +109,7 @@ MapController::MapController(QObject *parent) :
 
     connect(m_store, SIGNAL(tileReady(QString,QString)), this, SLOT(onTileReady(QString,QString)));
     connect(m_store, SIGNAL(statusChanged(QString)), this, SLOT(onStoreStatus(QString)));
+    connect(m_store, SIGNAL(sourceChanged()), this, SLOT(onTileSourceChanged()));
     m_status = m_store->status();
     m_settleTimer.setSingleShot(true);
     m_settleTimer.setInterval(1500);
@@ -142,6 +142,21 @@ MapController::MapController(QObject *parent) :
     connect(&m_styleTimer, SIGNAL(timeout()), this, SLOT(updateStyle()));
     m_styleTimer.start();
     updateStyle();
+}
+
+QString MapController::attribution() const { return m_store->attribution(); }
+QString MapController::tileSource() const { return m_store->tileSource(); }
+QString MapController::customTileUrl() const { return m_store->customTileUrl(); }
+QString MapController::customTileAttribution() const { return m_store->customTileAttribution(); }
+
+void MapController::setTileSource(const QString &source)
+{
+    m_store->setTileSource(source);
+}
+
+void MapController::configureCustomTileSource(const QString &url, const QString &attribution)
+{
+    m_store->setCustomTileSource(url, attribution);
 }
 
 void MapController::setStyleMode(const QString &mode)
@@ -475,6 +490,16 @@ void MapController::panEnd(float vx, float vy)
     m_tx += dx;
     m_ty += dy;
     m_fling->play();
+}
+
+void MapController::onTileSourceChanged()
+{
+    if (m_zoomLayer) {
+        dropStale();
+        releaseAll();
+        relayout();
+    }
+    emit tileSourceChanged();
 }
 
 void MapController::onFlingEnded()

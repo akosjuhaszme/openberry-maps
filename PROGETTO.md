@@ -813,14 +813,14 @@ Decisioni:
 
 ---
 
-## 18. Mappa di base OpenStreetMap (CARTO) + servizi Google (decisione del 5 ottobre 2026)
+## 18. Mappa di base OpenStreetMap (CARTO) + servizi Google (decisione aggiornata il 5 dicembre 2026)
 
-- **Mappa di base predefinita: CARTO Voyager @2x** (dati OpenStreetMap), chiave gratuita, 5 milioni di tessere/mese
-  per uso non commerciale. Tessera 512×512 PNG a palette ~31 KB, `Cache-Control: public, max-age=15552000`
-  (**180 giorni**), ETag. Senza chiave arrivano tessere-filigrana da 2 KB. Attribuzione obbligatoria:
-  "© OpenStreetMap contributors, © CARTO".
-- `tile.openstreetmap.org` scartato: solo 256 px (illeggibile o sfocato a 330 ppi), cache minima 7 giorni,
-  offline vietato.
+- **Mappa di base configurabile e senza chiavi**: OpenStreetMap Standard è la predefinita; CARTO Voyager,
+  CARTO Dark Matter e un modello HTTPS personalizzato sono selezionabili nelle impostazioni. L'attribuzione
+  dipende dalla sorgente e resta visibile sulla mappa. Le cache sono separate per sorgente, rispettano
+  `Cache-Control`/ETag e non effettuano pre-scaricamenti.
+- OpenStreetMap Standard usa tessere 256×256 e richiede un User-Agent identificativo, richieste a basso volume
+  e nessun download massivo; la cache viene mantenuta per rispettare i limiti di utilizzo.
 - **Google resta solo per i servizi**: ricerca (Places), coordinate (Geocoding, Geolocation), percorsi (Routes).
   **Le tessere Google sono state tolte del tutto** (BerryMaps 0.1.0.6, su richiesta): niente Map Tiles API,
   niente sessioni; la versione 0.1.0.6 cancella al primo avvio le tessere Google rimaste in cache.
@@ -832,8 +832,8 @@ Decisioni:
   **questi requisiti vanno implementati nella Fase 4** (map-matching della linea sulle strade visibili, ricalcolo
   periodico ≥ ogni 15 s durante la guida, controllo che le istruzioni corrispondano alla mappa) — pesa sulla quota
   Routes: ~240 ricalcoli/ora di guida, da tenere sotto i tetti giornalieri.
-- Implementazione (BerryMaps 0.1.0.6): solo CARTO, cache in `tiles/carto`, pool keep-alive verso
-  `basemaps.cartocdn.com`, chiave in `/accounts/1000/shared/misc/berrymaps_cartokey.txt`, attribuzione fissa.
+- Implementazione: pool HTTPS keep-alive con User-Agent identificativo; nessuna chiave o contatore quota
+  per le tessere.
 
 ---
 

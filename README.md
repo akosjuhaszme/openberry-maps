@@ -1,7 +1,7 @@
 # BerryMaps
 
-Native maps app for BlackBerry 10 (tested on a Q5): OpenStreetMap base map (CARTO
-Voyager @2x), GPS position, Google Places search, Google Routes directions and
+Native maps app for BlackBerry 10 (tested on a Q5): configurable OpenStreetMap/CARTO
+base maps, GPS position, Google Places search, Google Routes directions and
 turn-by-turn guidance (car, walk, bike, public transport). Design notes, measurements
 and decisions (in Italian): [PROGETTO.md](PROGETTO.md).
 
@@ -22,8 +22,10 @@ and decisions (in Italian): [PROGETTO.md](PROGETTO.md).
 
 One-line files on the phone, read at startup:
 
-- `/accounts/1000/shared/misc/berrymaps_cartokey.txt` – CARTO basemaps key
 - `/accounts/1000/shared/misc/berrymaps_apikey.txt` – Google Maps Platform key
   (Places API (New), Geocoding, Routes)
+
+Base maps default to keyless OpenStreetMap Standard. CARTO Voyager, CARTO Dark Matter,
+and a custom HTTPS tile URL template can be selected in map settings.
 
 Log: `/accounts/1000/shared/misc/berrymaps.log`.

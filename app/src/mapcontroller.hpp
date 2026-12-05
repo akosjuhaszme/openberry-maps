@@ -27,7 +27,10 @@ class LocationService;
 class MapController : public QObject
 {
     Q_OBJECT
-    Q_PROPERTY(QString attribution READ attribution CONSTANT)
+    Q_PROPERTY(QString attribution READ attribution NOTIFY tileSourceChanged)
+    Q_PROPERTY(QString tileSource READ tileSource WRITE setTileSource NOTIFY tileSourceChanged)
+    Q_PROPERTY(QString customTileUrl READ customTileUrl CONSTANT)
+    Q_PROPERTY(QString customTileAttribution READ customTileAttribution CONSTANT)
     Q_PROPERTY(QString status READ status NOTIFY statusChanged)
     Q_PROPERTY(int zoom READ zoom NOTIFY zoomChanged)
     Q_PROPERTY(bool locating READ locating NOTIFY locationStateChanged)
@@ -46,7 +49,12 @@ class MapController : public QObject
 public:
     explicit MapController(QObject *parent = 0);
 
-    QString attribution() const { return m_attribution; }
+    QString attribution() const;
+    QString tileSource() const;
+    QString customTileUrl() const;
+    QString customTileAttribution() const;
+    void setTileSource(const QString &source);
+    Q_INVOKABLE void configureCustomTileSource(const QString &url, const QString &attribution);
     QString status() const { return m_status; }
     int zoom() const { return m_z; }
     bool locating() const { return m_locating; }
@@ -103,12 +111,14 @@ signals:
     void locationStatusChanged();
     void loadingChanged();
     void styleChanged();
+    void tileSourceChanged();
     void contributeChanged();
     // Transient problems shown as a 3 s toast with a suggested fix (guidelines).
     void toast(const QString &text);
 
 private slots:
     void onTileReady(const QString &key, const QString &fileUrl);
+    void onTileSourceChanged();
     void onFlingEnded();
     void onStoreStatus(const QString &text);
     void onSettled();
@@ -176,7 +186,6 @@ private:
     QList<StaleTile> m_stale;
 
     QTimer m_settleTimer;       // saves the position once movement stops
-    QString m_attribution;
     QString m_status;
 
     LocationService *m_loc;
