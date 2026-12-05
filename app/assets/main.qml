@@ -903,6 +903,7 @@ Page {
                             }
                         }
                         Container {
+                            visible: voice.available
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             topPadding: ui.du(1)
                             Label {
@@ -919,8 +920,31 @@ Page {
                         Label {
                             visible: !voice.available
                             multiline: true
-                            text: "Non disponibili: serve il server di BerryAssistant configurato sul telefono."
+                            text: "Configura URL e token del server TTS per attivare le indicazioni vocali."
                             textStyle.base: SystemDefaults.TextStyles.SmallText
+                        }
+                        Label {
+                            text: "URL base del server TTS"
+                        }
+                        TextField {
+                            id: voiceServerUrl
+                            text: voice.serverUrl
+                            hintText: "https://server.example"
+                            input.submitKey: SubmitKey.Done
+                        }
+                        Label {
+                            text: "Token del server TTS"
+                        }
+                        TextField {
+                            id: voiceToken
+                            text: voice.token
+                            hintText: "Token"
+                            inputMode: TextFieldInputMode.Password
+                            input.submitKey: SubmitKey.Done
+                        }
+                        Button {
+                            text: "Salva impostazioni vocali"
+                            onClicked: voice.configure(voiceServerUrl.text, voiceToken.text)
                         }
                         Header { title: "Posizione" }
                         Container {
