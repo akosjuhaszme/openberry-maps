@@ -7,14 +7,12 @@
 #include <QElapsedTimer>
 
 #include <QtLocationSubset/QGeoPositionInfoSource>
-#include <QtSensors/QCompass>
-#include <QtSensors/QMagnetometer>
 
 class NetworkLocator;
+class BpsCompass;
 
 // Unqualified names in signal/slot signatures: Qt 4 matches SIGNAL()/SLOT()
 // strings textually and the Mobility headers declare them unqualified.
-QTMS_USE_NAMESPACE
 QTM_USE_NAMESPACE
 
 // GPS + compass for the "you are here" dot (PROGETTO.md §6, §17.4b, §17.4c).
@@ -76,8 +74,7 @@ private:
     void updateCompassHeading();
 
     QGeoPositionInfoSource *m_src;
-    QCompass *m_compass;
-    QMagnetometer *m_magnet;
+    BpsCompass *m_compass;
     NetworkLocator *m_net;
     QTimer m_tick;
     QTimer m_stopGrace;         // wanted off-screen: search on until the first fix
