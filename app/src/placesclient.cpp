@@ -7,6 +7,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QCoreApplication>
 #include <QSettings>
 #include <QStringList>
 #include <QUrl>
@@ -31,9 +32,9 @@ QVariantMap parseJson(const QByteArray &body)
 QString networkMessage(QNetworkReply *r)
 {
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status == 0) return "Servizio di ricerca non disponibile: controlla Wi-Fi o rete dati.";
-    if (status == 429) return "Troppe richieste: attendi qualche istante e riprova.";
-    return QString("Ricerca non riuscita (HTTP %1), riprova.").arg(status);
+    if (status == 0) return QCoreApplication::translate("PlacesClient", "Search service unavailable. Check your Wi-Fi or mobile data connection.");
+    if (status == 429) return QCoreApplication::translate("PlacesClient", "Too many requests. Wait a moment and try again.");
+    return QCoreApplication::translate("PlacesClient", "Search failed (HTTP %1). Try again.").arg(status);
 }
 
 QString normalizedBaseUrl(const QString &setting, const char *defaultUrl)
@@ -239,8 +240,8 @@ void PlacesClient::onGeocodeReply()
     }
     QVariantMap res = parseJson(r->readAll());
     QString address = res.value("display_name").toString();
-    if (address.isEmpty()) address = QString::fromUtf8("Nessun indirizzo trovato qui");
-    emit placeResolved(QString::fromUtf8("Punto selezionato"), address,
+    if (address.isEmpty()) address = tr("No address found here");
+    emit placeResolved(tr("Selected place"), address,
                        r->property("lat").toDouble(), r->property("lon").toDouble());
 }
 
@@ -292,8 +293,8 @@ QVariantList PlacesClient::favorites() const
         for (int i = 0; i < all.size(); ++i) {
             QVariantMap f = all.at(i).toMap();
             if (f.value("kind").toString() != order[k]) continue;
-            f["label"] = k == 0 ? QString("Casa") : k == 1 ? QString("Lavoro") : f.value("name").toString();
-            f["detail"] = k < 2 ? QString() : QString("Preferito");
+            f["label"] = k == 0 ? tr("Home") : k == 1 ? tr("Work") : f.value("name").toString();
+            f["detail"] = k < 2 ? QString() : tr("Favorite");
             out << f;
         }
     }
@@ -310,8 +311,8 @@ void PlacesClient::saveCurrent(const QString &kind, const QString &name, double 
     QVariantMap f;
     f["id"] = QUuid::createUuid().toString().mid(1, 8);
     f["kind"] = kind;
-    f["name"] = kind == "home" ? QString("Casa")
-              : kind == "work" ? QString("Lavoro") : name;
+    f["name"] = kind == "home" ? tr("Home")
+              : kind == "work" ? tr("Work") : name;
     f["lat"] = lat;
     f["lon"] = lon;
     list << f;
@@ -334,7 +335,7 @@ void PlacesClient::openFavorite(const QString &id)
         if (f.value("id").toString() != id) continue;
         QString label = f.value("label").toString();
         if (!f.value("lat").isValid() || !f.value("lon").isValid()) {
-            emit error("Questo preferito non ha coordinate salvate: scegli di nuovo il luogo e salvalo.");
+            emit error(tr("This favorite has no saved coordinates. Choose the place again and save it."));
             return;
         }
         emit placeResolved(label, QString(), f.value("lat").toDouble(), f.value("lon").toDouble());
@@ -374,12 +375,12 @@ void PlacesClient::onForwardGeocodeReply()
     }
     QVariantList results = parseJson(r->readAll()).value("features").toList();
     if (results.isEmpty()) {
-        emit error("Indirizzo non trovato: " + r->property("query").toString());
+        emit error(tr("Address not found: %1").arg(r->property("query").toString()));
         return;
     }
     QVariantMap place = photonFeature(results.at(0).toMap());
     if (place.isEmpty()) {
-        emit error("Indirizzo non trovato: " + r->property("query").toString());
+        emit error(tr("Address not found: %1").arg(r->property("query").toString()));
         return;
     }
     emit addressResolved(r->property("query").toString(), place.value("address").toString(),

@@ -282,7 +282,7 @@ void TileStore::setStatus(const QString &text)
 void TileStore::request(int z, int x, int y, int priority)
 {
     if (m_source == "custom" && m_customAttribution.isEmpty()) {
-        setStatus("Inserisci l'attribuzione per la sorgente personalizzata");
+        setStatus(tr("Enter attribution for the custom source"));
         return;
     }
     QString k = key(z, x, y);
@@ -307,7 +307,7 @@ void TileStore::startFetch(const Want &w)
     QString style = requestStyle();
     QString templ = urlTemplate();
     if (m_source == "custom" && m_customAttribution.isEmpty()) {
-        setStatus("Inserisci l'attribuzione per la sorgente personalizzata");
+        setStatus(tr("Enter attribution for the custom source"));
         return;
     }
     QString url = templ;
@@ -317,12 +317,12 @@ void TileStore::startFetch(const Want &w)
     QUrl parsed(url);
     if (!parsed.isValid() || parsed.scheme() != "https" || parsed.host().isEmpty()
             || parsed.port(-1) != -1) {
-        setStatus("URL tessere non valido: serve un modello HTTPS con {z}, {x} e {y}");
+        setStatus(tr("Invalid tile URL: an HTTPS template with {z}, {x}, and {y} is required"));
         return;
     }
     if (m_source == "custom" && (templ.indexOf("{z}") < 0 || templ.indexOf("{x}") < 0
                                  || templ.indexOf("{y}") < 0)) {
-        setStatus("URL tessere non valido: servono i segnaposto {z}, {x} e {y}");
+        setStatus(tr("Invalid tile URL: the {z}, {x}, and {y} placeholders are required"));
         return;
     }
     qint64 expiry = 0;
@@ -430,6 +430,6 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
         return;
     }
     m_failedAt.insert(jobKey, nowMs());
-    setStatus(status == 0 ? "Rete non disponibile: " + error
-                          : QString("Errore tessere HTTP %1").arg(status));
+    setStatus(status == 0 ? tr("Network unavailable: %1").arg(error)
+                          : tr("Tile HTTP error %1").arg(status));
 }

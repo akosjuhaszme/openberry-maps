@@ -6,6 +6,7 @@
 #include "bbportlog.hpp"
 
 #include <QDateTime>
+#include <QCoreApplication>
 #include <QRegExp>
 #include <QtCore/qmath.h>
 
@@ -23,17 +24,18 @@ const double kArrivalM = 25.0;
 QString formatDistance(double m)
 {
     if (m < 0) return QString::fromUtf8("\u2013");
-    if (m < 1000) return QString("%1 m").arg(qMax(10, qRound(m / 10.0) * 10));
-    return QString("%1 km").arg(m / 1000.0, 0, 'f', m < 10000 ? 1 : 0).replace('.', ',');
+    if (m < 1000) return QCoreApplication::translate("Navigator", "%1 m").arg(qMax(10, qRound(m / 10.0) * 10));
+    return QCoreApplication::translate("Navigator", "%1 km")
+        .arg(m / 1000.0, 0, 'f', m < 10000 ? 1 : 0).replace('.', ',');
 }
 
 // Distance as spoken: "500 metri", "un chilometro", "1,5 chilometri".
 QString spokenDistance(double m)
 {
-    if (m < 1000) return QString("%1 metri").arg(qMax(50, qRound(m / 50.0) * 50));
+    if (m < 1000) return QCoreApplication::translate("Navigator", "%1 meters").arg(qMax(50, qRound(m / 50.0) * 50));
     double km = qRound(m / 100.0) / 10.0;
-    if (km == 1.0) return QString::fromUtf8("un chilometro");
-    return QString("%1 chilometri").arg(km, 0, 'f', km == int(km) ? 0 : 1).replace('.', ',');
+    if (km == 1.0) return QCoreApplication::translate("Navigator", "one kilometer");
+    return QCoreApplication::translate("Navigator", "%1 kilometers").arg(km, 0, 'f', km == int(km) ? 0 : 1).replace('.', ',');
 }
 
 QString lowerFirst(const QString &s)
@@ -82,8 +84,8 @@ void Navigator::start()
     bbportLog("[nav] avviata (" + m_route->mode() + ")");
     emit activeChanged();
     const QVector<RouteStep> &steps = m_route->routeSteps();
-    if (m_route->mode() == "TRANSIT") speakOnce("start", QString::fromUtf8("Percorso con i mezzi avviato."));
-    else speakOnce("start", "Percorso avviato. " + (steps.isEmpty() ? QString() : steps.at(0).instruction));
+    if (m_route->mode() == "TRANSIT") speakOnce("start", tr("Public transport route started."));
+    else speakOnce("start", tr("Route started.") + (steps.isEmpty() ? QString() : " " + steps.at(0).instruction));
     update();
 }
 
@@ -188,7 +190,7 @@ void Navigator::update()
         m_offCount = off > limit ? m_offCount + 1 : 0;
         if (m_offCount >= kOffRouteFixes && m_route->mode() != "TRANSIT") {
             m_offCount = 0;
-            if (m_sinceReroute.elapsed() >= kMinRerouteGapMs && m_voice) m_voice->say("Ricalcolo il percorso.");
+            if (m_sinceReroute.elapsed() >= kMinRerouteGapMs && m_voice) m_voice->say(tr("Recalculating route."));
             requestReroute("fuori percorso");
         }
     }
@@ -199,12 +201,12 @@ void Navigator::update()
             m_arrived = true;
             m_refresh.stop();
             m_vibra->start(100, 600);
-            speakOnce("arrived", "Sei arrivato a destinazione.");
+            speakOnce("arrived", tr("You have arrived at your destination."));
             bbportLog("[nav] arrivato");
         }
         m_glyph = QString::fromUtf8("\u25c9");
         m_distanceText = QString();
-        m_instruction = QString::fromUtf8("Sei arrivato a destinazione");
+        m_instruction = tr("You have arrived at your destination");
         m_remainingText = QString();
         emit guidanceChanged();
         return;
@@ -219,7 +221,7 @@ void Navigator::update()
     double toNext = next >= 0 ? steps.at(next).startM - m_progressM : remaining;
     int current = next > 0 ? next - 1 : (next < 0 ? steps.size() - 1 : -1);
 
-    if (m_degraded && !m_wasDegraded) speakOnce(QString("gps%1").arg(qRound(m_progressM / 200)), "Segnale GPS debole.");
+    if (m_degraded && !m_wasDegraded) speakOnce(QString("gps%1").arg(qRound(m_progressM / 200)), tr("Weak GPS signal."));
     m_wasDegraded = m_degraded;
     // A step's identity that survives the 15 s reroutes of the same route:
     // its instruction plus its distance from the destination.
@@ -232,29 +234,31 @@ void Navigator::update()
         // On board: timetable information, valid even without GPS (underground).
         const RouteStep &s = steps.at(current);
         m_glyph = s.line;
-        m_distanceText = s.arrTime.isEmpty() ? QString() : "scendi alle " + s.arrTime;
-        m_instruction = s.vehicle + QString::fromUtf8(" \u2192 ") + s.headsign + ": scendi a " + s.arrStop +
-                        " (" + QString::number(s.stops) + (s.stops == 1 ? " fermata)" : " fermate)");
-        speakOnce("board:" + s.depStop + s.line, "Scendi a " + s.arrStop + ", tra " + QString::number(s.stops) +
-                  (s.stops == 1 ? " fermata." : " fermate."));
+        m_distanceText = s.arrTime.isEmpty() ? QString() : tr("Get off at %1").arg(s.arrTime);
+        m_instruction = tr("%1 → %2: get off at %3 (%4 %5)")
+                            .arg(s.vehicle).arg(s.headsign).arg(s.arrStop).arg(s.stops)
+                            .arg(s.stops == 1 ? tr("stop") : tr("stops"));
+        speakOnce("board:" + s.depStop + s.line, tr("Get off at %1 in %2 %3.")
+                  .arg(s.arrStop).arg(s.stops).arg(s.stops == 1 ? tr("stop") : tr("stops")));
     } else if (next >= 0 && steps.at(next).transit && !m_degraded) {
         // Walking to the stop: say what to catch and when.
         const RouteStep &s = steps.at(next);
         m_glyph = QString::fromUtf8("\u2191");
         m_distanceText = formatDistance(toNext);
-        m_instruction = "Raggiungi la fermata " + s.depStop + ": " + s.line + QString::fromUtf8(" \u2192 ") +
-                        s.headsign + (s.depTime.isEmpty() ? QString() : " alle " + s.depTime);
+        m_instruction = tr("Go to stop %1: %2 → %3").arg(s.depStop).arg(s.line).arg(s.headsign) +
+                        (s.depTime.isEmpty() ? QString() : tr(" at %1").arg(s.depTime));
         if (toNext <= 30) {
             QString number = s.line;
             number.remove(QRegExp("^(M|Bus |Tram |Treno )"));
-            speakOnce("stop:" + s.depStop + s.line, "Alla fermata " + s.depStop + " prendi " + s.vehicle + " " +
-                      number + " direzione " + s.headsign + (s.depTime.isEmpty() ? "." : ", alle " + s.depTime + "."));
+            speakOnce("stop:" + s.depStop + s.line, tr("At stop %1, take %2 %3 toward %4%5.")
+                      .arg(s.depStop).arg(s.vehicle).arg(number).arg(s.headsign)
+                      .arg(s.depTime.isEmpty() ? QString() : tr(", at %1").arg(s.depTime)));
         }
     } else if (m_degraded) {
         // Safety: an uncertain position must not drive precise instructions.
         m_glyph = QString::fromUtf8("\u26a0");
         m_distanceText = QString();
-        m_instruction = QString::fromUtf8("Segnale GPS debole: indicazioni sospese");
+        m_instruction = tr("Weak GPS signal: guidance paused");
     } else if (next >= 0) {
         m_glyph = glyphFor(steps.at(next).maneuver);
         m_distanceText = formatDistance(toNext);
@@ -262,7 +266,7 @@ void Navigator::update()
         // Spoken: once well before the manoeuvre, once right at it.
         const double farAt = driving ? 550 : 170, farMin = driving ? 200 : 60, nearAt = driving ? 120 : 30;
         if (toNext <= farAt && toNext >= farMin)
-            speakOnce("far:" + nextKey, "Tra " + spokenDistance(toNext) + ", " + lowerFirst(steps.at(next).instruction));
+            speakOnce("far:" + nextKey, tr("In %1, %2").arg(spokenDistance(toNext), lowerFirst(steps.at(next).instruction)));
         else if (toNext <= nearAt)
             speakOnce("near:" + nextKey, steps.at(next).instruction);
         double warnAt = m_route->mode() == "DRIVE" ? 80 : 25;
@@ -273,15 +277,15 @@ void Navigator::update()
     } else {
         m_glyph = QString::fromUtf8("\u25c9");
         m_distanceText = formatDistance(toNext);
-        m_instruction = QString::fromUtf8("Destinazione");
+        m_instruction = tr("Destination");
     }
 
     int secs = total > 0 ? int(m_route->durationSecs() * remaining / total) : 0;
     QString eta = QDateTime::currentDateTime().addSecs(secs).toString("HH:mm");
     int min = qMax(1, qRound(secs / 60.0));
-    QString dur = min < 60 ? QString("%1 min").arg(min) : QString("%1 h %2 min").arg(min / 60).arg(min % 60);
+    QString dur = min < 60 ? tr("%1 min").arg(min) : tr("%1 h %2 min").arg(min / 60).arg(min % 60);
     m_remainingText = dur + QString::fromUtf8("  \u00b7  ") + formatDistance(remaining) +
-                      QString::fromUtf8("  \u00b7  arrivo ") + eta;
+                      QString::fromUtf8("  \u00b7  ") + tr("Arrival %1").arg(eta);
     emit guidanceChanged();
 }
 
