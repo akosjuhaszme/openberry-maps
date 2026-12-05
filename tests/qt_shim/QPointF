@@ -1,0 +1,18 @@
+#ifndef TEST_QT_SHIM_QPOINTF
+#define TEST_QT_SHIM_QPOINTF
+
+class QPointF
+{
+public:
+    QPointF() : m_x(0), m_y(0) {}
+    QPointF(double x, double y) : m_x(x), m_y(y) {}
+
+    double x() const { return m_x; }
+    double y() const { return m_y; }
+
+private:
+    double m_x;
+    double m_y;
+};
+
+#endif

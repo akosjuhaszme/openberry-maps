@@ -1,0 +1,20 @@
+#ifndef TEST_QT_SHIM_QBYTEARRAY
+#define TEST_QT_SHIM_QBYTEARRAY
+
+#include <string>
+
+class QByteArray
+{
+public:
+    QByteArray() {}
+    QByteArray(const char *value) : m_value(value) {}
+    QByteArray(const std::string &value) : m_value(value) {}
+
+    int size() const { return static_cast<int>(m_value.size()); }
+    char at(int index) const { return m_value.at(static_cast<std::string::size_type>(index)); }
+
+private:
+    std::string m_value;
+};
+
+#endif

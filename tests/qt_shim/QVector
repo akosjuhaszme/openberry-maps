@@ -1,0 +1,18 @@
+#ifndef TEST_QT_SHIM_QVECTOR
+#define TEST_QT_SHIM_QVECTOR
+
+#include <vector>
+
+template <typename T>
+class QVector
+{
+public:
+    void append(const T &value) { m_values.push_back(value); }
+    int size() const { return static_cast<int>(m_values.size()); }
+    const T &at(int index) const { return m_values.at(static_cast<std::size_t>(index)); }
+
+private:
+    std::vector<T> m_values;
+};
+
+#endif
