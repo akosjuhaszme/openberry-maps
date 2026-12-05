@@ -95,10 +95,14 @@ bool NetworkLocator::allow()
 {
     QSettings s;
     QString today = QDate::currentDate().toString(Qt::ISODate);
-    int count = s.value("geolocation/day").toString() == today ? s.value("geolocation/count").toInt() : 0;
+    int count = 0;
+    if (s.value("beacondb/geolocate/day").toString() == today)
+        count = s.value("beacondb/geolocate/count").toInt();
+    else if (s.value("geolocation/day").toString() == today)
+        count = s.value("geolocation/count").toInt();
     if (count >= kPerDay) return false;
-    s.setValue("geolocation/day", today);
-    s.setValue("geolocation/count", count + 1);
+    s.setValue("beacondb/geolocate/day", today);
+    s.setValue("beacondb/geolocate/count", count + 1);
     return true;
 }
 
