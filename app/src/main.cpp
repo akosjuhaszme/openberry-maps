@@ -13,6 +13,8 @@
 #include <QLocale>
 #include <QTranslator>
 
+#include "psa/crypto.h"
+
 using namespace bb::cascades;
 
 static void logQmlErrors(QmlDocument *qml)
@@ -26,8 +28,12 @@ static void logQmlErrors(QmlDocument *qml)
 Q_DECL_EXPORT int main(int argc, char **argv)
 {
     Application app(argc, argv);
+    // mbedTLS 3 / TLS 1.3 uses PSA crypto, which must be initialised once
+    // before any TLS connection (tile fetcher and TlsNetworkReply threads).
+    psa_status_t psa = psa_crypto_init();
     QCoreApplication::setOrganizationName("OpenBerryMaps");
     QCoreApplication::setApplicationName("OpenBerry Maps");
+    if (psa != PSA_SUCCESS) bbportLog(QString("[tls] psa_crypto_init failed: %1").arg(int(psa)));
     QTranslator translator;
     QString language = QLocale::system().name().left(2);
     if (translator.load(":/translations/bbmaps_" + language + ".qm"))

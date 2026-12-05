@@ -20,6 +20,12 @@
 #include "mbedtls/x509_crt.h"
 #include "mbedtls/error.h"
 
+// mbedTLS 3.x (TLS 1.3): a NewSessionTicket can arrive in the middle of a read;
+// it is not an error, just read again. Not defined by mbedTLS 2.x.
+#ifndef MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET
+#define MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET (-0x7B00)
+#endif
+
 namespace {
 
 // Live thread/reply counts (see conversation): pinpoint which requests'
@@ -174,7 +180,8 @@ int sslReadMore(mbedtls_ssl_context *ssl, QByteArray &pending, bool *peerClosed,
     unsigned char buf[4096];
     for (;;) {
         int n = mbedtls_ssl_read(ssl, buf, sizeof(buf));
-        if (n == MBEDTLS_ERR_SSL_WANT_READ || n == MBEDTLS_ERR_SSL_WANT_WRITE || n == MBEDTLS_ERR_SSL_TIMEOUT) {
+        if (n == MBEDTLS_ERR_SSL_WANT_READ || n == MBEDTLS_ERR_SSL_WANT_WRITE || n == MBEDTLS_ERR_SSL_TIMEOUT
+                || n == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
             if (self->wasAborted()) {
                 *peerClosed = true;
                 return 0;

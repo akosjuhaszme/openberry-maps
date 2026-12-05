@@ -1,9 +1,18 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenBerryMaps LANGUAGES CXX)
+project(OpenBerryMaps LANGUAGES C CXX)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/arm/o.le-v7-g")
 
 include(BB10Qt4)
+
+# mbedTLS 3.6 LTS from source (TLS 1.2 + 1.3), see third_party/mbedtls3/README.md.
+set(MBEDTLS3_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mbedtls3")
+file(GLOB MBEDTLS3_SOURCES "${MBEDTLS3_DIR}/library/*.c")
+add_library(mbedtls3 STATIC ${MBEDTLS3_SOURCES})
+target_include_directories(mbedtls3 PUBLIC "${MBEDTLS3_DIR}/include" PRIVATE "${MBEDTLS3_DIR}/library" "${MBEDTLS3_DIR}")
+target_compile_definitions(mbedtls3 PUBLIC "MBEDTLS_USER_CONFIG_FILE=\"openberrymaps_mbedtls_config.h\"")
+target_include_directories(mbedtls3 PUBLIC "${MBEDTLS3_DIR}")
+set_target_properties(mbedtls3 PROPERTIES C_STANDARD 99 C_EXTENSIONS ON)
 
 qt4_wrap_cpp(MOC_SOURCES
     src/beaconsubmitter.hpp
@@ -81,7 +90,6 @@ target_include_directories(OpenBerryMaps PRIVATE
     "$ENV{QNX_TARGET}/usr/include/qt4/QtNetwork"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtSensors"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtMobility"
-    ../third_party/mbedtls/include
     ../third_party/opus/include
 )
 
@@ -100,7 +108,7 @@ target_link_libraries(OpenBerryMaps PRIVATE
     QtCore
     wifi
     bbplatform
-    "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mbedtls/lib/armv7/libmbedtls_all.a"
+    mbedtls3
     "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/opus/lib/armv7/libopus.a"
     socket
 )
