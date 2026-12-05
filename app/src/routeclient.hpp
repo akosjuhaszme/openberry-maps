@@ -14,10 +14,8 @@
 class QNetworkAccessManager;
 class QNetworkReply;
 
-// Google Routes API v2 computeRoutes (PROGETTO.md §7.2, §22).
-// TRAFFIC_UNAWARE = Essentials SKU (10,000 free/month). The route geometry is
-// the concatenation of the step polylines, so every step knows where it
-// starts along the line (used by the Navigator for "next manoeuvre in N m").
+// Valhalla routing client. Every step records its start along the route
+// geometry, for the Navigator's "next manoeuvre in N m" guidance.
 struct RouteStep
 {
     QString instruction;
@@ -43,6 +41,7 @@ class RouteClient : public QObject
     Q_PROPERTY(QString summary READ summary NOTIFY routeChanged)
     Q_PROPERTY(QVariantList steps READ stepsForUi NOTIFY routeChanged)
     Q_PROPERTY(QString mode READ mode NOTIFY routeChanged)
+    Q_PROPERTY(QString baseUrl READ baseUrl WRITE setBaseUrl NOTIFY baseUrlChanged)
 public:
     explicit RouteClient(QObject *parent = 0);
 
@@ -51,8 +50,10 @@ public:
     QString summary() const;
     QVariantList stepsForUi() const;
     QString mode() const { return m_mode; }
+    QString baseUrl() const { return m_baseUrl; }
+    void setBaseUrl(const QString &url);
 
-    // mode: DRIVE | WALK | BICYCLE | TRANSIT
+    // mode: DRIVE | WALK | BICYCLE
     Q_INVOKABLE void plan(double fromLat, double fromLon, double toLat, double toLon, const QString &mode);
     Q_INVOKABLE void changeMode(double fromLat, double fromLon, const QString &mode);
     Q_INVOKABLE void clear();
@@ -76,6 +77,7 @@ public:
 signals:
     void busyChanged();
     void routeChanged();
+    void baseUrlChanged();
     void error(const QString &text);
 
 private slots:
@@ -88,7 +90,7 @@ private:
 
     QNetworkAccessManager *m_nam;
     QPointer<QNetworkReply> m_reply;
-    QString m_apiKey;
+    QString m_baseUrl;
     bool m_busy;
     QString m_mode;
     double m_toLat, m_toLon;

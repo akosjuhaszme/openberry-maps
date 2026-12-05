@@ -13,7 +13,7 @@
 
 namespace {
 
-const int kRefreshMs = 15000;          // EEA: recalculate at least every 15 s while driving
+const int kRefreshMs = 15000;          // Refresh active driving routes periodically.
 const double kDrivingSpeed = 3.0;      // m/s: below this the periodic refresh is skipped
 const int kMinRerouteGapMs = 10000;
 const double kOffRouteMin = 35.0;      // metres
