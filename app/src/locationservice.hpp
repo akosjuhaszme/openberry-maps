@@ -13,7 +13,7 @@ class BpsCompass;
 
 // Unqualified names in signal/slot signatures: Qt 4 matches SIGNAL()/SLOT()
 // strings textually and the Mobility headers declare them unqualified.
-QTM_USE_NAMESPACE
+QTMS_USE_NAMESPACE
 
 // GPS + compass for the "you are here" dot (PROGETTO.md §6, §17.4b, §17.4c).
 //
