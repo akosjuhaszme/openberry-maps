@@ -34,6 +34,20 @@ device {
 OTHER_FILES += assets/main.qml assets/cacert.pem bar-descriptor.xml
 TRANSLATIONS += translations/bbmaps_hu.ts translations/bbmaps_it.ts
 
+translation.input = TRANSLATIONS
+translation.output = $$OUT_PWD/${QMAKE_FILE_BASE}.qm
+translation.commands = lrelease ${QMAKE_FILE_IN} -qm ${QMAKE_FILE_OUT}
+translation.CONFIG += no_link target_predeps
+QMAKE_EXTRA_COMPILERS += translation
+
+TRANSLATION_QRC_CONTENT = "<RCC><qresource prefix=\"/translations\">"
+TRANSLATION_QRC_CONTENT += "<file alias=\"bbmaps_hu.qm\">bbmaps_hu.qm</file>"
+TRANSLATION_QRC_CONTENT += "<file alias=\"bbmaps_it.qm\">bbmaps_it.qm</file>"
+TRANSLATION_QRC_CONTENT += "</qresource></RCC>"
+TRANSLATION_QRC = $$OUT_PWD/translations.qrc
+write_file($$TRANSLATION_QRC, TRANSLATION_QRC_CONTENT)
+RESOURCES += $$TRANSLATION_QRC
+
 # Voice prompts: Ogg/Opus from the BerryAssistant server decoded with libopus
 # (static armv7 build vendored from BBport via Berry Bridge / BerryAssistant).
 INCLUDEPATH += $$quote($$_PRO_FILE_PWD_/../third_party/opus/include)
