@@ -6,15 +6,16 @@
 #include <QVector>
 #include <QtCore/qmath.h>
 
-// Google encoded polyline -> points (x = longitude, y = latitude).
-// https://developers.google.com/maps/documentation/utilities/polylinealgorithm
+// Encoded polyline -> points (x = longitude, y = latitude).
 namespace polyline {
 
-inline QVector<QPointF> decode(const QByteArray &enc)
+inline QVector<QPointF> decode(const QByteArray &enc, int precision = 5)
 {
     QVector<QPointF> pts;
     int i = 0, lat = 0, lon = 0;
     const int n = enc.size();
+    double scale = 1;
+    for (int p = 0; p < precision; ++p) scale *= 10;
     while (i < n) {
         int value[2];
         for (int k = 0; k < 2; ++k) {
@@ -29,7 +30,7 @@ inline QVector<QPointF> decode(const QByteArray &enc)
         }
         lat += value[0];
         lon += value[1];
-        pts.append(QPointF(lon * 1e-5, lat * 1e-5));
+        pts.append(QPointF(lon / scale, lat / scale));
     }
     return pts;
 }
