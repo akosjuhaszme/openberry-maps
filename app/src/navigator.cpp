@@ -76,7 +76,9 @@ void Navigator::start()
     m_wasDegraded = false;
     m_sinceReroute.start();
     m_map->setNavigating(true);
-    if (m_route->mode() == "DRIVE") m_refresh.start();
+    // No periodic refresh: Valhalla has no live traffic, so re-requesting the
+    // same route every few seconds would only load the public server.
+    // Rerouting still happens when the user leaves the route.
     bbportLog("[nav] avviata (" + m_route->mode() + ")");
     emit activeChanged();
     const QVector<RouteStep> &steps = m_route->routeSteps();

@@ -271,8 +271,9 @@ void RouteClient::onReply()
     for (int i = 0; i < maneuvers.size(); ++i) {
         QVariantMap maneuver = maneuvers.at(i).toMap();
         RouteStep step;
-        step.instruction = maneuver.value("verbal_pre_transition_instruction").toString();
-        if (step.instruction.isEmpty()) step.instruction = maneuver.value("instruction").toString();
+        step.instruction = maneuver.value("instruction").toString();
+        if (step.instruction.isEmpty())
+            step.instruction = maneuver.value("verbal_pre_transition_instruction").toString();
         step.maneuver = maneuverName(maneuver.value("type").toInt());
         step.startM = maneuver.value("begin_shape_index").toInt();
         step.lengthM = maneuver.value("length").toDouble() * 1000.0;
