@@ -752,7 +752,7 @@ Page {
                 horizontalAlignment: HorizontalAlignment.Right
                 rightPadding: ui.du(2)
                 Label {
-                    text: "Google Maps"
+                    text: "Photon · OpenStreetMap"
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                     textStyle.color: Color.create("#9aa0a6")
                 }
@@ -931,7 +931,7 @@ Page {
                 toast.show();
             }
         },
-        // The favourite's label is the user's own (Google names aren't copied).
+        // The favourite's label is the user's own.
         SystemPrompt {
             id: namePrompt
             title: "Nome del preferito"

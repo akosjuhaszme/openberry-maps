@@ -1,9 +1,9 @@
 # BerryMaps
 
 Native maps app for BlackBerry 10 (tested on a Q5): OpenStreetMap base map (CARTO
-Voyager @2x), GPS position, Google Places search, Google Routes directions and
-turn-by-turn guidance (car, walk, bike, public transport). Design notes, measurements
-and decisions (in Italian): [PROGETTO.md](PROGETTO.md).
+Voyager @2x), GPS position, Photon search, Nominatim reverse geocoding, Google Routes
+directions and turn-by-turn guidance (car, walk, bike, public transport). Design notes,
+measurements and decisions (in Italian): [PROGETTO.md](PROGETTO.md).
 
 ## Layout
 
@@ -24,6 +24,10 @@ One-line files on the phone, read at startup:
 
 - `/accounts/1000/shared/misc/berrymaps_cartokey.txt` – CARTO basemaps key
 - `/accounts/1000/shared/misc/berrymaps_apikey.txt` – Google Maps Platform key
-  (Places API (New), Geocoding, Routes)
+  (Routes only)
+
+Search service endpoints can be overridden with the `services/photonBaseUrl` and
+`services/nominatimBaseUrl` settings. Defaults are `https://photon.komoot.io/api/`
+and `https://nominatim.openstreetmap.org`.
 
 Log: `/accounts/1000/shared/misc/berrymaps.log`.
