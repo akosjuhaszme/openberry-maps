@@ -403,12 +403,11 @@ Page {
             }
         }
 
-        // Required attribution (OpenStreetMap licence, CARTO free tier).
+        // Required attribution for the selected tile source.
         Container {
             horizontalAlignment: HorizontalAlignment.Right
-            verticalAlignment: VerticalAlignment.Bottom
-            visible: !page.searching && (!page.placeShown || routing.hasRoute)
-            bottomPadding: page.chromeHeight
+            verticalAlignment: VerticalAlignment.Top
+            topPadding: map.status != "" ? ui.du(12) : ui.du(1)
             Container {
                 background: Color.create("#b3ffffff")
                 leftPadding: ui.du(1)
@@ -782,7 +781,7 @@ Page {
             }
         }
 
-        // Persistent problems only (missing key, daily cap), with the fix.
+        // Persistent tile source or network problems.
         Container {
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Top
@@ -822,6 +821,49 @@ Page {
                         topPadding: ui.du(1)
                         bottomPadding: ui.du(2)
                         Header { title: "Mappa" }
+                        RadioGroup {
+                            Option {
+                                text: "OpenStreetMap Standard"
+                                value: "osm"
+                                selected: map.tileSource == "osm"
+                            }
+                            Option {
+                                text: "CARTO Voyager"
+                                value: "carto-voyager"
+                                selected: map.tileSource == "carto-voyager"
+                            }
+                            Option {
+                                text: "CARTO Dark Matter"
+                                value: "carto-dark-matter"
+                                selected: map.tileSource == "carto-dark-matter"
+                            }
+                            Option {
+                                text: "Modello URL personalizzato"
+                                value: "custom"
+                                selected: map.tileSource == "custom"
+                            }
+                            onSelectedValueChanged: map.tileSource = selectedValue
+                        }
+                        Container {
+                            visible: map.tileSource == "custom"
+                            topPadding: ui.du(1)
+                            TextField {
+                                id: customTileUrlField
+                                hintText: "URL HTTPS con {z}, {x}, {y}"
+                                text: map.customTileUrl
+                            }
+                            TextField {
+                                id: customTileAttributionField
+                                hintText: "Attribuzione richiesta"
+                                text: map.customTileAttribution
+                            }
+                            Button {
+                                text: "Applica sorgente"
+                                onClicked: map.configureCustomTileSource(
+                                               customTileUrlField.text,
+                                               customTileAttributionField.text)
+                            }
+                        }
                         RadioGroup {
                             Option {
                                 text: "Automatica"
@@ -1051,7 +1093,7 @@ Page {
                         Header { title: "Dati" }
                         Label {
                             multiline: true
-                            text: "Mappa: © OpenStreetMap contributors, © CARTO.\nRicerca, indirizzi, percorsi e orari dei mezzi: Google Maps."
+                            text: "Mappa: " + map.attribution + ".\nRicerca, indirizzi, percorsi e orari dei mezzi: Google Maps."
                         }
                     }
                 }
