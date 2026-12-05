@@ -145,7 +145,7 @@ void VoiceGuide::onReply()
         wav = audio;   // the server's WAV fallback
     }
     // Two alternating files: one may still be playing while the next is written.
-    const QString path = QString("%1/voice%2.wav").arg(QDir::homePath()).arg(m_fileIndex);
+    const QString path = QString("%1/openberrymaps_voice%2.wav").arg(QDir::homePath()).arg(m_fileIndex);
     m_fileIndex = 1 - m_fileIndex;
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(wav) != wav.size()) return;

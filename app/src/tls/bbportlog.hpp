@@ -43,8 +43,8 @@ inline void bbportLog(const QString &line)
     // shared/misc (needs access_shared), the latter readable from Term49 or SSH
     // without knowing the app's sandbox folder name.
     QByteArray utf8 = (QDateTime::currentDateTime().toString("hh:mm:ss.zzz") + " " + line + "\n").toUtf8();
-    const QString paths[2] = { QDir::homePath() + "/berrymaps.log",
-                               QString("/accounts/1000/shared/misc/berrymaps.log") };
+    const QString paths[2] = { QDir::homePath() + "/openberrymaps.log",
+                               QString("/accounts/1000/shared/misc/openberrymaps.log") };
     for (int i = 0; i < 2; ++i) {
         QByteArray path = paths[i].toLocal8Bit();
         FILE *f = fopen(path.constData(), "a");

@@ -43,7 +43,7 @@ double signalWeight(int rssi)
 } // namespace
 
 WifiCache::WifiCache() :
-    m_path(QDir::homePath() + "/wifi_cache.dat"), m_dirty(false)
+    m_path(QDir::homePath() + "/openberrymaps_wifi_cache.dat"), m_dirty(false)
 {
     load();
     m_sinceSave.start();

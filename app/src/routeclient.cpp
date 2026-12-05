@@ -233,7 +233,7 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet)
     url.setPath(url.path() + "/route");
     QNetworkRequest req(url);
     req.setRawHeader("Content-Type", "application/json");
-    req.setRawHeader("User-Agent", "BerryMaps/0.1 (BlackBerry 10; open-source navigation)");
+    req.setRawHeader("User-Agent", "OpenBerryMaps/0.1 (BlackBerry 10; open-source navigation)");
     m_reply = m_nam->post(req, json);
     m_reply->setProperty("quiet", quiet);
     connect(m_reply, SIGNAL(finished()), this, SLOT(onReply()));

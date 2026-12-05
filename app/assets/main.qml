@@ -962,7 +962,7 @@ Page {
                         }
                         Label {
                             multiline: true
-                            text: qsTr("With a good GPS signal, BerryMaps can send nearby Wi-Fi networks and cell towers with your location to beaconDB, a public database used to find your position. beaconDB stores measurements for lookup without sharing them with third parties, and publishes only aggregated data.") +
+                            text: qsTr("With a good GPS signal, OpenBerry Maps can send nearby Wi-Fi networks and cell towers with your location to beaconDB, a public database used to find your position. beaconDB stores measurements for lookup without sharing them with third parties, and publishes only aggregated data.") +
                                   (map.contributedCount > 0 ? " " + qsTr("Measurements sent so far: %1.").arg(map.contributedCount) : "")
                             textStyle.base: SystemDefaults.TextStyles.SmallText
                         }
@@ -1098,7 +1098,7 @@ Page {
                         topPadding: ui.du(2)
                         bottomPadding: ui.du(2)
                         Label {
-                            text: qsTr("BerryMaps %1").arg(map.version)
+                            text: "OpenBerry Maps " + map.version
                             textStyle.base: SystemDefaults.TextStyles.TitleText
                         }
                         Header { title: qsTr("Gestures") }

@@ -87,7 +87,7 @@ TileStore::TileStore(QObject *parent) :
     connect(m_fetcher, SIGNAL(finished(QString,int,QByteArray,QByteArray,int,QString)),
             this, SLOT(onFetched(QString,int,QByteArray,QByteArray,int,QString)));
 
-    m_baseRoot = QDir::homePath() + "/tiles";
+    m_baseRoot = QDir::homePath() + "/openberrymaps_tiles";
     QSettings s;
     m_source = s.value("map/tileSource", "osm").toString();
     if (m_source != "osm" && m_source != "carto-voyager"
@@ -98,10 +98,10 @@ TileStore::TileStore(QObject *parent) :
     updateCacheRoot();
     QDir().mkpath(m_cacheRoot);
     CacheMaintenance *maint = new CacheMaintenance(m_baseRoot, QStringList()
-            << QDir::homePath() + "/tiles/roadmap"    // Google tiles (<= 0.1.0.5)
-            << QDir::homePath() + "/tiles/carto/dark" // old style-specific CARTO cache
-            << QDir::homePath() + "/tiles/carto/night"
-            << QDir::homePath() + "/tiles/carto/night2");
+            << QDir::homePath() + "/openberrymaps_tiles/roadmap"    // Google tiles (<= 0.1.0.5)
+            << QDir::homePath() + "/openberrymaps_tiles/carto/dark" // old style-specific CARTO cache
+            << QDir::homePath() + "/openberrymaps_tiles/carto/night"
+            << QDir::homePath() + "/openberrymaps_tiles/carto/night2");
     connect(maint, SIGNAL(finished()), maint, SLOT(deleteLater()));
     maint->start(QThread::LowPriority);
 

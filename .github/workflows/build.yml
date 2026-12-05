@@ -22,6 +22,6 @@ jobs:
         run: bb10-build app
       - uses: actions/upload-artifact@v4
         with:
-          name: berrymaps-dev-bar
+          name: openberrymaps-dev-bar
           path: app/build/*.bar
           if-no-files-found: error
