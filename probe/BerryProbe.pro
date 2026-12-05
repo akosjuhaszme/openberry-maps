@@ -23,9 +23,8 @@ HEADERS += src/probe.hpp \
            src/tls/tlsnetworkreply.hpp \
            src/tls/bbportlog.hpp
 
-# Native TLS 1.2 (mbedTLS) for https://, same static library MiniBrowser links
-# (vendored in BBport). Device only.
-MBEDTLS_DIR = $$quote($$_PRO_FILE_PWD_/../../BBport/third_party/mbedtls)
+# Native TLS 1.2 (mbedTLS) for https://. Device only.
+MBEDTLS_DIR = $$quote($$_PRO_FILE_PWD_/../third_party/mbedtls)
 device {
     DEFINES += BBPORT_HAVE_NATIVE_TLS
     INCLUDEPATH += $$quote($$MBEDTLS_DIR/include)

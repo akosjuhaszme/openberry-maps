@@ -1,7 +1,7 @@
 APP_NAME = BerryMaps
 
-# BerryMaps, Fase 1: map engine (see ../PROGETTO.md). CARTO/OpenStreetMap tiles
-# over a keep-alive TLS pool, disk cache with ETag revalidation, pan/fling/pinch.
+# BerryMaps, Fase 1: map engine (see ../PROGETTO.md). Configurable OSM/CARTO
+# tiles over a keep-alive TLS pool, with a source-specific disk cache.
 
 CONFIG += qt warn_on cascades10 mobility
 MOBILITY += sensors
@@ -23,8 +23,8 @@ HEADERS += src/geo.hpp \
            src/tls/tlsnetworkaccessmanager.hpp src/tls/tlsnetworkreply.hpp \
            src/tls/bbportlog.hpp
 
-# Native TLS 1.2 (mbedTLS) vendored in BBport, as in MiniBrowser/BerryProbe.
-MBEDTLS_DIR = $$quote($$_PRO_FILE_PWD_/../../BBport/third_party/mbedtls)
+# Native TLS 1.2 (mbedTLS) vendored in this repository.
+MBEDTLS_DIR = $$quote($$_PRO_FILE_PWD_/../third_party/mbedtls)
 device {
     DEFINES += BBPORT_HAVE_NATIVE_TLS
     INCLUDEPATH += $$quote($$MBEDTLS_DIR/include)

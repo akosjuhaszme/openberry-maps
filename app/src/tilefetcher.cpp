@@ -113,11 +113,30 @@ QByteArray composeNight(const QByteArray &basePng, const QByteArray &labelsPng)
 int parseMaxAge(const QByteArray &cacheControl)
 {
     QList<QByteArray> parts = cacheControl.split(',');
+    bool noStore = false;
+    bool noCache = false;
+    int maxAge = -1;
     for (int i = 0; i < parts.size(); ++i) {
         QByteArray p = parts.at(i).trimmed().toLower();
-        if (p.startsWith("max-age=")) return p.mid(8).toInt();
+        if (p == "no-store") noStore = true;
+        if (p == "no-cache") noCache = true;
+        if (p.startsWith("max-age=")) {
+            bool ok = false;
+            int age = p.mid(8).toInt(&ok);
+            if (ok) maxAge = qMax(0, age);
+        }
     }
-    return 0;
+    if (noStore) return -2;
+    if (noCache) return 0;
+    return maxAge;
+}
+
+int combineMaxAge(int first, int second)
+{
+    if (first == -2 || second == -2) return -2;
+    if (first < 0) return second;
+    if (second < 0) return first;
+    return qMin(first, second);
 }
 
 } // namespace
@@ -295,6 +314,24 @@ bool openConn(Conn &c, QString *error)
     return true;
 }
 
+bool prepareHost(Conn &c, const QByteArray &host, QString *error)
+{
+    if (c.host == host && c.host.size() > 0) return true;
+    closeConn(c);
+    mbedtls_ssl_session_free(&c.saved);
+    mbedtls_ssl_session_init(&c.saved);
+    c.haveSaved = false;
+    mbedtls_ssl_free(&c.ssl);
+    mbedtls_ssl_init(&c.ssl);
+    c.host = host;
+    if (mbedtls_ssl_setup(&c.ssl, &c.conf) != 0
+            || mbedtls_ssl_set_hostname(&c.ssl, c.host.constData()) != 0) {
+        *error = "TLS host configuration failed";
+        return false;
+    }
+    return true;
+}
+
 // Appends what is available to c.pending. Returns >0 bytes, 0 = peer closed,
 // <0 = error or deadline/stop.
 int readMore(Conn &c, const QElapsedTimer &deadline)
@@ -334,7 +371,7 @@ bool doRequest(Conn &c, const TileJob &job, Response *r, QString *error)
     QElapsedTimer deadline;
     deadline.start();
     QByteArray req = "GET " + job.path + " HTTP/1.1\r\nHost: " + c.host +
-                     "\r\nUser-Agent: BerryMaps/0.1 (BlackBerry 10)\r\nAccept-Encoding: identity\r\n";
+                     "\r\nUser-Agent: BerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/openberry-maps)\r\nAccept-Encoding: identity\r\n";
     if (!job.etag.isEmpty()) req += "If-None-Match: " + job.etag + "\r\n";
     req += "\r\n";
     int written = 0;
@@ -405,6 +442,7 @@ bool doRequest(Conn &c, const TileJob &job, Response *r, QString *error)
 // before reporting a failure.
 bool fetch(Conn &c, const TileJob &job, Response *r, QString *error)
 {
+    if (!prepareHost(c, job.host, error)) return false;
     bool ok = false;
     for (int attempt = 0; attempt < 2 && !ok && !c.owner->stopping(); ++attempt) {
         bool reused = c.connected;
@@ -456,7 +494,6 @@ void TileConnection::run()
         // Bounded read slices (see BBport's TlsRequestThread for why the
         // timeout-aware recv is needed on QNX instead of SO_RCVTIMEO).
         mbedtls_ssl_conf_read_timeout(&c.conf, 5000);
-        ready = mbedtls_ssl_setup(&c.ssl, &c.conf) == 0 && mbedtls_ssl_set_hostname(&c.ssl, c.host.constData()) == 0;
     }
     if (!ready) bbportLog(QString("[tiles] conn#%1 ERRORE inizializzazione TLS").arg(m_index));
 
@@ -476,7 +513,7 @@ void TileConnection::run()
         QString error;
         Response r;
         bool ok;
-        if (job.key.startsWith("dark_all:")) {
+        if (job.composeNight) {
             // Night: two layers, composed (see composeNight). Always fetched
             // whole: the composed tile has no ETag of its own.
             TileJob base = job, labels = job;
@@ -493,7 +530,7 @@ void TileConnection::run()
                     r.body.clear();
                 } else if (ok) {
                     r.body = composeNight(r.body, rl.body);
-                    r.maxAge = qMin(r.maxAge, rl.maxAge);
+                    r.maxAge = combineMaxAge(r.maxAge, rl.maxAge);
                     if (r.body.isEmpty()) {
                         ok = false;
                         error = "composizione della tessera notturna fallita";

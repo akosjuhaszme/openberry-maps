@@ -102,7 +102,7 @@ Page {
     }
 
     function planRoute(mode) {
-        modeControl.selectedIndex = mode == "WALK" ? 1 : (mode == "BICYCLE" ? 2 : (mode == "TRANSIT" ? 3 : 0));
+        modeControl.selectedIndex = mode == "WALK" ? 1 : (mode == "BICYCLE" ? 2 : 0);
         if (page.originIsMe && !map.hasFix()) {
             // No GPS (indoors, or planning a trip): ask where to start from;
             // choosing it plans the route (places.placeResolved).
@@ -129,11 +129,6 @@ Page {
         page.replanRoute();
     }
 
-    function applyTime() {
-        var kinds = ["now", "depart", "arrive"];
-        routing.setTime(kinds[timeKind.selectedIndex], timePicker.value);
-    }
-
     // Frame the whole route above the route panel (not while guiding).
     function fitRoute() {
         if (!routing.hasRoute || nav.active) return;
@@ -145,7 +140,6 @@ Page {
         routing.clear();
         page.originIsMe = true;
         page.originName = "La mia posizione";
-        timeKind.selectedIndex = 0;
         page.closePlace();
     }
 
@@ -409,12 +403,11 @@ Page {
             }
         }
 
-        // Required attribution (OpenStreetMap licence, CARTO free tier).
+        // Required attribution for the selected tile source.
         Container {
             horizontalAlignment: HorizontalAlignment.Right
-            verticalAlignment: VerticalAlignment.Bottom
-            visible: !page.searching && !page.placeShown
-            bottomPadding: page.chromeHeight
+            verticalAlignment: VerticalAlignment.Top
+            topPadding: map.status != "" ? ui.du(12) : ui.du(1)
             Container {
                 background: Color.create("#b3ffffff")
                 leftPadding: ui.du(1)
@@ -422,6 +415,12 @@ Page {
                 Label {
                     text: map.attribution
                     textStyle.base: SystemDefaults.TextStyles.SubtitleText
+                    textStyle.color: Color.create("#3c4043")
+                }
+                Label {
+                    visible: routing.hasRoute
+                    text: "Routing © Valhalla / OpenStreetMap contributors"
+                    textStyle.base: SystemDefaults.TextStyles.SmallText
                     textStyle.color: Color.create("#3c4043")
                 }
             }
@@ -536,7 +535,6 @@ Page {
                         Option { text: "Auto"; value: "DRIVE" }
                         Option { text: "A piedi"; value: "WALK" }
                         Option { text: "Bici"; value: "BICYCLE" }
-                        Option { text: "Mezzi"; value: "TRANSIT" }
                         onSelectedIndexChanged: {
                             if (!routing.hasRoute || routing.mode == selectedValue) return;
                             var o = page.originPoint();
@@ -548,25 +546,6 @@ Page {
                         horizontalAlignment: HorizontalAlignment.Fill
                         text: "Da: " + page.originName
                         onClicked: page.openOriginSearch()
-                    }
-                    // Public transport: leave now, leave at..., arrive by...
-                    Container {
-                        visible: modeControl.selectedValue == "TRANSIT"
-                        SegmentedControl {
-                            id: timeKind
-                            Option { text: "Adesso"; value: "now" }
-                            Option { text: "Partenza"; value: "depart" }
-                            Option { text: "Arrivo"; value: "arrive" }
-                            onSelectedIndexChanged: page.applyTime()
-                        }
-                        DateTimePicker {
-                            id: timePicker
-                            visible: timeKind.selectedIndex > 0
-                            mode: DateTimePickerMode.DateTime
-                            title: timeKind.selectedIndex == 2 ? "Arrivo entro" : "Partenza alle"
-                            value: new Date()
-                            onValueChanged: if (timeKind.selectedIndex > 0) page.applyTime()
-                        }
                     }
                     Label {
                         text: "A: " + page.placeName
@@ -802,7 +781,7 @@ Page {
             }
         }
 
-        // Persistent problems only (missing key, daily cap), with the fix.
+        // Persistent tile source or network problems.
         Container {
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Top
@@ -844,6 +823,49 @@ Page {
                         Header { title: "Mappa" }
                         RadioGroup {
                             Option {
+                                text: "OpenStreetMap Standard"
+                                value: "osm"
+                                selected: map.tileSource == "osm"
+                            }
+                            Option {
+                                text: "CARTO Voyager"
+                                value: "carto-voyager"
+                                selected: map.tileSource == "carto-voyager"
+                            }
+                            Option {
+                                text: "CARTO Dark Matter"
+                                value: "carto-dark-matter"
+                                selected: map.tileSource == "carto-dark-matter"
+                            }
+                            Option {
+                                text: "Modello URL personalizzato"
+                                value: "custom"
+                                selected: map.tileSource == "custom"
+                            }
+                            onSelectedValueChanged: map.tileSource = selectedValue
+                        }
+                        Container {
+                            visible: map.tileSource == "custom"
+                            topPadding: ui.du(1)
+                            TextField {
+                                id: customTileUrlField
+                                hintText: "URL HTTPS con {z}, {x}, {y}"
+                                text: map.customTileUrl
+                            }
+                            TextField {
+                                id: customTileAttributionField
+                                hintText: "Attribuzione richiesta"
+                                text: map.customTileAttribution
+                            }
+                            Button {
+                                text: "Applica sorgente"
+                                onClicked: map.configureCustomTileSource(
+                                               customTileUrlField.text,
+                                               customTileAttributionField.text)
+                            }
+                        }
+                        RadioGroup {
+                            Option {
                                 text: "Automatica"
                                 description: "Notte tra il tramonto e l'alba, calcolati per dove sei"
                                 value: "auto"
@@ -862,6 +884,24 @@ Page {
                             onSelectedValueChanged: map.styleMode = selectedValue
                         }
                         Header { title: "Navigazione" }
+                        Label {
+                            text: "Indirizzo del servizio Valhalla"
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            TextField {
+                                id: valhallaBaseUrl
+                                text: routing.baseUrl
+                                hintText: "https://valhalla1.openstreetmap.de"
+                                input.submitKey: SubmitKey.Done
+                                input.onSubmitted: routing.baseUrl = text
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            }
+                            Button {
+                                text: "Salva"
+                                onClicked: routing.baseUrl = valhallaBaseUrl.text
+                            }
+                        }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             topPadding: ui.du(1)
@@ -1053,7 +1093,7 @@ Page {
                         Header { title: "Dati" }
                         Label {
                             multiline: true
-                            text: "Mappa: © OpenStreetMap contributors, © CARTO.\nRicerca, indirizzi, percorsi e orari dei mezzi: Google Maps."
+                            text: "Mappa: " + map.attribution + ".\nRicerca, indirizzi, percorsi e orari dei mezzi: Google Maps."
                         }
                     }
                 }
