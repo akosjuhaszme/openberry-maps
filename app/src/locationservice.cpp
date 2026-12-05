@@ -1,5 +1,6 @@
 #include "locationservice.hpp"
 #include "networklocator.hpp"
+#include "bpscompass.hpp"
 #include "bbportlog.hpp"
 
 #include <QtCore/qmath.h>
@@ -21,7 +22,7 @@ const int kWarnStationary = 0x10002;   // bb::location::PositionErrorCode::WarnS
 } // namespace
 
 LocationService::LocationService(QObject *parent) :
-    QObject(parent), m_src(0), m_compass(0), m_magnet(0), m_net(new NetworkLocator(this)),
+    QObject(parent), m_src(0), m_compass(0), m_net(new NetworkLocator(this)),
     m_wanted(false), m_foreground(true), m_fast(false), m_running(false),
     m_hasFix(false), m_stationary(false), m_fixThisRun(false), m_fromNetwork(false),
     m_lat(0), m_lon(0), m_accuracy(-1), m_speed(0),
@@ -124,9 +125,9 @@ void LocationService::start()
     connect(m_src, SIGNAL(updateTimeout()), this, SLOT(onTimeout()));
     bbportLog("[gps] start: startUpdates");
     m_src->startUpdates();
-    // The compass/magnetometer start crashed the app on a Passport (log ended at
-    // "compass + magnetometer"). Start them later, outside start(), behind a
-    // crash guard: if the app dies while they start, the next run skips them.
+    // QCompass::start() crashed the app on a Passport, so the compass now uses
+    // the native BPS sensor service. Still started later and behind a crash
+    // guard: if the app dies while it starts, the next run skips it.
     QTimer::singleShot(2000, this, SLOT(startSensors()));
     m_running = true;
     m_stationary = false;
@@ -144,26 +145,20 @@ void LocationService::start()
 
 void LocationService::startSensors()
 {
-    if (!m_running || m_compass || m_magnet) return;
+    if (!m_running || m_compass) return;
     QSettings settings;
-    if (settings.value("location/sensorCrashGuard", false).toBool()) {
+    if (settings.value("location/bpsCompassCrashGuard", false).toBool()) {
         bbportLog("[gps] compass disabled: the app crashed while starting it last time");
         return;
     }
-    settings.setValue("location/sensorCrashGuard", true);
+    settings.setValue("location/bpsCompassCrashGuard", true);
     settings.sync();
-    bbportLog("[gps] sensors: new QCompass");
-    m_compass = new QCompass(this);
-    m_compass->setSkipDuplicates(true);
-    bbportLog("[gps] sensors: QCompass start");
-    bool compassOk = m_compass->start();
-    bbportLog(QString("[gps] sensors: QCompass start -> %1").arg(compassOk));
-    bbportLog("[gps] sensors: new QMagnetometer");
-    m_magnet = new QMagnetometer(this);
-    m_magnet->setSkipDuplicates(true);
-    bbportLog("[gps] sensors: QMagnetometer start");
-    bool magnetOk = m_magnet->start();
-    bbportLog(QString("[gps] sensors: QMagnetometer start -> %1").arg(magnetOk));
+    bbportLog("[gps] sensors: BPS compass start");
+    m_compass = new BpsCompass(this);
+    if (!m_compass->start()) {
+        delete m_compass;
+        m_compass = 0;
+    }
     // Clear the guard only after the first readings had time to arrive.
     QTimer::singleShot(3000, this, SLOT(sensorsSurvived()));
 }
@@ -171,8 +166,8 @@ void LocationService::startSensors()
 void LocationService::sensorsSurvived()
 {
     QSettings settings;
-    if (!settings.value("location/sensorCrashGuard", false).toBool()) return;
-    settings.setValue("location/sensorCrashGuard", false);
+    if (!settings.value("location/bpsCompassCrashGuard", false).toBool()) return;
+    settings.setValue("location/bpsCompassCrashGuard", false);
     settings.sync();
     bbportLog("[gps] sensors: running fine");
 }
@@ -186,11 +181,9 @@ void LocationService::stop()
         m_src = 0;
     }
     // Sensors that ran until a normal stop did not crash: clear the guard.
-    if (m_compass || m_magnet) sensorsSurvived();
+    if (m_compass) sensorsSurvived();
     delete m_compass;
     m_compass = 0;
-    delete m_magnet;
-    m_magnet = 0;
     if (m_running) bbportLog("[gps] fermato");
     m_running = false;
     setStatus(QString());
@@ -259,12 +252,12 @@ void LocationService::updateCompassHeading()
 {
     if (m_gpsHeading) return;
     bool valid = false;
-    QCompassReading *c = m_compass ? m_compass->reading() : 0;
-    QMagnetometerReading *m = m_magnet ? m_magnet->reading() : 0;
-    if (c && m) {
-        double field = qSqrt(m->x() * m->x() + m->y() * m->y() + m->z() * m->z());
-        valid = c->calibrationLevel() >= 0.5 && field >= kMinField && field <= kMaxField;
-        if (valid) m_heading = c->azimuth();
+    if (m_compass && m_compass->hasReading()) {
+        // No magnetometer reading yet: trust the calibration flag alone.
+        bool fieldOk = !m_compass->hasField() ||
+            (m_compass->fieldTesla() >= kMinField && m_compass->fieldTesla() <= kMaxField);
+        valid = m_compass->calibrated() && fieldOk;
+        if (valid) m_heading = m_compass->azimuth();
     }
     m_headingValid = valid;
 }

@@ -1,3 +1,4 @@
+#include <QTextCodec>
 #include "mapcontroller.hpp"
 #include "placesclient.hpp"
 #include "routeclient.hpp"
@@ -28,6 +29,10 @@ static void logQmlErrors(QmlDocument *qml)
 Q_DECL_EXPORT int main(int argc, char **argv)
 {
     Application app(argc, argv);
+    // Sources are UTF-8: without this, Qt 4 reads tr()/C strings as Latin-1
+    // and "…"/"±" show up garbled in the UI and the log.
+    QTextCodec::setCodecForTr(QTextCodec::codecForName("UTF-8"));
+    QTextCodec::setCodecForCStrings(QTextCodec::codecForName("UTF-8"));
     // mbedTLS 3 / TLS 1.3 uses PSA crypto, which must be initialised once
     // before any TLS connection (tile fetcher and TlsNetworkReply threads).
     psa_status_t psa = psa_crypto_init();
