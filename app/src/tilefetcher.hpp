@@ -22,9 +22,11 @@
 struct TileJob
 {
     QString key;        // "z/x/y"
+    QByteArray host;
     QByteArray path;    // e.g. "/v1/2dtiles/z/x/y?session=...&key=..." (never logged)
     QByteArray etag;    // non-empty -> conditional request (If-None-Match)
     int priority;       // lower is more urgent
+    bool composeNight;  // CARTO dark layers need composing into one tile
 };
 
 class TileFetcher;

@@ -800,8 +800,8 @@ Decisioni:
 - Tempo per tessera: **mediana 147 ms** su connessione riusata (p90 200 ms) contro 400–650 ms con connessione
   nuova → **~4× più veloce**, ~20 tessere/s con 3 connessioni in parallelo.
 - Peso medio 49,5 KB (più dei 27–39 KB misurati a Roma: zone e zoom più "densi").
-- Consumo quota: ~190 tessere per un minuto di esplorazione intensa → il tetto di 2800/giorno regge ~15 minuti
-  di pan continuo su zone nuove; le zone già viste nelle 24 h non costano nulla grazie alla cache.
+- Consumo rete: ~190 tessere per un minuto di esplorazione intensa; la cache evita richieste ripetute e
+  l'app richiede soltanto le tessere visibili.
 
 ### 17.5 Decisioni prese dai numeri
 1. Stradale in **PNG**, mai JPEG; satellite in JPEG a 2x.
@@ -813,27 +813,26 @@ Decisioni:
 
 ---
 
-## 18. Mappa di base OpenStreetMap (CARTO) + servizi Google (decisione del 5 ottobre 2026)
+## 18. Mappa di base OpenStreetMap (CARTO) + servizi Google (decisione aggiornata il 5 dicembre 2026)
 
-- **Mappa di base predefinita: CARTO Voyager @2x** (dati OpenStreetMap), chiave gratuita, 5 milioni di tessere/mese
-  per uso non commerciale. Tessera 512×512 PNG a palette ~31 KB, `Cache-Control: public, max-age=15552000`
-  (**180 giorni**), ETag. Senza chiave arrivano tessere-filigrana da 2 KB. Attribuzione obbligatoria:
-  "© OpenStreetMap contributors, © CARTO".
-- `tile.openstreetmap.org` scartato: solo 256 px (illeggibile o sfocato a 330 ppi), cache minima 7 giorni,
-  offline vietato.
-- **Google resta solo per i servizi**: ricerca (Places), coordinate (Geocoding, Geolocation), percorsi (Routes).
+- **Mappa di base configurabile e senza chiavi**: OpenStreetMap Standard è la predefinita; CARTO Voyager,
+  CARTO Dark Matter e un modello HTTPS personalizzato sono selezionabili nelle impostazioni. L'attribuzione
+  dipende dalla sorgente e resta visibile sulla mappa. Le cache sono separate per sorgente, rispettano
+  `Cache-Control`/ETag e non effettuano pre-scaricamenti.
+- OpenStreetMap Standard usa tessere 256×256 e richiede un User-Agent identificativo, richieste a basso volume
+  e nessun download massivo; la cache viene mantenuta per rispettare i limiti di utilizzo.
+- **Fork OpenBerry Maps**: niente Google; ricerca Photon, geocodifica inversa Nominatim, percorsi Valhalla (vedi docs/adr/0001).
   **Le tessere Google sono state tolte del tutto** (BerryMaps 0.1.0.6, su richiesta): niente Map Tiles API,
   niente sessioni; la versione 0.1.0.6 cancella al primo avvio le tessere Google rimaste in cache.
 - **Termini Google EEA**: l'uso dei servizi Google con mappe di terzi è permesso "a discrezione del cliente", che
-  risponde di eventuali disallineamenti. Restano: niente salvataggio di nomi/indirizzi/recensioni dei luoghi,
-  attribuzione "Google Maps" accanto ai contenuti Places.
+  risponde di eventuali disallineamenti. Le richieste Google rimaste riguardano solo i percorsi.
 - **Navigazione guidata**: con percorso Google su mappa non Google i requisiti di sicurezza EEA chiedono verifica
   dell'allineamento della linea, ricalcolo almeno ogni 15 s e validazione delle istruzioni. Senza tessere Google,
   **questi requisiti vanno implementati nella Fase 4** (map-matching della linea sulle strade visibili, ricalcolo
   periodico ≥ ogni 15 s durante la guida, controllo che le istruzioni corrispondano alla mappa) — pesa sulla quota
   Routes: ~240 ricalcoli/ora di guida, da tenere sotto i tetti giornalieri.
-- Implementazione (BerryMaps 0.1.0.6): solo CARTO, cache in `tiles/carto`, pool keep-alive verso
-  `basemaps.cartocdn.com`, chiave in `/accounts/1000/shared/misc/berrymaps_cartokey.txt`, attribuzione fissa.
+- Implementazione: pool HTTPS keep-alive con User-Agent identificativo; nessuna chiave o contatore quota
+  per le tessere.
 
 ---
 
@@ -879,16 +878,17 @@ Principi rilevanti per BerryMaps e come sono applicati (BerryMaps 0.1.0.11):
 
 ---
 
-## 21. Fase 3 — ricerca (BerryMaps 0.1.0.13, da provare sul telefono)
+## 21. Fase 3 — ricerca (Photon + Nominatim)
 
-- `PlacesClient`: Autocomplete (New) con token di sessione, attesa 300 ms, minimo 2 caratteri, ricerca orientata
-  sul centro della mappa (cerchio 50 km); la risposta superata da una query più recente viene scartata.
-- Place Details (New) con field mask `id,formattedAddress,location` (**Essentials**); il nome viene dal
-  suggerimento (`displayName` farebbe passare a Pro). La chiamata dettagli chiude la sessione di fatturazione.
-- Invio = primo suggerimento (niente Text Search, che è Pro). Pressione lunga = Geocoding inverso.
-- Limiti giornalieri nell'app: 300 autocomplete, 150 dettagli, 150 geocoding.
-- Nessuno storico di nomi/indirizzi salvato (termini); attribuzione "Google Maps" su suggerimenti e scheda.
-- Chiave nell'header `X-Goog-Api-Key` (Places); per Geocoding sta nell'URL ma il log TLS toglie la query.
+- `PlacesClient`: Photon GeoJSON (`/api/`), debounce 400 ms, minimo 2 caratteri, massimo 8 risultati;
+  la ricerca è orientata al centro mappa corrente. User-Agent descrittivo su tutte le richieste.
+- La selezione usa direttamente le proprietà e le coordinate della feature Photon (nome, indirizzo,
+  `osm_type`/`osm_id`), senza una seconda richiesta. Invio seleziona il primo suggerimento.
+- Ricerca indirizzi condivisi: Photon, tramite lo stesso endpoint.
+- Pressione lunga = geocodifica inversa Nominatim (`/reverse?format=jsonv2`), al massimo una richiesta
+  al secondo; Nominatim non viene usato per l'autocomplete.
+- Endpoint configurabili nelle impostazioni `services/photonBaseUrl` e `services/nominatimBaseUrl`.
+- I preferiti salvano coordinate e etichetta, senza dipendere da ID di provider o richieste successive.
 - UI (linee guida §20): **Cerca** è la signature (tasto S), Posizione (M) sulla barra, Condividi nel menu azioni
   (link OpenStreetMap); suggerimenti che crescono dal basso verso il campo di testo; scheda del luogo sopra
   l'action bar con distanza dalla posizione attuale.
@@ -961,9 +961,8 @@ Principi rilevanti per BerryMaps e come sono applicati (BerryMaps 0.1.0.11):
 - **Zoom senza sfondo grigio** (0.1.0.21): le tessere del livello precedente passano in uno strato sotto le nuove,
   scalate (×2 / ×½), e vengono tolte quando tutte le nuove tessere visibili sono arrivate (o al cambio successivo).
 - **Preferiti** (0.1.0.22): "Salva luogo" nel menu azioni → Casa / Lavoro / Preferito (nome confermato dall'utente);
-  elenco nella ricerca a campo vuoto, anche per scegliere la partenza; Elimina con pressione lunga. Termini Google:
-  luoghi Google salvati solo come place ID (ririsolti con Place Details Essentials all'apertura), punti scelti con
-  la pressione lunga come coordinate dell'utente; nessun nome/indirizzo Google memorizzato.
+  elenco nella ricerca a campo vuoto, anche per scegliere la partenza; Elimina con pressione lunga. I preferiti
+  salvano coordinate e etichetta, così si riaprono senza dipendere da richieste al provider.
 - **Mappa notturna e Impostazioni** (0.1.0.23–24): CARTO `dark_all` @2x (verificato: 512 px, ~23 KB), cache in
   `tiles/carto/dark`; modalità Automatica/Giorno/Notte; in automatico notte tra tramonto e alba calcolati (NOAA,
   verificato per Milano il 6/10: 07:27 / 18:55 contro ~07:26 / 18:52 reali), controllo ogni 5 minuti; ogni

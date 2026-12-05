@@ -1,7 +1,7 @@
 APP_NAME = BerryMaps
 
-# BerryMaps, Fase 1: map engine (see ../PROGETTO.md). CARTO/OpenStreetMap tiles
-# over a keep-alive TLS pool, disk cache with ETag revalidation, pan/fling/pinch.
+# BerryMaps, Fase 1: map engine (see ../PROGETTO.md). Configurable OSM/CARTO
+# tiles over a keep-alive TLS pool, with a source-specific disk cache.
 
 CONFIG += qt warn_on cascades10 mobility
 MOBILITY += sensors

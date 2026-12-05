@@ -6,8 +6,7 @@
 #endif
 
 #include <QDate>
-#include <QDir>
-#include <QFile>
+#include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -18,9 +17,9 @@
 
 namespace {
 
-// Rerouting every 15 s while driving (EEA safety requirement) is ~240/hour:
-// this app-side cap keeps a long day of driving inside the free tier.
+// Cap route requests to keep use of the public routing service reasonable.
 const int kRoutesPerDay = 600;
+const char kDefaultBaseUrl[] = "https://valhalla1.openstreetmap.de";
 
 QString formatDistance(double m)
 {
@@ -28,14 +27,38 @@ QString formatDistance(double m)
     return QString("%1 km").arg(m / 1000.0, 0, 'f', m < 10000 ? 1 : 0).replace('.', ',');
 }
 
-QString lineLabel(const QString &type, const QString &shortName, const QString &name)
+QString directionsLanguage()
 {
-    QString s = shortName.isEmpty() ? name : shortName;
-    if (type == "SUBWAY" || type == "METRO_RAIL") return "M" + s;
-    if (type == "BUS" || type == "INTERCITY_BUS" || type == "TROLLEYBUS") return "Bus " + s;
-    if (type == "TRAM" || type == "LIGHT_RAIL") return "Tram " + s;
-    if (type.contains("RAIL") || type.contains("TRAIN")) return "Treno " + s;
-    return s;
+    QString locale = QLocale::system().name().toLower();
+    if (locale.startsWith("hu")) return "hu-HU";
+    if (locale.startsWith("it")) return "it-IT";
+    return "en-US";
+}
+
+QString maneuverName(int type)
+{
+    switch (type) {
+    case 2: case 10: case 18: case 20: case 23: return "TURN_RIGHT";
+    case 3: case 15: case 19: case 21: case 24: return "TURN_LEFT";
+    case 9: return "SLIGHT_RIGHT";
+    case 16: return "SLIGHT_LEFT";
+    case 11: return "SHARP_RIGHT";
+    case 14: return "SHARP_LEFT";
+    case 12: case 13: return "UTURN";
+    case 26: case 27: return "ROUNDABOUT";
+    default: return "STRAIGHT";
+    }
+}
+
+QString normalizedBaseUrl(const QString &value)
+{
+    QString result = value.trimmed();
+    while (result.endsWith('/')) result.chop(1);
+    QUrl url(result, QUrl::StrictMode);
+    if (!url.isValid() || url.host().isEmpty() ||
+        !url.userInfo().isEmpty() || !url.query().isEmpty() || !url.fragment().isEmpty() ||
+        (url.scheme() != "http" && url.scheme() != "https")) return QString();
+    return result;
 }
 
 QString formatDuration(int secs)
@@ -51,17 +74,27 @@ RouteClient::RouteClient(QObject *parent) :
     QObject(parent), m_nam(0), m_busy(false), m_mode("DRIVE"), m_toLat(0), m_toLon(0),
     m_fromLat(0), m_fromLon(0), m_timeKind("now"), m_durationS(0)
 {
+    m_baseUrl = QString::fromLatin1(kDefaultBaseUrl);
+    QString savedBaseUrl = QSettings().value("routing/baseUrl").toString();
+    if (!savedBaseUrl.isEmpty()) {
+        QString normalized = normalizedBaseUrl(savedBaseUrl);
+        if (!normalized.isEmpty()) m_baseUrl = normalized;
+    }
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
 #else
     m_nam = new QNetworkAccessManager(this);
 #endif
-    const QString keyFiles[2] = { QString("/accounts/1000/shared/misc/berrymaps_apikey.txt"),
-                                  QDir::homePath() + "/berrymaps_apikey.txt" };
-    for (int i = 0; i < 2 && m_apiKey.isEmpty(); ++i) {
-        QFile f(keyFiles[i]);
-        if (f.open(QIODevice::ReadOnly)) m_apiKey = QString::fromUtf8(f.readAll()).trimmed();
-    }
+}
+
+void RouteClient::setBaseUrl(const QString &url)
+{
+    QString normalized = url.trimmed().isEmpty() ? QString::fromLatin1(kDefaultBaseUrl) :
+                                                   normalizedBaseUrl(url);
+    if (normalized.isEmpty() || normalized == m_baseUrl) return;
+    m_baseUrl = normalized;
+    QSettings().setValue("routing/baseUrl", m_baseUrl);
+    emit baseUrlChanged();
 }
 
 QString RouteClient::summary() const
@@ -130,14 +163,14 @@ void RouteClient::plan(double fromLat, double fromLon, double toLat, double toLo
 {
     m_toLat = toLat;
     m_toLon = toLon;
-    m_mode = mode;
+    m_mode = mode == "WALK" || mode == "BICYCLE" ? mode : "DRIVE";
     request(fromLat, fromLon, false);
 }
 
 void RouteClient::changeMode(double fromLat, double fromLon, const QString &mode)
 {
     if (m_points.isEmpty() && !m_busy) return;
-    m_mode = mode;
+    m_mode = mode == "WALK" || mode == "BICYCLE" ? mode : "DRIVE";
     request(fromLat, fromLon, false);
 }
 
@@ -169,47 +202,35 @@ void RouteClient::clear()
 
 void RouteClient::request(double fromLat, double fromLon, bool quiet)
 {
-    if (m_apiKey.isEmpty()) {
-        emit error("Chiave Google mancante: /accounts/1000/shared/misc/berrymaps_apikey.txt");
-        return;
-    }
     if (!allow()) return;
     if (m_reply) m_reply->abort();
     m_fromLat = fromLat;
     m_fromLon = fromLon;
 
-    QVariantMap origin, dest, oLatLng, dLatLng, oLoc, dLoc, body;
-    oLatLng["latitude"] = fromLat;
-    oLatLng["longitude"] = fromLon;
-    oLoc["latLng"] = oLatLng;
-    origin["location"] = oLoc;
-    dLatLng["latitude"] = m_toLat;
-    dLatLng["longitude"] = m_toLon;
-    dLoc["latLng"] = dLatLng;
-    dest["location"] = dLoc;
-    body["origin"] = origin;
-    body["destination"] = dest;
-    body["travelMode"] = m_mode;
-    if (m_mode == "DRIVE") body["routingPreference"] = "TRAFFIC_UNAWARE";   // Essentials
-    if (m_mode == "TRANSIT" && m_timeKind != "now" && m_time.isValid()) {
-        // RFC 3339 in UTC, e.g. 2026-10-05T20:25:00Z
-        QString iso = m_time.toUTC().toString("yyyy-MM-ddTHH:mm:ss") + "Z";
-        body[m_timeKind == "arrive" ? "arrivalTime" : "departureTime"] = iso;
-    }
-    body["languageCode"] = "it-IT";
-    body["units"] = "METRIC";
+    QVariantMap origin, destination, body, directions;
+    origin["lat"] = fromLat;
+    origin["lon"] = fromLon;
+    destination["lat"] = m_toLat;
+    destination["lon"] = m_toLon;
+    QVariantList locations;
+    locations << origin << destination;
+    body["locations"] = locations;
+    body["costing"] = m_mode == "WALK" ? "pedestrian" :
+                      (m_mode == "BICYCLE" ? "bicycle" : "auto");
+    body["alternates"] = 2;
+    body["shape_format"] = "polyline6";
+    directions["language"] = directionsLanguage();
+    directions["units"] = "kilometers";
+    body["directions_options"] = directions;
     QByteArray json;
     bb::data::JsonDataAccess jda;
     jda.saveToBuffer(body, &json);
 
-    QNetworkRequest req(QUrl("https://routes.googleapis.com/directions/v2:computeRoutes"));
+    QUrl url(m_baseUrl);
+    url.setPath(url.path() + "/route");
+    QNetworkRequest req(url);
     req.setRawHeader("Content-Type", "application/json");
-    req.setRawHeader("X-Goog-Api-Key", m_apiKey.toUtf8());
-    req.setRawHeader("X-Goog-FieldMask",
-                     "routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,"
-                     "routes.legs.steps.distanceMeters,routes.legs.steps.navigationInstruction,"
-                     "routes.legs.steps.polyline.encodedPolyline,"
-                     "routes.legs.steps.travelMode,routes.legs.steps.transitDetails");
+    req.setRawHeader("User-Agent", "BerryMaps/0.1 (BlackBerry 10; open-source navigation)");
     m_reply = m_nam->post(req, json);
     m_reply->setProperty("quiet", quiet);
     connect(m_reply, SIGNAL(finished()), this, SLOT(onReply()));
@@ -228,9 +249,9 @@ void RouteClient::onReply()
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     bb::data::JsonDataAccess jda;
     QVariantMap res = jda.loadFromBuffer(r->readAll()).toMap();
-    QVariantList routes = res.value("routes").toList();
-    if (status != 200 || routes.isEmpty()) {
-        bbportLog(QString("[route] HTTP %1, %2 percorsi").arg(status).arg(routes.size()));
+    QVariantMap trip = res.value("trip").toMap();
+    if (status != 200 || trip.isEmpty()) {
+        bbportLog(QString("[route] HTTP %1, Valhalla trip missing").arg(status));
         if (!quiet) {
             if (status == 0) emit error("Percorso non disponibile: nessuna connessione. Controlla Wi-Fi o rete dati.");
             else if (status == 200) emit error(QString::fromUtf8("Nessun percorso trovato con questo mezzo, prova un'altra modalit\u00e0."));
@@ -238,56 +259,27 @@ void RouteClient::onReply()
         }
         return;
     }
-    QVariantMap route = routes.at(0).toMap();
-    QVector<QPointF> pts;
-    QVector<RouteStep> steps;
-    QVector<int> pointStep;    // step index of each point (for segment styles)
-    QVariantList legs = route.value("legs").toList();
-    for (int l = 0; l < legs.size(); ++l) {
-        QVariantList st = legs.at(l).toMap().value("steps").toList();
-        for (int s = 0; s < st.size(); ++s) {
-            QVariantMap step = st.at(s).toMap();
-            QVector<QPointF> sp = polyline::decode(step.value("polyline").toMap().value("encodedPolyline").toByteArray());
-            RouteStep rs;
-            QVariantMap ni = step.value("navigationInstruction").toMap();
-            rs.instruction = ni.value("instructions").toString().replace('\n', QString::fromUtf8(" \u00b7 "));
-            rs.maneuver = ni.value("maneuver").toString();
-            rs.startM = pts.size();               // temporarily: index of the first point
-            rs.lengthM = step.value("distanceMeters").toDouble();
-            rs.transit = false;
-            rs.stops = 0;
-            QVariantMap td = step.value("transitDetails").toMap();
-            if (step.value("travelMode").toString() == "TRANSIT" && !td.isEmpty()) {
-                QVariantMap line = td.value("transitLine").toMap();
-                QVariantMap stops = td.value("stopDetails").toMap();
-                QVariantMap local = td.value("localizedValues").toMap();
-                QVariantMap vehicle = line.value("vehicle").toMap();
-                rs.transit = true;
-                rs.vehicle = vehicle.value("name").toMap().value("text").toString();
-                rs.line = lineLabel(vehicle.value("type").toString(), line.value("nameShort").toString(),
-                                    line.value("name").toString());
-                rs.lineName = line.value("nameShort").toString().isEmpty() ? QString() : line.value("name").toString();
-                rs.headsign = td.value("headsign").toString();
-                rs.depStop = stops.value("departureStop").toMap().value("name").toString();
-                rs.arrStop = stops.value("arrivalStop").toMap().value("name").toString();
-                rs.depTime = local.value("departureTime").toMap().value("time").toMap().value("text").toString();
-                rs.arrTime = local.value("arrivalTime").toMap().value("time").toMap().value("text").toString();
-                rs.stops = td.value("stopCount").toInt();
-                rs.color = QColor(line.value("color").toString());
-                if (!rs.color.isValid()) rs.color = QColor(26, 115, 232);
-            }
-            for (int i = 0; i < sp.size(); ++i) {
-                if (pts.isEmpty() || pts.last() != sp.at(i)) {
-                    pts.append(sp.at(i));
-                    pointStep.append(steps.size());
-                }
-            }
-            steps.append(rs);
-        }
+    QVariantList legs = trip.value("legs").toList();
+    if (legs.isEmpty()) {
+        if (!quiet) emit error("Percorso ricevuto senza geometria, riprova.");
+        return;
     }
-    if (pts.size() < 2) {
-        pts = polyline::decode(route.value("polyline").toMap().value("encodedPolyline").toByteArray());
-        pointStep.fill(-1, pts.size());
+    QVariantMap leg = legs.first().toMap();
+    QVector<QPointF> pts = polyline::decode(leg.value("shape").toByteArray(), 6);
+    QVector<RouteStep> steps;
+    QVariantList maneuvers = leg.value("maneuvers").toList();
+    for (int i = 0; i < maneuvers.size(); ++i) {
+        QVariantMap maneuver = maneuvers.at(i).toMap();
+        RouteStep step;
+        step.instruction = maneuver.value("instruction").toString();
+        if (step.instruction.isEmpty())
+            step.instruction = maneuver.value("verbal_pre_transition_instruction").toString();
+        step.maneuver = maneuverName(maneuver.value("type").toInt());
+        step.startM = maneuver.value("begin_shape_index").toInt();
+        step.lengthM = maneuver.value("length").toDouble() * 1000.0;
+        step.transit = false;
+        step.stops = 0;
+        steps.append(step);
     }
     if (pts.size() < 2) {
         if (!quiet) emit error("Percorso ricevuto senza geometria, riprova.");
@@ -297,22 +289,15 @@ void RouteClient::onReply()
     cum[0] = 0;
     for (int i = 1; i < pts.size(); ++i) cum[i] = cum[i - 1] + polyline::distance(pts.at(i - 1), pts.at(i));
     for (int i = 0; i < steps.size(); ++i) {
-        int idx = qMin(int(steps.at(i).startM), pts.size() - 1);
+        int idx = qBound(0, int(steps.at(i).startM), pts.size() - 1);
         steps[i].startM = cum.at(idx);
     }
     m_points = pts;
     m_cum = cum;
     m_steps = steps;
-    // Segment i (point i -> i+1) takes the style of the step its end point belongs to.
     m_segColor.fill(QColor(), qMax(0, pts.size() - 1));
     m_segWalk.fill(false, qMax(0, pts.size() - 1));
-    for (int i = 0; i + 1 < pts.size() && i + 1 < pointStep.size(); ++i) {
-        int st = pointStep.at(i + 1);
-        if (st < 0 || st >= steps.size() || m_mode != "TRANSIT") continue;
-        if (steps.at(st).transit) m_segColor[i] = steps.at(st).color;
-        else m_segWalk[i] = true;
-    }
-    m_durationS = route.value("duration").toString().remove('s').toInt();
+    m_durationS = trip.value("summary").toMap().value("time").toInt();
     bbportLog(QString("[route] %1 %2 m, %3 s, %4 passi, %5 punti%6")
                   .arg(m_mode).arg(totalMetres(), 0, 'f', 0).arg(m_durationS)
                   .arg(m_steps.size()).arg(m_points.size()).arg(quiet ? " (ricalcolo)" : ""));

@@ -4,13 +4,11 @@
 #include "tlsnetworkaccessmanager.hpp"
 #endif
 
-#include <QDate>
-#include <QDir>
-#include <QFile>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QSettings>
+#include <QStringList>
 #include <QUrl>
 #include <QUuid>
 
@@ -18,13 +16,11 @@
 
 namespace {
 
-// App-side daily caps (the Cloud console quotas are the real backstop).
-const int kAutocompletePerDay = 300;
-const int kDetailsPerDay = 150;
-const int kGeocodePerDay = 150;
-const int kDebounceMs = 300;
+const int kDebounceMs = 400;
 const int kMinChars = 2;
-const double kBiasRadiusM = 50000;   // Places (New) maximum for a circle bias
+const char *kUserAgent = "BerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/openberry-maps)";
+const char *kPhotonUrl = "https://photon.komoot.io/api/";
+const char *kNominatimUrl = "https://nominatim.openstreetmap.org";
 
 QVariantMap parseJson(const QByteArray &body)
 {
@@ -35,46 +31,72 @@ QVariantMap parseJson(const QByteArray &body)
 QString networkMessage(QNetworkReply *r)
 {
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status == 0) return "Ricerca non disponibile: nessuna connessione. Controlla Wi-Fi o rete dati.";
-    if (status == 403) return "Ricerca rifiutata da Google: controlla che l'API sia attiva sulla chiave.";
-    if (status == 429) return "Troppe ricerche per oggi: limite raggiunto.";
+    if (status == 0) return "Servizio di ricerca non disponibile: controlla Wi-Fi o rete dati.";
+    if (status == 429) return "Troppe richieste: attendi qualche istante e riprova.";
     return QString("Ricerca non riuscita (HTTP %1), riprova.").arg(status);
+}
+
+QString normalizedBaseUrl(const QString &setting, const char *defaultUrl)
+{
+    QString url = QSettings().value(setting, defaultUrl).toString().trimmed();
+    if (url.isEmpty()) url = defaultUrl;
+    while (url.endsWith("/")) url.chop(1);
+    return url;
+}
+
+QVariantMap photonFeature(const QVariantMap &feature)
+{
+    QVariantMap properties = feature.value("properties").toMap();
+    QVariantList coordinates = feature.value("geometry").toMap().value("coordinates").toList();
+    if (coordinates.size() < 2) return QVariantMap();
+
+    QString name = properties.value("name").toString().trimmed();
+    QString street = properties.value("street").toString().trimmed();
+    QString houseNumber = properties.value("housenumber").toString().trimmed();
+    QString postcode = properties.value("postcode").toString().trimmed();
+    QString city = properties.value("city").toString().trimmed();
+    QString country = properties.value("country").toString().trimmed();
+    QString streetAddress = street;
+    if (!houseNumber.isEmpty())
+        streetAddress = streetAddress.isEmpty() ? houseNumber : houseNumber + " " + streetAddress;
+
+    QStringList addressParts;
+    if (!streetAddress.isEmpty()) addressParts << streetAddress;
+    QString locality = postcode;
+    if (!city.isEmpty()) locality += (locality.isEmpty() ? QString() : " ") + city;
+    if (!locality.isEmpty()) addressParts << locality;
+    if (!country.isEmpty()) addressParts << country;
+    QString address = addressParts.join(", ");
+    if (address.isEmpty()) address = name;
+
+    QVariantMap result;
+    result["main"] = name.isEmpty() ? address : name;
+    result["secondary"] = address == name ? QString() : address;
+    result["name"] = name.isEmpty() ? address : name;
+    result["address"] = address;
+    result["lat"] = coordinates.at(1).toDouble();
+    result["lon"] = coordinates.at(0).toDouble();
+    result["osm_type"] = properties.value("osm_type");
+    result["osm_id"] = properties.value("osm_id");
+    return result;
 }
 
 } // namespace
 
 PlacesClient::PlacesClient(QObject *parent) :
-    QObject(parent), m_nam(0), m_busy(false), m_biasLat(0), m_biasLon(0), m_haveBias(false)
+    QObject(parent), m_nam(0), m_busy(false), m_biasLat(0), m_biasLon(0),
+    m_haveBias(false), m_pendingReverseLat(0), m_pendingReverseLon(0)
 {
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
 #else
     m_nam = new QNetworkAccessManager(this);
 #endif
-    const QString keyFiles[2] = { QString("/accounts/1000/shared/misc/berrymaps_apikey.txt"),
-                                  QDir::homePath() + "/berrymaps_apikey.txt" };
-    for (int i = 0; i < 2 && m_apiKey.isEmpty(); ++i) {
-        QFile f(keyFiles[i]);
-        if (f.open(QIODevice::ReadOnly)) m_apiKey = QString::fromUtf8(f.readAll()).trimmed();
-    }
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(kDebounceMs);
     connect(&m_debounce, SIGNAL(timeout()), this, SLOT(sendAutocomplete()));
-}
-
-bool PlacesClient::allow(const char *api, int perDay)
-{
-    QSettings s;
-    QString today = QDate::currentDate().toString(Qt::ISODate);
-    QString dayKey = QString("places/%1/day").arg(api), countKey = QString("places/%1/count").arg(api);
-    int count = s.value(dayKey).toString() == today ? s.value(countKey).toInt() : 0;
-    if (count >= perDay) {
-        emit error("Limite giornaliero di ricerche raggiunto, riprova domani.");
-        return false;
-    }
-    s.setValue(dayKey, today);
-    s.setValue(countKey, count + 1);
-    return true;
+    m_reverseTimer.setSingleShot(true);
+    connect(&m_reverseTimer, SIGNAL(timeout()), this, SLOT(sendReverseGeocode()));
 }
 
 void PlacesClient::setBusy(bool busy)
@@ -82,11 +104,6 @@ void PlacesClient::setBusy(bool busy)
     if (busy == m_busy) return;
     m_busy = busy;
     emit busyChanged();
-}
-
-void PlacesClient::newSession()
-{
-    m_session = QUuid::createUuid().toString().mid(1, 36);
 }
 
 void PlacesClient::setBias(double lat, double lon)
@@ -99,9 +116,9 @@ void PlacesClient::setBias(double lat, double lon)
 void PlacesClient::autocomplete(const QString &text)
 {
     m_pendingText = text.trimmed();
+    if (m_acReply) m_acReply->abort();
     if (m_pendingText.size() < kMinChars) {
         m_debounce.stop();
-        if (m_acReply) m_acReply->abort();
         m_suggestions.clear();
         emit suggestionsChanged();
         return;
@@ -111,36 +128,18 @@ void PlacesClient::autocomplete(const QString &text)
 
 void PlacesClient::sendAutocomplete()
 {
-    if (m_apiKey.isEmpty()) {
-        emit error("Chiave Google mancante: /accounts/1000/shared/misc/berrymaps_apikey.txt");
-        return;
-    }
-    if (!allow("autocomplete", kAutocompletePerDay)) return;
-    if (m_session.isEmpty()) newSession();
     if (m_acReply) m_acReply->abort();   // an older query is now irrelevant
 
-    QVariantMap body;
-    body["input"] = m_pendingText;
-    body["languageCode"] = "it";
-    body["regionCode"] = "it";
-    body["sessionToken"] = m_session;
+    QUrl url(normalizedBaseUrl("services/photonBaseUrl", kPhotonUrl));
+    url.addQueryItem("q", m_pendingText);
     if (m_haveBias) {
-        QVariantMap center, circle, bias;
-        center["latitude"] = m_biasLat;
-        center["longitude"] = m_biasLon;
-        circle["center"] = center;
-        circle["radius"] = kBiasRadiusM;
-        bias["circle"] = circle;
-        body["locationBias"] = bias;
+        url.addQueryItem("lat", QString::number(m_biasLat, 'f', 6));
+        url.addQueryItem("lon", QString::number(m_biasLon, 'f', 6));
     }
-    QByteArray json;
-    bb::data::JsonDataAccess jda;
-    jda.saveToBuffer(body, &json);
-
-    QNetworkRequest req(QUrl("https://places.googleapis.com/v1/places:autocomplete"));
-    req.setRawHeader("Content-Type", "application/json");
-    req.setRawHeader("X-Goog-Api-Key", m_apiKey.toUtf8());
-    m_acReply = m_nam->post(req, json);
+    url.addQueryItem("limit", "8");
+    QNetworkRequest req(url);
+    req.setRawHeader("User-Agent", kUserAgent);
+    m_acReply = m_nam->get(req);
     connect(m_acReply, SIGNAL(finished()), this, SLOT(onAutocompleteReply()));
     setBusy(true);
 }
@@ -158,19 +157,11 @@ void PlacesClient::onAutocompleteReply()
         emit error(networkMessage(r));
         return;
     }
-    QVariantList list = parseJson(r->readAll()).value("suggestions").toList();
+    QVariantList list = parseJson(r->readAll()).value("features").toList();
     m_suggestions.clear();
     for (int i = 0; i < list.size(); ++i) {
-        QVariantMap p = list.at(i).toMap().value("placePrediction").toMap();
-        if (p.isEmpty()) continue;
-        QVariantMap fmt = p.value("structuredFormat").toMap();
-        QVariantMap item;
-        item["placeId"] = p.value("placeId").toString();
-        item["main"] = fmt.value("mainText").toMap().value("text").toString();
-        item["secondary"] = fmt.value("secondaryText").toMap().value("text").toString();
-        if (item["main"].toString().isEmpty())
-            item["main"] = p.value("text").toMap().value("text").toString();
-        m_suggestions << item;
+        QVariantMap item = photonFeature(list.at(i).toMap());
+        if (!item.isEmpty()) m_suggestions << item;
     }
     emit suggestionsChanged();
 }
@@ -178,59 +169,20 @@ void PlacesClient::onAutocompleteReply()
 void PlacesClient::choose(int index)
 {
     if (index < 0 || index >= m_suggestions.size()) return;
-    if (!allow("details", kDetailsPerDay)) return;
     m_debounce.stop();
     if (m_acReply) m_acReply->abort();
     QVariantMap item = m_suggestions.at(index).toMap();
-    requestDetails(item.value("placeId").toString(), item.value("main").toString());
-    m_session.clear();   // the details call closes the billing session
-}
-
-void PlacesClient::requestDetails(const QString &placeId, const QString &name)
-{
-    m_chosenName = name;
-    QUrl url("https://places.googleapis.com/v1/places/" + placeId);
-    url.addQueryItem("languageCode", "it");
-    if (!m_session.isEmpty()) url.addQueryItem("sessionToken", m_session);
-    QNetworkRequest req(url);
-    req.setRawHeader("X-Goog-Api-Key", m_apiKey.toUtf8());
-    // Essentials fields only (see the class comment).
-    req.setRawHeader("X-Goog-FieldMask", "id,formattedAddress,location");
-    QNetworkReply *r = m_nam->get(req);
-    r->setProperty("placeId", placeId);
-    connect(r, SIGNAL(finished()), this, SLOT(onDetailsReply()));
-    setBusy(true);
-}
-
-void PlacesClient::onDetailsReply()
-{
-    QNetworkReply *r = qobject_cast<QNetworkReply *>(sender());
-    if (!r) return;
-    r->deleteLater();
-    setBusy(false);
-    int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status != 200) {
-        emit error(networkMessage(r));
-        return;
-    }
-    QVariantMap place = parseJson(r->readAll());
-    QVariantMap loc = place.value("location").toMap();
-    if (loc.isEmpty()) {
-        emit error("Il luogo scelto non ha una posizione, prova un altro risultato.");
-        return;
-    }
     m_suggestions.clear();
     emit suggestionsChanged();
-    m_lastPlaceId = r->property("placeId").toString();
-    emit placeResolved(m_chosenName, place.value("formattedAddress").toString(),
-                       loc.value("latitude").toDouble(), loc.value("longitude").toDouble());
+    setBusy(false);
+    emit placeResolved(item.value("name").toString(), item.value("address").toString(),
+                       item.value("lat").toDouble(), item.value("lon").toDouble());
 }
 
 void PlacesClient::cancel()
 {
     m_debounce.stop();
     if (m_acReply) m_acReply->abort();
-    m_session.clear();
     m_suggestions.clear();
     emit suggestionsChanged();
     setBusy(false);
@@ -238,20 +190,38 @@ void PlacesClient::cancel()
 
 void PlacesClient::reverseGeocode(double lat, double lon)
 {
-    if (m_apiKey.isEmpty()) {
-        emit error("Chiave Google mancante: /accounts/1000/shared/misc/berrymaps_apikey.txt");
+    m_pendingReverseLat = lat;
+    m_pendingReverseLon = lon;
+    qint64 elapsed = m_lastNominatimRequest.isValid()
+                   ? m_lastNominatimRequest.msecsTo(QDateTime::currentDateTime()) : 1000;
+    if (elapsed < 1000) {
+        m_reverseTimer.start(elapsed < 0 ? 1000 : int(1000 - elapsed));
+        setBusy(true);
         return;
     }
-    if (!allow("geocode", kGeocodePerDay)) return;
-    // The Geocoding API takes the key only as a query parameter; the TLS log
-    // strips queries, so it never reaches berrymaps.log.
-    QUrl url("https://maps.googleapis.com/maps/api/geocode/json");
-    url.addQueryItem("latlng", QString("%1,%2").arg(lat, 0, 'f', 6).arg(lon, 0, 'f', 6));
-    url.addQueryItem("language", "it");
-    url.addQueryItem("key", m_apiKey);
-    QNetworkReply *r = m_nam->get(QNetworkRequest(url));
-    r->setProperty("lat", lat);
-    r->setProperty("lon", lon);
+    sendReverseGeocode();
+}
+
+void PlacesClient::sendReverseGeocode()
+{
+    if (m_lastNominatimRequest.isValid()) {
+        qint64 elapsed = m_lastNominatimRequest.msecsTo(QDateTime::currentDateTime());
+        if (elapsed < 1000) {
+            m_reverseTimer.start(elapsed < 0 ? 1000 : int(1000 - elapsed));
+            return;
+        }
+    }
+    QUrl url(normalizedBaseUrl("services/nominatimBaseUrl", kNominatimUrl) + "/reverse");
+    url.addQueryItem("format", "jsonv2");
+    url.addQueryItem("lat", QString::number(m_pendingReverseLat, 'f', 6));
+    url.addQueryItem("lon", QString::number(m_pendingReverseLon, 'f', 6));
+    url.addQueryItem("addressdetails", "1");
+    QNetworkRequest req(url);
+    req.setRawHeader("User-Agent", kUserAgent);
+    m_lastNominatimRequest = QDateTime::currentDateTime();
+    QNetworkReply *r = m_nam->get(req);
+    r->setProperty("lat", m_pendingReverseLat);
+    r->setProperty("lon", m_pendingReverseLon);
     connect(r, SIGNAL(finished()), this, SLOT(onGeocodeReply()));
     setBusy(true);
 }
@@ -268,11 +238,8 @@ void PlacesClient::onGeocodeReply()
         return;
     }
     QVariantMap res = parseJson(r->readAll());
-    QVariantList results = res.value("results").toList();
-    QString address = results.isEmpty() ? QString()
-                                        : results.at(0).toMap().value("formatted_address").toString();
+    QString address = res.value("display_name").toString();
     if (address.isEmpty()) address = QString::fromUtf8("Nessun indirizzo trovato qui");
-    m_lastPlaceId.clear();   // a map point: the user's own coordinates
     emit placeResolved(QString::fromUtf8("Punto selezionato"), address,
                        r->property("lat").toDouble(), r->property("lon").toDouble());
 }
@@ -290,7 +257,6 @@ QVariantList PlacesClient::loadFavorites() const
         f["id"] = s.value("id");
         f["kind"] = s.value("kind");
         f["name"] = s.value("name");
-        f["placeId"] = s.value("placeId");
         f["lat"] = s.value("lat");
         f["lon"] = s.value("lon");
         list << f;
@@ -310,7 +276,6 @@ void PlacesClient::storeFavorites(const QVariantList &list)
         s.setValue("id", f.value("id"));
         s.setValue("kind", f.value("kind"));
         s.setValue("name", f.value("name"));
-        s.setValue("placeId", f.value("placeId"));
         s.setValue("lat", f.value("lat"));
         s.setValue("lon", f.value("lon"));
     }
@@ -345,15 +310,10 @@ void PlacesClient::saveCurrent(const QString &kind, const QString &name, double 
     QVariantMap f;
     f["id"] = QUuid::createUuid().toString().mid(1, 8);
     f["kind"] = kind;
-    // Casa/Lavoro keep no name at all; other favourites keep the label the
-    // user typed/confirmed (Google names/addresses are not copied).
-    f["name"] = kind == "fav" ? name : QString();
-    if (!m_lastPlaceId.isEmpty()) {
-        f["placeId"] = m_lastPlaceId;          // resolved again when opened
-    } else {
-        f["lat"] = lat;                        // the user's own point
-        f["lon"] = lon;
-    }
+    f["name"] = kind == "home" ? QString("Casa")
+              : kind == "work" ? QString("Lavoro") : name;
+    f["lat"] = lat;
+    f["lon"] = lon;
     list << f;
     storeFavorites(list);
 }
@@ -373,15 +333,11 @@ void PlacesClient::openFavorite(const QString &id)
         QVariantMap f = list.at(i).toMap();
         if (f.value("id").toString() != id) continue;
         QString label = f.value("label").toString();
-        if (!f.value("placeId").toString().isEmpty()) {
-            if (!allow("details", kDetailsPerDay)) return;
-            m_debounce.stop();
-            if (m_acReply) m_acReply->abort();
-            requestDetails(f.value("placeId").toString(), label);
-        } else {
-            m_lastPlaceId.clear();
-            emit placeResolved(label, QString(), f.value("lat").toDouble(), f.value("lon").toDouble());
+        if (!f.value("lat").isValid() || !f.value("lon").isValid()) {
+            emit error("Questo preferito non ha coordinate salvate: scegli di nuovo il luogo e salvalo.");
+            return;
         }
+        emit placeResolved(label, QString(), f.value("lat").toDouble(), f.value("lon").toDouble());
         return;
     }
 }
@@ -390,17 +346,16 @@ void PlacesClient::openFavorite(const QString &id)
 
 void PlacesClient::geocodeAddress(const QString &address)
 {
-    if (m_apiKey.isEmpty()) {
-        emit error("Chiave Google mancante: /accounts/1000/shared/misc/berrymaps_apikey.txt");
-        return;
+    QUrl url(normalizedBaseUrl("services/photonBaseUrl", kPhotonUrl));
+    url.addQueryItem("q", address);
+    if (m_haveBias) {
+        url.addQueryItem("lat", QString::number(m_biasLat, 'f', 6));
+        url.addQueryItem("lon", QString::number(m_biasLon, 'f', 6));
     }
-    if (!allow("geocode", kGeocodePerDay)) return;
-    QUrl url("https://maps.googleapis.com/maps/api/geocode/json");
-    url.addQueryItem("address", address);
-    url.addQueryItem("language", "it");
-    url.addQueryItem("region", "it");
-    url.addQueryItem("key", m_apiKey);   // the TLS log strips queries
-    QNetworkReply *r = m_nam->get(QNetworkRequest(url));
+    url.addQueryItem("limit", "8");
+    QNetworkRequest req(url);
+    req.setRawHeader("User-Agent", kUserAgent);
+    QNetworkReply *r = m_nam->get(req);
     r->setProperty("query", address);
     connect(r, SIGNAL(finished()), this, SLOT(onForwardGeocodeReply()));
     setBusy(true);
@@ -417,14 +372,16 @@ void PlacesClient::onForwardGeocodeReply()
         emit error(networkMessage(r));
         return;
     }
-    QVariantList results = parseJson(r->readAll()).value("results").toList();
+    QVariantList results = parseJson(r->readAll()).value("features").toList();
     if (results.isEmpty()) {
         emit error("Indirizzo non trovato: " + r->property("query").toString());
         return;
     }
-    QVariantMap first = results.at(0).toMap();
-    QVariantMap loc = first.value("geometry").toMap().value("location").toMap();
-    m_lastPlaceId = first.value("place_id").toString();
-    emit addressResolved(r->property("query").toString(), first.value("formatted_address").toString(),
-                         loc.value("lat").toDouble(), loc.value("lng").toDouble());
+    QVariantMap place = photonFeature(results.at(0).toMap());
+    if (place.isEmpty()) {
+        emit error("Indirizzo non trovato: " + r->property("query").toString());
+        return;
+    }
+    emit addressResolved(r->property("query").toString(), place.value("address").toString(),
+                         place.value("lat").toDouble(), place.value("lon").toDouble());
 }
