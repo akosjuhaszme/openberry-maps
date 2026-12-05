@@ -18,7 +18,7 @@ namespace {
 
 const int kDebounceMs = 400;
 const int kMinChars = 2;
-const char *kUserAgent = "BerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/bb-maps)";
+const char *kUserAgent = "BerryMaps/0.1 (BlackBerry 10; https://github.com/akosjuhaszme/openberry-maps)";
 const char *kPhotonUrl = "https://photon.komoot.io/api/";
 const char *kNominatimUrl = "https://nominatim.openstreetmap.org";
 
@@ -136,7 +136,6 @@ void PlacesClient::sendAutocomplete()
         url.addQueryItem("lat", QString::number(m_biasLat, 'f', 6));
         url.addQueryItem("lon", QString::number(m_biasLon, 'f', 6));
     }
-    url.addQueryItem("lang", "it");
     url.addQueryItem("limit", "8");
     QNetworkRequest req(url);
     req.setRawHeader("User-Agent", kUserAgent);
@@ -353,7 +352,6 @@ void PlacesClient::geocodeAddress(const QString &address)
         url.addQueryItem("lat", QString::number(m_biasLat, 'f', 6));
         url.addQueryItem("lon", QString::number(m_biasLon, 'f', 6));
     }
-    url.addQueryItem("lang", "it");
     url.addQueryItem("limit", "8");
     QNetworkRequest req(url);
     req.setRawHeader("User-Agent", kUserAgent);
