@@ -60,6 +60,7 @@ QList<WifiObservation> WifiCache::scan()
     wifi_scan_results_t *results = 0;
     wifi_scan_report_t report;
     int count = 0;
+    bbportLog("[wifi] scan: wifi_get_scan_results");
     if (wifi_get_scan_results(&results, &report, &count) != WIFI_SUCCESS || !results)
         return seen;
     for (int i = 1; i <= count; ++i) {

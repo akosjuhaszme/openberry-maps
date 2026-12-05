@@ -254,9 +254,12 @@ void RouteClient::onReply()
     QVariantMap res = jda.loadFromBuffer(r->readAll()).toMap();
     QVariantMap trip = res.value("trip").toMap();
     if (status != 200 || trip.isEmpty()) {
-        bbportLog(QString("[route] HTTP %1, Valhalla trip missing").arg(status));
+        bbportLog(QString("[route] HTTP %1, Valhalla trip missing (%2: %3)")
+                      .arg(status).arg(int(r->error())).arg(r->errorString()));
         if (!quiet) {
-            if (status == 0) emit error(tr("Route unavailable. Check your Wi-Fi or mobile data connection."));
+            if (r->error() == QNetworkReply::SslHandshakeFailedError)
+                emit error(tr("The routing server refused the secure connection (%1).").arg(r->errorString()));
+            else if (status == 0) emit error(tr("Route unavailable. Check your Wi-Fi or mobile data connection."));
             else if (status == 200) emit error(tr("No route found for this travel mode. Try another mode."));
             else emit error(tr("Route calculation failed (HTTP %1). Try again.").arg(status));
         }

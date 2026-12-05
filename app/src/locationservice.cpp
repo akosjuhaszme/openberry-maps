@@ -95,6 +95,7 @@ void LocationService::apply()
 
 void LocationService::start()
 {
+    bbportLog("[gps] start: createDefaultSource");
     m_src = QGeoPositionInfoSource::createDefaultSource(this);
     if (!m_src) {
         setStatus(tr("GPS unavailable (location permission?)"));
@@ -106,6 +107,7 @@ void LocationService::start()
         m_src = 0;
         return;
     }
+    bbportLog("[gps] start: services enabled, configuring source");
     // Settings proven in BerryProbe (PROGETTO.md §17.4c).
     m_src->setPreferredPositioningMethods(QGeoPositionInfoSource::SatellitePositioningMethods);
     m_src->setProperty("provider", "gnss");
@@ -119,7 +121,9 @@ void LocationService::start()
     connect(m_src, SIGNAL(positionUpdated(const QGeoPositionInfo &)),
             this, SLOT(onPosition(const QGeoPositionInfo &)));
     connect(m_src, SIGNAL(updateTimeout()), this, SLOT(onTimeout()));
+    bbportLog("[gps] start: startUpdates");
     m_src->startUpdates();
+    bbportLog("[gps] start: compass + magnetometer");
 
     m_compass = new QCompass(this);
     m_compass->setSkipDuplicates(true);
@@ -128,6 +132,7 @@ void LocationService::start()
     m_compass->start();
     m_magnet->start();
 
+    bbportLog("[gps] start: sensors started");
     m_running = true;
     m_stationary = false;
     m_sinceStart.start();
@@ -135,7 +140,11 @@ void LocationService::start()
     if (!m_hasFix) setStatus(tr("Searching for GPS signal…"));
     bbportLog(QString("[gps] avviato (%1 ms)").arg(m_fast ? kFastIntervalMs : kSlowIntervalMs));
     // A cold GPS fix takes minutes on the Q10: show a network position meanwhile.
-    if (!gpsFresh()) m_net->locate();
+    if (!gpsFresh()) {
+        bbportLog("[gps] start: network locate");
+        m_net->locate();
+        bbportLog("[gps] start: network locate requested");
+    }
 }
 
 void LocationService::stop()
