@@ -1,0 +1,25 @@
+name: Build unsigned BB10 BAR
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  bar:
+    name: BB10 app .bar
+    runs-on: ubuntu-24.04
+    container: ghcr.io/xiazy/blackberry10-toolchain@sha256:60ce49510a37ed92368cca010bbaabf97b12d209b9fab179e8491b266bb2578f
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and package unsigned dev .bar
+        env:
+          BB10_CONFIGURATION: Device-CMake
+        run: bb10-build app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: berrymaps-dev-bar
+          path: app/build/*.bar
+          if-no-files-found: error

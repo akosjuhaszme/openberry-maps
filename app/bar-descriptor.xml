@@ -1,6 +1,10 @@
 ﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
 <qnx xmlns="http://www.qnx.com/schemas/application/1.0">
     <id>it.berrymaps.app</id>
+    <configuration name="Device-CMake">
+       <platformArchitecture>armle-v7</platformArchitecture>
+       <asset path="build/cmake/arm/o.le-v7-g/BerryMaps" entry="true" type="Qnx/Elf">BerryMaps</asset>
+    </configuration>
     <configuration name="Device-Release">
        <entryPointType>Qnx/Cascades</entryPointType>
        <platformArchitecture>armle-v7</platformArchitecture>
