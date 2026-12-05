@@ -816,6 +816,17 @@ Page {
                         onTriggered: settingsSheet.close()
                     }
                 }
+                actions: [
+                    InvokeActionItem {
+                        title: qsTr("Send debug log")
+                        ActionBar.placement: ActionBarPlacement.OnBar
+                        query {
+                            mimeType: "text/plain"
+                            invokeActionId: "bb.action.SHARE"
+                            uri: "file:///accounts/1000/shared/misc/openberrymaps.log"
+                        }
+                    }
+                ]
                 ScrollView {
                     Container {
                         leftPadding: ui.du(2)
