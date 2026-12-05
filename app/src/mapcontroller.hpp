@@ -6,6 +6,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QByteArray>
 #include <QTimer>
 #include <QVariantMap>
 #include <QPointF>
@@ -117,7 +118,7 @@ signals:
     void toast(const QString &text);
 
 private slots:
-    void onTileReady(const QString &key, const QString &fileUrl);
+    void onTileReady(const QString &key, const QString &fileUrl, const QByteArray &imageData);
     void onTileSourceChanged();
     void onFlingEnded();
     void onStoreStatus(const QString &text);

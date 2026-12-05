@@ -412,8 +412,8 @@ Page {
         // Required attribution for the selected tile source.
         Container {
             horizontalAlignment: HorizontalAlignment.Right
-            verticalAlignment: VerticalAlignment.Bottom
-            bottomPadding: page.chromeHeight
+            verticalAlignment: VerticalAlignment.Top
+            topPadding: map.status != "" ? ui.du(12) : ui.du(1)
             Container {
                 background: Color.create("#b3ffffff")
                 leftPadding: ui.du(1)

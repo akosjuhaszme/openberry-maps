@@ -113,11 +113,30 @@ QByteArray composeNight(const QByteArray &basePng, const QByteArray &labelsPng)
 int parseMaxAge(const QByteArray &cacheControl)
 {
     QList<QByteArray> parts = cacheControl.split(',');
+    bool noStore = false;
+    bool noCache = false;
+    int maxAge = -1;
     for (int i = 0; i < parts.size(); ++i) {
         QByteArray p = parts.at(i).trimmed().toLower();
-        if (p.startsWith("max-age=")) return p.mid(8).toInt();
+        if (p == "no-store") noStore = true;
+        if (p == "no-cache") noCache = true;
+        if (p.startsWith("max-age=")) {
+            bool ok = false;
+            int age = p.mid(8).toInt(&ok);
+            if (ok) maxAge = qMax(0, age);
+        }
     }
-    return 0;
+    if (noStore) return -2;
+    if (noCache) return 0;
+    return maxAge;
+}
+
+int combineMaxAge(int first, int second)
+{
+    if (first == -2 || second == -2) return -2;
+    if (first < 0) return second;
+    if (second < 0) return first;
+    return qMin(first, second);
 }
 
 } // namespace
@@ -511,7 +530,7 @@ void TileConnection::run()
                     r.body.clear();
                 } else if (ok) {
                     r.body = composeNight(r.body, rl.body);
-                    r.maxAge = qMin(r.maxAge, rl.maxAge);
+                    r.maxAge = combineMaxAge(r.maxAge, rl.maxAge);
                     if (r.body.isEmpty()) {
                         ok = false;
                         error = "composizione della tessera notturna fallita";

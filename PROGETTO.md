@@ -800,8 +800,8 @@ Decisioni:
 - Tempo per tessera: **mediana 147 ms** su connessione riusata (p90 200 ms) contro 400–650 ms con connessione
   nuova → **~4× più veloce**, ~20 tessere/s con 3 connessioni in parallelo.
 - Peso medio 49,5 KB (più dei 27–39 KB misurati a Roma: zone e zoom più "densi").
-- Consumo quota: ~190 tessere per un minuto di esplorazione intensa → il tetto di 2800/giorno regge ~15 minuti
-  di pan continuo su zone nuove; le zone già viste nelle 24 h non costano nulla grazie alla cache.
+- Consumo rete: ~190 tessere per un minuto di esplorazione intensa; la cache evita richieste ripetute e
+  l'app richiede soltanto le tessere visibili.
 
 ### 17.5 Decisioni prese dai numeri
 1. Stradale in **PNG**, mai JPEG; satellite in JPEG a 2x.

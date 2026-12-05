@@ -293,7 +293,7 @@ void TileStore::request(int z, int x, int y, int priority)
     if (nowMs() - m_failedAt.value(requestKey, 0) < kRetryAfterFailureMs) return;
     QString fresh = freshTileUrl(z, x, y);
     if (!fresh.isEmpty()) {
-        emit tileReady(k, fresh);
+        emit tileReady(k, fresh, QByteArray());
         return;
     }
     Want w = { z, x, y, priority };
@@ -370,22 +370,32 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
     const bool current = sourceId == cacheId() && style == requestStyle();
     if (!current) {
         // Arrived after a source/style switch: cache it for later, don't show it.
-        if (status == 200 && !body.isEmpty()) {
-            QString p = QString("%1/%2/%3/%4.png").arg(rootFor(sourceId, style)).arg(z).arg(x).arg(y);
+        QString p = QString("%1/%2/%3/%4.png").arg(rootFor(sourceId, style)).arg(z).arg(x).arg(y);
+        if (maxAge == -2) {
+            QFile::remove(p);
+            QFile::remove(p.left(p.size() - 4) + ".meta");
+        } else if (status == 200 && !body.isEmpty()) {
             QDir().mkpath(QFileInfo(p).absolutePath());
             QFile f(p);
             if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write(body);
             QFile m(p.left(p.size() - 4) + ".meta");
             if (m.open(QIODevice::WriteOnly | QIODevice::Truncate))
-                m.write(QByteArray::number(nowSecs() + (maxAge > 0 ? maxAge : kDefaultMaxAgeSecs)) + " " + etag);
+                m.write(QByteArray::number(nowSecs() + (maxAge >= 0 ? maxAge : kDefaultMaxAgeSecs)) + " " + etag);
         }
         return;
     }
     m_inflight.remove(jobKey);
-    const qint64 expiry = nowSecs() + (maxAge > 0 ? maxAge : kDefaultMaxAgeSecs);
+    const qint64 expiry = nowSecs() + (maxAge >= 0 ? maxAge : kDefaultMaxAgeSecs);
 
     if (status == 200 && !body.isEmpty()) {
         QString p = tilePath(z, x, y);
+        if (maxAge == -2) {
+            QFile::remove(p);
+            QFile::remove(p.left(p.size() - 4) + ".meta");
+            setStatus(QString());
+            emit tileReady(k, QString(), body);
+            return;
+        }
         QDir().mkpath(QFileInfo(p).absolutePath());
         QFile tmp(p + ".tmp");
         if (tmp.open(QIODevice::WriteOnly | QIODevice::Truncate) && tmp.write(body) == body.size()) {
@@ -394,16 +404,22 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
             tmp.rename(p);
             writeMeta(z, x, y, expiry, etag);
             setStatus(QString());
-            emit tileReady(k, QUrl::fromLocalFile(p).toString());
+            emit tileReady(k, QUrl::fromLocalFile(p).toString(), QByteArray());
         }
         return;
     }
     if (status == 304) {
+        if (maxAge == -2) {
+            QString p = tilePath(z, x, y);
+            QFile::remove(p);
+            QFile::remove(p.left(p.size() - 4) + ".meta");
+            return;
+        }
         qint64 oldExpiry = 0;
         QByteArray oldEtag;
         readMeta(z, x, y, &oldExpiry, &oldEtag);
         writeMeta(z, x, y, expiry, etag.isEmpty() ? oldEtag : etag);
-        emit tileReady(k, QUrl::fromLocalFile(tilePath(z, x, y)).toString());
+        emit tileReady(k, QUrl::fromLocalFile(tilePath(z, x, y)).toString(), QByteArray());
         return;
     }
     m_failedAt.insert(jobKey, nowMs());

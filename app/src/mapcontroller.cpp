@@ -107,7 +107,8 @@ MapController::MapController(QObject *parent) :
     m_cx = geo::lonToX(lon, m_z);
     m_cy = geo::latToY(lat, m_z);
 
-    connect(m_store, SIGNAL(tileReady(QString,QString)), this, SLOT(onTileReady(QString,QString)));
+    connect(m_store, SIGNAL(tileReady(QString,QString,QByteArray)),
+            this, SLOT(onTileReady(QString,QString,QByteArray)));
     connect(m_store, SIGNAL(statusChanged(QString)), this, SLOT(onStoreStatus(QString)));
     connect(m_store, SIGNAL(sourceChanged()), this, SLOT(onTileSourceChanged()));
     m_status = m_store->status();
@@ -436,11 +437,22 @@ void MapController::relayout()
     setLayerTranslation(0, 0);
 }
 
-void MapController::onTileReady(const QString &key, const QString &fileUrl)
+void MapController::onTileReady(const QString &key, const QString &fileUrl, const QByteArray &imageData)
 {
     ImageView *iv = m_active.value(key, 0);
     if (!iv || m_shown.contains(key)) return;
-    iv->setImageSource(QUrl(fileUrl));
+    if (!imageData.isEmpty()) {
+        QImage tile = QImage::fromData(imageData);
+        if (tile.isNull()) return;
+        QImage rgba = tile.convertToFormat(QImage::Format_ARGB32_Premultiplied).rgbSwapped();
+        bb::ImageData data = bb::ImageData::fromPixels(rgba.constBits(), bb::PixelFormat::RGBA_Premultiplied,
+                                                       rgba.width(), rgba.height(), rgba.bytesPerLine());
+        iv->setImage(Image(data));
+    } else if (!fileUrl.isEmpty()) {
+        iv->setImageSource(QUrl(fileUrl));
+    } else {
+        return;
+    }
     m_shown.insert(key);
     updateLoading();
 }
@@ -585,7 +597,7 @@ void MapController::saveState()
 void MapController::onStoreStatus(const QString &text)
 {
     // Network trouble is transient: a toast with the fix, at most every 30 s.
-    // Persistent problems (missing key, daily cap) stay in the banner.
+    // Persistent tile-source configuration problems stay in the banner.
     if (text.startsWith("Rete non disponibile") || text.startsWith("Errore tessere")) {
         qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (now - m_lastToastMs > 30000) {

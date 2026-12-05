@@ -37,7 +37,7 @@ public:
     QString style() const { return m_style; }
 
 signals:
-    void tileReady(const QString &key, const QString &fileUrl);
+    void tileReady(const QString &key, const QString &fileUrl, const QByteArray &imageData);
     void statusChanged(const QString &text);
     void sourceChanged();
 
