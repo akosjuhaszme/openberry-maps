@@ -24,18 +24,24 @@ class VoiceGuide : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
-    Q_PROPERTY(bool available READ available CONSTANT)
+    Q_PROPERTY(bool available READ available NOTIFY configurationChanged)
+    Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY configurationChanged)
+    Q_PROPERTY(QString token READ token NOTIFY configurationChanged)
 public:
     explicit VoiceGuide(QObject *parent = 0);
 
     bool enabled() const { return m_enabled; }
     void setEnabled(bool on);
     bool available() const { return !m_server.isEmpty() && !m_token.isEmpty(); }
+    QString serverUrl() const { return m_server; }
+    QString token() const { return m_token; }
 
     Q_INVOKABLE void say(const QString &text);
+    Q_INVOKABLE void configure(const QString &serverUrl, const QString &token);
 
 signals:
     void enabledChanged();
+    void configurationChanged();
 
 private slots:
     void onReply();

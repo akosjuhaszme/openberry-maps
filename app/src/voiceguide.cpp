@@ -34,19 +34,37 @@ QString readLine(const QString &path)
 
 VoiceGuide::VoiceGuide(QObject *parent) :
     QObject(parent), m_nam(0), m_player(new MediaPlayer(this)),
-    m_enabled(true), m_playing(false), m_fileIndex(0)
+    m_enabled(false), m_playing(false), m_fileIndex(0)
 {
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
 #else
     m_nam = new QNetworkAccessManager(this);
 #endif
-    m_server = readLine("/accounts/1000/shared/misc/berryassistant_server.txt");
+    QSettings settings;
+    m_server = settings.value("voice/serverUrl",
+                              readLine("/accounts/1000/shared/misc/berryassistant_server.txt")).toString().trimmed();
     while (m_server.endsWith('/')) m_server.chop(1);
-    m_token = readLine("/accounts/1000/shared/misc/berryassistant_token.txt");
-    m_enabled = QSettings().value("voice/on", true).toBool();
+    m_token = settings.value("voice/token",
+                             readLine("/accounts/1000/shared/misc/berryassistant_token.txt")).toString().trimmed();
+    m_enabled = settings.value("voice/on", false).toBool();
     connect(m_player, SIGNAL(playbackCompleted()), this, SLOT(onPlaybackCompleted()));
     bbportLog(QString("[voice] %1").arg(available() ? "server configurato" : "server BerryAssistant non configurato: voce non disponibile"));
+}
+
+void VoiceGuide::configure(const QString &serverUrl, const QString &token)
+{
+    QString server = serverUrl.trimmed();
+    while (server.endsWith('/')) server.chop(1);
+    QString accessToken = token.trimmed();
+    if (server == m_server && accessToken == m_token) return;
+
+    m_server = server;
+    m_token = accessToken;
+    QSettings settings;
+    settings.setValue("voice/serverUrl", m_server);
+    settings.setValue("voice/token", m_token);
+    emit configurationChanged();
 }
 
 void VoiceGuide::setEnabled(bool on)
