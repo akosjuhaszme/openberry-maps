@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.0" language="hu_HU">
+<context>
+    <name>main</name>
+    <message><source>My location</source><translation>Saját helyzetem</translation></message>
+    <message><source>Home</source><translation>Otthon</translation></message>
+    <message><source>Work</source><translation>Munkahely</translation></message>
+    <message><source>Waiting for your location. Try again when the blue dot appears, or choose another starting point.</source><translation>Várakozás a helyzetére. Próbálja újra, amikor megjelenik a kék pont, vagy válasszon másik kiindulási pontot.</translation></message>
+    <message><source>No GPS location. Choose a starting point.</source><translation>Nincs GPS-helyzet. Válasszon kiindulási pontot.</translation></message>
+    <message><source>%1 m away</source><translation>%1 m-re</translation></message>
+    <message><source>%1 km away</source><translation>%1 km-re</translation></message>
+    <message><source>About</source><translation>Névjegy</translation></message>
+    <message><source>Settings</source><translation>Beállítások</translation></message>
+    <message><source>Search</source><translation>Keresés</translation></message>
+    <message><source>Following</source><translation>Követés</translation></message>
+    <message><source>Location</source><translation>Helyzet</translation></message>
+    <message><source>Save place</source><translation>Hely mentése</translation></message>
+    <message><source>Share</source><translation>Megosztás</translation></message>
+    <message><source>Favorite</source><translation>Kedvenc</translation></message>
+    <message><source>Selected place</source><translation>Kiválasztott hely</translation></message>
+    <message><source>Looking up address…</source><translation>Cím keresése…</translation></message>
+    <message><source>Routing © Valhalla / OpenStreetMap contributors</source><translation>Útvonaltervezés © Valhalla / OpenStreetMap közreműködők</translation></message>
+    <message><source>OpenStreetMap</source><translation>OpenStreetMap</translation></message>
+    <message><source>Directions</source><translation>Útvonalterv</translation></message>
+    <message><source>Starting point…</source><translation>Kiindulási pont…</translation></message>
+    <message><source>Calculating route…</source><translation>Útvonal számítása…</translation></message>
+    <message><source>Car</source><translation>Autó</translation></message>
+    <message><source>Walk</source><translation>Gyalog</translation></message>
+    <message><source>Bicycle</source><translation>Kerékpár</translation></message>
+    <message><source>From: %1</source><translation>Indulás: %1</translation></message>
+    <message><source>To: %1</source><translation>Érkezés: %1</translation></message>
+    <message><source>Start</source><translation>Indítás</translation></message>
+    <message><source>Steps</source><translation>Lépések</translation></message>
+    <message><source>Mute</source><translation>Némítás</translation></message>
+    <message><source>Voice</source><translation>Hang</translation></message>
+    <message><source>Done</source><translation>Kész</translation></message>
+    <message><source>End</source><translation>Befejezés</translation></message>
+    <message><source>Delete</source><translation>Törlés</translation></message>
+    <message><source>Photon · OpenStreetMap</source><translation>Photon · OpenStreetMap</translation></message>
+    <message><source>Search for a starting point</source><translation>Kiindulási pont keresése</translation></message>
+    <message><source>Search places or addresses</source><translation>Helyek vagy címek keresése</translation></message>
+    <message><source>Here</source><translation>Itt</translation></message>
+    <message><source>Cancel</source><translation>Mégse</translation></message>
+    <message><source>Close</source><translation>Bezárás</translation></message>
+    <message><source>Map</source><translation>Térkép</translation></message>
+    <message><source>Token</source><translation>Token</translation></message>
+    <message><source>OpenStreetMap Standard</source><translation>OpenStreetMap Standard</translation></message>
+    <message><source>CARTO Voyager</source><translation>CARTO Voyager</translation></message>
+    <message><source>CARTO Dark Matter</source><translation>CARTO Dark Matter</translation></message>
+    <message><source>Custom URL template</source><translation>Egyéni URL-sablon</translation></message>
+    <message><source>HTTPS URL with {z}, {x}, {y}</source><translation>HTTPS URL {z}, {x}, {y} értékekkel</translation></message>
+    <message><source>Attribution required</source><translation>Forrásmegjelölés szükséges</translation></message>
+    <message><source>Apply source</source><translation>Forrás alkalmazása</translation></message>
+    <message><source>Automatic</source><translation>Automatikus</translation></message>
+    <message><source>Night between sunset and sunrise, based on your location</source><translation>Éjszakai mód napnyugtától napkeltéig, az Ön helyzete alapján</translation></message>
+    <message><source>Day</source><translation>Nappal</translation></message>
+    <message><source>Night</source><translation>Éjszaka</translation></message>
+    <message><source>Navigation</source><translation>Navigáció</translation></message>
+    <message><source>Valhalla service address</source><translation>Valhalla szolgáltatás címe</translation></message>
+    <message><source>Save</source><translation>Mentés</translation></message>
+    <message><source>Voice guidance</source><translation>Hangos navigáció</translation></message>
+    <message><source>Configure the TTS server URL and token to enable voice guidance.</source><translation>A hangos navigáció bekapcsolásához állítsa be a TTS-kiszolgáló URL-címét és tokenjét.</translation></message>
+    <message><source>TTS server base URL</source><translation>TTS-kiszolgáló alap-URL-címe</translation></message>
+    <message><source>TTS server token</source><translation>TTS-kiszolgáló tokenje</translation></message>
+    <message><source>Save voice settings</source><translation>Hangbeállítások mentése</translation></message>
+    <message><source>Contribute data to beaconDB</source><translation>Adatok küldése a beaconDB-nek</translation></message>
+    <message><source>With a good GPS signal, BerryMaps can send nearby Wi-Fi networks and cell towers with your location to beaconDB, a public database used to find your position. beaconDB stores measurements for lookup without sharing them with third parties, and publishes only aggregated data.</source><translation>Jó GPS-jel esetén a BerryMaps elküldheti a környező Wi-Fi-hálózatokat és mobilcellákat az Ön helyzetével együtt a beaconDB nyilvános adatbázisába, amely segít meghatározni a helyzetét. A beaconDB a méréseket kereséshez tárolja, harmadik felekkel nem osztja meg, és csak összesített adatokat tesz közzé.</translation></message>
+    <message><source>Measurements sent so far: %1.</source><translation>Eddig elküldött mérések: %1.</translation></message>
+    <message><source>Saved as Home</source><translation>Otthonként mentve</translation></message>
+    <message><source>Saved as Work</source><translation>Munkahelyként mentve</translation></message>
+    <message><source>Favorite name</source><translation>Kedvenc neve</translation></message>
+    <message><source>BerryMaps %1</source><translation>BerryMaps %1</translation></message>
+    <message><source>Gestures</source><translation>Gesztusok</translation></message>
+    <message><source>Drag to move the map; flick to scroll.\nPinch or double-tap to zoom in.\nPress and hold to look up an address.\nDirections on a place card plans a route; Start begins guidance.\nDuring guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.\nTap to show or hide the bottom bar.</source><translation>Húzza a térképet a mozgatáshoz, pöccintsen a görgetéshez.\nCsippentéssel vagy dupla koppintással nagyíthat.\nCím kereséséhez tartsa nyomva a térképet.\nA hely adatlapján az Útvonalterv útvonalat tervez; az Indítás elindítja a navigációt.\nNavigáció közben a hangutasítások némíthatók, a következő manőver pedig az Aktív keretben is megjelenik.\nKoppintson az alsó sáv megjelenítéséhez vagy elrejtéséhez.</translation></message>
+    <message><source>Keyboard</source><translation>Billentyűzet</translation></message>
+    <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result</source><translation>S  keresés\nI  nagyítás\nO  kicsinyítés\nM  saját helyzet\nEnter (kereséskor)  első találat</translation></message>
+    <message><source>Data</source><translation>Adatok</translation></message>
+    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla.</source><translation>Térkép: %1.\nKeresés és címadatok: Photon és OpenStreetMap. Útvonalak: Valhalla.</translation></message>
+</context>
+<context>
+    <name>InvokeHandler</name>
+    <message><source>Shared location</source><translation>Megosztott hely</translation></message>
+    <message><source>Map request did not include a location.</source><translation>A térképmegnyitási kérés nem tartalmazott helyet.</translation></message>
+    <message><source>Unable to read this location.</source><translation>Ez a hely nem olvasható be.</translation></message>
+    <message><source>Google Maps short links are not supported. Open the full link.</source><translation>A Google Térkép rövid hivatkozásai nem támogatottak. Nyissa meg a teljes hivatkozást.</translation></message>
+</context>
+<context>
+    <name>TileStore</name>
+    <message><source>Enter attribution for the custom source</source><translation>Adja meg az egyéni forrásmegjelölést</translation></message>
+    <message><source>Invalid tile URL: an HTTPS template with {z}, {x}, and {y} is required</source><translation>Érvénytelen csempe-URL: HTTPS-sablon szükséges {z}, {x} és {y} értékekkel</translation></message>
+    <message><source>Invalid tile URL: the {z}, {x}, and {y} placeholders are required</source><translation>Érvénytelen csempe-URL: szükségesek a {z}, {x} és {y} helyőrzők</translation></message>
+    <message><source>Network unavailable: %1</source><translation>A hálózat nem érhető el: %1</translation></message>
+    <message><source>Tile HTTP error %1</source><translation>Csempe-HTTP-hiba: %1</translation></message>
+</context>
+<context>
+    <name>Navigator</name>
+    <message><source>%1 m</source><translation>%1 m</translation></message>
+    <message><source>%1 km</source><translation>%1 km</translation></message>
+    <message><source>%1 min</source><translation>%1 perc</translation></message>
+    <message><source>%1 h %2 min</source><translation>%1 ó %2 perc</translation></message>
+    <message><source>%1 meters</source><translation>%1 méter</translation></message>
+    <message><source>one kilometer</source><translation>egy kilométer</translation></message>
+    <message><source>%1 kilometers</source><translation>%1 kilométer</translation></message>
+    <message><source>Public transport route started.</source><translation>A tömegközlekedési útvonal elindult.</translation></message>
+    <message><source>Route started.</source><translation>Az útvonal elindult.</translation></message>
+    <message><source>Recalculating route.</source><translation>Útvonal újraszámítása.</translation></message>
+    <message><source>You have arrived at your destination.</source><translation>Megérkezett az úti céljához.</translation></message>
+    <message><source>You have arrived at your destination</source><translation>Megérkezett az úti célhoz</translation></message>
+    <message><source>Weak GPS signal.</source><translation>Gyenge GPS-jel.</translation></message>
+    <message><source>Get off at %1</source><translation>Leszállás: %1</translation></message>
+    <message><source>%1 → %2: get off at %3 (%4 %5)</source><translation>%1 → %2: leszállás itt: %3 (%4 %5)</translation></message>
+    <message><source>stop</source><translation>megálló</translation></message>
+    <message><source>stops</source><translation>megálló</translation></message>
+    <message><source>Get off at %1 in %2 %3.</source><translation>Szálljon le itt: %1, %2 %3 múlva.</translation></message>
+    <message><source>Go to stop %1: %2 → %3</source><translation>Menjen a(z) %1 megállóhoz: %2 → %3</translation></message>
+    <message><source> at %1</source><translation> ekkor: %1</translation></message>
+    <message><source>At stop %1, take %2 %3 toward %4%5.</source><translation>A(z) %1 megállónál szálljon fel a(z) %2 %3 járatra %4 felé%5.</translation></message>
+    <message><source>, at %1</source><translation>, ekkor: %1</translation></message>
+    <message><source>Weak GPS signal: guidance paused</source><translation>Gyenge GPS-jel: a navigáció szünetel</translation></message>
+    <message><source>In %1, %2</source><translation>%1 múlva: %2</translation></message>
+    <message><source>Destination</source><translation>Úti cél</translation></message>
+    <message><source>Arrival %1</source><translation>Érkezés: %1</translation></message>
+</context>
+<context>
+    <name>RouteClient</name>
+    <message><source>%1 m</source><translation>%1 m</translation></message>
+    <message><source>%1 km</source><translation>%1 km</translation></message>
+    <message><source>%1 min</source><translation>%1 perc</translation></message>
+    <message><source>%1 h %2 min</source><translation>%1 ó %2 perc</translation></message>
+    <message><source>Departs at %1</source><translation>Indulás: %1</translation></message>
+    <message><source>%1 %2</source><translation>%1 %2</translation></message>
+    <message><source>stop</source><translation>megálló</translation></message>
+    <message><source>stops</source><translation>megálló</translation></message>
+    <message><source>Daily route limit reached. Try again tomorrow.</source><translation>Elérte a napi útvonaltervezési korlátot. Próbálja újra holnap.</translation></message>
+    <message><source>Route unavailable. Check your Wi-Fi or mobile data connection.</source><translation>Az útvonal nem érhető el. Ellenőrizze a Wi-Fi- vagy mobiladat-kapcsolatot.</translation></message>
+    <message><source>No route found for this travel mode. Try another mode.</source><translation>Ehhez a közlekedési módhoz nem található útvonal. Próbáljon másik módot.</translation></message>
+    <message><source>Route calculation failed (HTTP %1). Try again.</source><translation>Az útvonaltervezés nem sikerült (HTTP %1). Próbálja újra.</translation></message>
+    <message><source>Route received without geometry. Try again.</source><translation>Az útvonalhoz nem érkezett geometria. Próbálja újra.</translation></message>
+</context>
+<context>
+    <name>LocationService</name>
+    <message><source>GPS unavailable (location permission?)</source><translation>A GPS nem érhető el (engedélyezte a helymeghatározást?)</translation></message>
+    <message><source>Location services are disabled in your phone settings</source><translation>A helymeghatározási szolgáltatások ki vannak kapcsolva a telefon beállításaiban</translation></message>
+    <message><source>Searching for GPS signal…</source><translation>GPS-jel keresése…</translation></message>
+    <message><source>Weak GPS signal: location is approximate</source><translation>Gyenge GPS-jel: a helyzet csak hozzávetőleges</translation></message>
+    <message><source>Location is outdated: GPS signal lost</source><translation>A helyzetadat elavult: megszűnt a GPS-jel</translation></message>
+    <message><source>Approximate location (±%1 m), searching for GPS…</source><translation>Hozzávetőleges helyzet (±%1 m), GPS-jel keresése…</translation></message>
+</context>
+<context>
+    <name>MapController</name>
+    <message><source>Network unavailable:</source><translation>A hálózat nem érhető el:</translation></message>
+    <message><source>Tile HTTP error</source><translation>Csempe-HTTP-hiba</translation></message>
+    <message><source>Map not updated: no connection. Check your Wi-Fi or mobile data.</source><translation>A térkép nem frissült: nincs kapcsolat. Ellenőrizze a Wi-Fi- vagy mobiladat-kapcsolatot.</translation></message>
+    <message><source>Map server is not responding. Retrying shortly.</source><translation>A térképkiszolgáló nem válaszol. Hamarosan újrapróbálkozunk.</translation></message>
+</context>
+<context>
+    <name>PlacesClient</name>
+    <message><source>Search service unavailable. Check your Wi-Fi or mobile data connection.</source><translation>A keresési szolgáltatás nem érhető el. Ellenőrizze a Wi-Fi- vagy mobiladat-kapcsolatot.</translation></message>
+    <message><source>Too many requests. Wait a moment and try again.</source><translation>Túl sok kérés. Várjon egy kicsit, majd próbálja újra.</translation></message>
+    <message><source>Search failed (HTTP %1). Try again.</source><translation>A keresés nem sikerült (HTTP %1). Próbálja újra.</translation></message>
+    <message><source>No address found here</source><translation>Itt nem található cím</translation></message>
+    <message><source>Selected place</source><translation>Kiválasztott hely</translation></message>
+    <message><source>Home</source><translation>Otthon</translation></message>
+    <message><source>Work</source><translation>Munkahely</translation></message>
+    <message><source>Favorite</source><translation>Kedvenc</translation></message>
+    <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Ehhez a kedvenchez nincsenek mentett koordináták. Válassza ki újra a helyet, és mentse el.</translation></message>
+    <message><source>Address not found: %1</source><translation>A cím nem található: %1</translation></message>
+</context>
+</TS>

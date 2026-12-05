@@ -598,13 +598,13 @@ void MapController::onStoreStatus(const QString &text)
 {
     // Network trouble is transient: a toast with the fix, at most every 30 s.
     // Persistent tile-source configuration problems stay in the banner.
-    if (text.startsWith("Rete non disponibile") || text.startsWith("Errore tessere")) {
+    if (text.startsWith(tr("Network unavailable:")) || text.startsWith(tr("Tile HTTP error"))) {
         qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (now - m_lastToastMs > 30000) {
             m_lastToastMs = now;
-            emit toast(text.startsWith("Rete")
-                           ? "Mappa non aggiornata: nessuna connessione. Controlla Wi-Fi o rete dati."
-                           : "Il server della mappa non risponde, riprovo tra poco.");
+            emit toast(text.startsWith(tr("Network unavailable:"))
+                           ? tr("Map not updated: no connection. Check your Wi-Fi or mobile data.")
+                           : tr("Map server is not responding. Retrying shortly."));
         }
         if (!m_status.isEmpty()) { m_status.clear(); emit statusChanged(); }
         return;

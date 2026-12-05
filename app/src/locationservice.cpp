@@ -97,11 +97,11 @@ void LocationService::start()
 {
     m_src = QGeoPositionInfoSource::createDefaultSource(this);
     if (!m_src) {
-        setStatus("GPS non disponibile (permesso posizione?)");
+        setStatus(tr("GPS unavailable (location permission?)"));
         return;
     }
     if (!m_src->property("locationServicesEnabled").toBool()) {
-        setStatus("Localizzazione disattivata nelle impostazioni del telefono");
+        setStatus(tr("Location services are disabled in your phone settings"));
         delete m_src;
         m_src = 0;
         return;
@@ -132,7 +132,7 @@ void LocationService::start()
     m_stationary = false;
     m_sinceStart.start();
     m_tick.start();
-    if (!m_hasFix) setStatus(QString::fromUtf8("Ricerca segnale GPS…"));
+    if (!m_hasFix) setStatus(tr("Searching for GPS signal…"));
     bbportLog(QString("[gps] avviato (%1 ms)").arg(m_fast ? kFastIntervalMs : kSlowIntervalMs));
     // A cold GPS fix takes minutes on the Q10: show a network position meanwhile.
     if (!gpsFresh()) m_net->locate();
@@ -189,7 +189,7 @@ void LocationService::onPosition(const QGeoPositionInfo &info)
         }
     }
     Q_UNUSED(first);
-    setStatus(m_accuracy > kMaxReliableAccuracy ? "Segnale GPS debole: posizione approssimativa" : QString());
+    setStatus(m_accuracy > kMaxReliableAccuracy ? tr("Weak GPS signal: location is approximate") : QString());
     emit updated();
 }
 
@@ -211,7 +211,7 @@ void LocationService::onTimeout()
         emit updated();
         return;
     }
-    if (!m_hasFix) setStatus(QString::fromUtf8("Ricerca segnale GPS…"));
+    if (!m_hasFix) setStatus(tr("Searching for GPS signal…"));
 }
 
 void LocationService::updateCompassHeading()
@@ -238,7 +238,7 @@ void LocationService::onTick()
     bool beforeReliable = reliable();
     updateCompassHeading();
     if (!m_fromNetwork && !m_stationary && m_sinceFix.elapsed() > kStaleMs)
-        setStatus("Posizione non aggiornata: segnale GPS perso");
+        setStatus(tr("Location is outdated: GPS signal lost"));
     if (m_headingValid != beforeValid || qAbs(m_heading - before) > 2.0 || reliable() != beforeReliable)
         emit updated();
 }
@@ -256,6 +256,6 @@ void LocationService::onNetworkLocated(double lat, double lon, double accuracy)
     m_speed = 0;
     m_gpsHeading = false;
     updateCompassHeading();
-    setStatus(QString::fromUtf8("Posizione approssimativa (±%1 m), ricerca GPS…").arg(qRound(accuracy)));
+    setStatus(tr("Approximate location (±%1 m), searching for GPS…").arg(qRound(accuracy)));
     emit updated();
 }

@@ -31,7 +31,7 @@ Page {
     // What a search result / long press is for: a place, or the route's start.
     property string searchTarget: "place"
     property bool originIsMe: true
-    property string originName: "La mia posizione"
+    property string originName: qsTr("My location")
     property real originLat: 0
     property real originLon: 0
     // Choosing the start: "Qui" (back to the GPS) only makes sense with a fix.
@@ -64,7 +64,7 @@ Page {
         for (var i = 0; i < favs.length; ++i) {
             var f = favs[i];
             sugModel.append({ fav: true, favId: f.id, main: f.label,
-                              secondary: f.detail != "" ? f.detail : (f.kind == "home" ? "Casa" : "Lavoro") });
+                              secondary: f.detail != "" ? f.detail : (f.kind == "home" ? qsTr("Home") : qsTr("Work")) });
         }
     }
 
@@ -94,7 +94,7 @@ Page {
         if (!page.originIsMe) return { lat: page.originLat, lon: page.originLon };
         if (!map.hasFix()) {
             if (!map.locating) map.locateMe();
-            toast.body = "Attendo la tua posizione: riprova quando compare il punto blu, oppure scegli un'altra partenza.";
+            toast.body = qsTr("Waiting for your location. Try again when the blue dot appears, or choose another starting point.");
             toast.show();
             return null;
         }
@@ -107,7 +107,7 @@ Page {
             // No GPS (indoors, or planning a trip): ask where to start from;
             // choosing it plans the route (places.placeResolved).
             if (!map.locating) map.locateMe();
-            toast.body = "Nessuna posizione GPS: scegli da dove partire.";
+            toast.body = qsTr("No GPS location. Choose a starting point.");
             toast.show();
             page.openOriginSearch();
             return;
@@ -124,7 +124,7 @@ Page {
 
     function useMyPosition() {
         page.originIsMe = true;
-        page.originName = "La mia posizione";
+        page.originName = qsTr("My location");
         if (page.searching) page.closeSearch();
         page.replanRoute();
     }
@@ -139,34 +139,34 @@ Page {
         page.routeCollapsed = false;
         routing.clear();
         page.originIsMe = true;
-        page.originName = "La mia posizione";
+        page.originName = qsTr("My location");
         page.closePlace();
     }
 
     function distanceText(lat, lon) {
         var d = map.distanceTo(lat, lon);
         if (d < 0) return "";
-        if (d < 1000) return "A " + Math.round(d) + " m da te";
-        return "A " + (d / 1000).toFixed(d < 10000 ? 1 : 0).replace(".", ",") + " km da te";
+        if (d < 1000) return qsTr("%1 m away").arg(Math.round(d));
+        return qsTr("%1 km away").arg((d / 1000).toFixed(d < 10000 ? 1 : 0));
     }
 
     actionBarVisibility: ChromeVisibility.Overlay
 
     Menu.definition: MenuDefinition {
         helpAction: HelpActionItem {
-            title: "Info"
+            title: qsTr("About")
             onTriggered: infoSheet.open()
         }
         // Guidelines: Help on the left, Settings on the right of the app menu.
         settingsAction: SettingsActionItem {
-            title: "Impostazioni"
+            title: qsTr("Settings")
             onTriggered: settingsSheet.open()
         }
     }
 
     actions: [
         ActionItem {
-            title: "Cerca"
+            title: qsTr("Search")
             enabled: !nav.active
             imageSource: "asset:///ic_search.png"
             ActionBar.placement: ActionBarPlacement.Signature
@@ -174,20 +174,20 @@ Page {
             onTriggered: page.openSearch()
         },
         ActionItem {
-            title: map.following ? "Segue" : "Posizione"
+            title: map.following ? qsTr("Following") : qsTr("Location")
             imageSource: map.following ? "asset:///ic_location_follow.png" : "asset:///ic_location.png"
             ActionBar.placement: ActionBarPlacement.OnBar
             shortcuts: [ Shortcut { key: "m" } ]
             onTriggered: map.locateMe()
         },
         ActionItem {
-            title: "Salva luogo"
+            title: qsTr("Save place")
             enabled: page.placeShown
             ActionBar.placement: ActionBarPlacement.InOverflow
             onTriggered: saveDialog.show()
         },
         InvokeActionItem {
-            title: "Condividi"
+            title: qsTr("Share")
             enabled: page.placeShown
             ActionBar.placement: ActionBarPlacement.InOverflow
             query {
@@ -212,9 +212,9 @@ Page {
 
     onCreationCompleted: {
         Application.themeSupport.setPrimaryColor(Color.create("#1a73e8"));
-        saveDialog.appendItem("Casa");
-        saveDialog.appendItem("Lavoro");
-        saveDialog.appendItem("Preferito");
+        saveDialog.appendItem(qsTr("Home"));
+        saveDialog.appendItem(qsTr("Work"));
+        saveDialog.appendItem(qsTr("Favorite"));
         map.attach(mapHost);
         map.toast.connect(function (text) {
             toast.body = text;
@@ -261,7 +261,7 @@ Page {
             if (target == "origin") {
                 if (page.searching) page.closeSearch();
                 page.originIsMe = false;
-                page.originName = name == "Punto selezionato" ? address : name;
+                page.originName = name == qsTr("Selected place") ? address : name;
                 page.originLat = lat;
                 page.originLon = lon;
                 page.replanRoute();
@@ -352,12 +352,12 @@ Page {
                         if (routing.hasRoute) {
                             // With a route open, a long press picks a new start.
                             page.searchTarget = "origin";
-                            page.originName = "Cerco l'indirizzo…";
+                            page.originName = qsTr("Looking up address…");
                             places.reverseGeocode(p.lat, p.lon);
                             return;
                         }
                         map.showPin(p.lat, p.lon, false);
-                        page.showPlace("Punto selezionato", "Cerco l'indirizzo…", p.lat, p.lon);
+                        page.showPlace(qsTr("Selected place"), qsTr("Looking up address…"), p.lat, p.lon);
                         places.reverseGeocode(p.lat, p.lon);
                     }
                 },
@@ -419,7 +419,7 @@ Page {
                 }
                 Label {
                     visible: routing.hasRoute
-                    text: "Routing © Valhalla / OpenStreetMap contributors"
+                    text: qsTr("Routing © Valhalla / OpenStreetMap contributors")
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                     textStyle.color: Color.create("#3c4043")
                 }
@@ -455,7 +455,7 @@ Page {
                     }
                     Label {
                         text: page.distanceText(page.placeLat, page.placeLon) +
-                              (map.distanceTo(page.placeLat, page.placeLon) >= 0 ? "  ·  " : "") + "Google Maps"
+                              (map.distanceTo(page.placeLat, page.placeLon) >= 0 ? "  ·  " : "") + qsTr("OpenStreetMap")
                         textStyle.base: SystemDefaults.TextStyles.SmallText
                         textStyle.color: Color.create("#80868b")
                     }
@@ -469,7 +469,7 @@ Page {
                         onClicked: page.closePlace()
                     }
                     Button {
-                        text: "Indicazioni"
+                        text: qsTr("Directions")
                         appearance: ControlAppearance.Primary
                         enabled: !routing.busy
                         preferredWidth: ui.du(22)
@@ -477,7 +477,7 @@ Page {
                     }
                     // Trip planning: pick the start first, GPS or not.
                     Button {
-                        text: "Partenza\u2026"
+                        text: qsTr("Starting point…")
                         enabled: !routing.busy
                         preferredWidth: ui.du(22)
                         onClicked: page.openOriginSearch()
@@ -511,7 +511,7 @@ Page {
                     visible: page.routeCollapsed
                     layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                     Label {
-                        text: routing.busy ? "Calcolo il percorso\u2026" : routing.summary
+                        text: routing.busy ? qsTr("Calculating route…") : routing.summary
                         layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                         verticalAlignment: VerticalAlignment.Center
                         textStyle.base: SystemDefaults.TextStyles.TitleText
@@ -532,9 +532,9 @@ Page {
                     visible: !page.routeCollapsed
                     SegmentedControl {
                         id: modeControl
-                        Option { text: "Auto"; value: "DRIVE" }
-                        Option { text: "A piedi"; value: "WALK" }
-                        Option { text: "Bici"; value: "BICYCLE" }
+                        Option { text: qsTr("Car"); value: "DRIVE" }
+                        Option { text: qsTr("Walk"); value: "WALK" }
+                        Option { text: qsTr("Bicycle"); value: "BICYCLE" }
                         onSelectedIndexChanged: {
                             if (!routing.hasRoute || routing.mode == selectedValue) return;
                             var o = page.originPoint();
@@ -544,18 +544,18 @@ Page {
                     // Start: GPS position, a searched place, or a long-pressed point.
                     Button {
                         horizontalAlignment: HorizontalAlignment.Fill
-                        text: "Da: " + page.originName
+                        text: qsTr("From: %1").arg(page.originName)
                         onClicked: page.openOriginSearch()
                     }
                     Label {
-                        text: "A: " + page.placeName
+                        text: qsTr("To: %1").arg(page.placeName)
                         textStyle.base: SystemDefaults.TextStyles.BodyText
                         textStyle.color: Color.create("#bdc1c6")
                     }
                     Container {
                         layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                         Label {
-                            text: routing.busy ? "Calcolo il percorso\u2026" : routing.summary
+                            text: routing.busy ? qsTr("Calculating route…") : routing.summary
                             layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                             verticalAlignment: VerticalAlignment.Center
                             textStyle.base: SystemDefaults.TextStyles.TitleText
@@ -573,7 +573,7 @@ Page {
                         layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                         topPadding: ui.du(1)
                         Button {
-                            text: "Avvia"
+                            text: qsTr("Start")
                             appearance: ControlAppearance.Primary
                             // Guidance follows the GPS: only from "La mia posizione".
                             enabled: routing.hasRoute && !routing.busy && page.originIsMe
@@ -581,7 +581,7 @@ Page {
                             onClicked: nav.start()
                         }
                         Button {
-                            text: "Passi"
+                            text: qsTr("Steps")
                             enabled: routing.hasRoute
                             layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                             onClicked: stepsSheet.open()
@@ -660,12 +660,12 @@ Page {
             // Voice prompts on/off (BerryAssistant server, see VoiceGuide).
             Button {
                 visible: voice.available
-                text: voice.enabled ? "Silenzia" : "Voce"
+                text: voice.enabled ? qsTr("Mute") : qsTr("Voice")
                 preferredWidth: ui.du(18)
                 onClicked: voice.enabled = !voice.enabled
             }
             Button {
-                text: nav.arrived ? "Fine" : "Termina"
+                text: nav.arrived ? qsTr("Done") : qsTr("End")
                 preferredWidth: ui.du(20)
                 onClicked: {
                     nav.stop();
@@ -703,7 +703,7 @@ Page {
                             description: ListItemData.secondary
                         }
                     },
-                    // Favourite: press and hold -> Elimina (context menu).
+                    // Favourite: press and hold to remove it from the context menu.
                     ListItemComponent {
                         type: "fav"
                         StandardListItem {
@@ -713,7 +713,7 @@ Page {
                             contextActions: [
                                 ActionSet {
                                     DeleteActionItem {
-                                        title: "Elimina"
+                                        title: qsTr("Delete")
                                         onTriggered: favItem.ListItem.view.removeFav(ListItemData.favId)
                                     }
                                 }
@@ -731,7 +731,7 @@ Page {
                 horizontalAlignment: HorizontalAlignment.Right
                 rightPadding: ui.du(2)
                 Label {
-                    text: "Photon · OpenStreetMap"
+                    text: qsTr("Photon · OpenStreetMap")
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                     textStyle.color: Color.create("#9aa0a6")
                 }
@@ -743,7 +743,7 @@ Page {
                 bottomPadding: ui.du(1)
                 TextField {
                     id: searchField
-                    hintText: page.searchTarget == "origin" ? "Cerca il punto di partenza" : "Cerca luoghi o indirizzi"
+                    hintText: page.searchTarget == "origin" ? qsTr("Search for a starting point") : qsTr("Search places or addresses")
                     layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                     verticalAlignment: VerticalAlignment.Center
                     input.submitKey: SubmitKey.Search
@@ -764,7 +764,7 @@ Page {
                     verticalAlignment: VerticalAlignment.Center
                 }
                 Button {
-                    text: page.searchTarget == "origin" && page.originHereOk ? "Qui" : "Annulla"
+                    text: page.searchTarget == "origin" && page.originHereOk ? qsTr("Here") : qsTr("Cancel")
                     preferredWidth: ui.du(18)
                     verticalAlignment: VerticalAlignment.Center
                     // Choosing the start: "Qui" = back to the GPS position.
@@ -808,9 +808,9 @@ Page {
             id: settingsSheet
             Page {
                 titleBar: TitleBar {
-                    title: "Impostazioni"
+                    title: qsTr("Settings")
                     dismissAction: ActionItem {
-                        title: "Chiudi"
+                        title: qsTr("Close")
                         onTriggered: settingsSheet.close()
                     }
                 }
@@ -820,25 +820,25 @@ Page {
                         rightPadding: ui.du(2)
                         topPadding: ui.du(1)
                         bottomPadding: ui.du(2)
-                        Header { title: "Mappa" }
+                        Header { title: qsTr("Map") }
                         RadioGroup {
                             Option {
-                                text: "OpenStreetMap Standard"
+                                text: qsTr("OpenStreetMap Standard")
                                 value: "osm"
                                 selected: map.tileSource == "osm"
                             }
                             Option {
-                                text: "CARTO Voyager"
+                                text: qsTr("CARTO Voyager")
                                 value: "carto-voyager"
                                 selected: map.tileSource == "carto-voyager"
                             }
                             Option {
-                                text: "CARTO Dark Matter"
+                                text: qsTr("CARTO Dark Matter")
                                 value: "carto-dark-matter"
                                 selected: map.tileSource == "carto-dark-matter"
                             }
                             Option {
-                                text: "Modello URL personalizzato"
+                                text: qsTr("Custom URL template")
                                 value: "custom"
                                 selected: map.tileSource == "custom"
                             }
@@ -849,16 +849,16 @@ Page {
                             topPadding: ui.du(1)
                             TextField {
                                 id: customTileUrlField
-                                hintText: "URL HTTPS con {z}, {x}, {y}"
+                                hintText: qsTr("HTTPS URL with {z}, {x}, {y}")
                                 text: map.customTileUrl
                             }
                             TextField {
                                 id: customTileAttributionField
-                                hintText: "Attribuzione richiesta"
+                                hintText: qsTr("Attribution required")
                                 text: map.customTileAttribution
                             }
                             Button {
-                                text: "Applica sorgente"
+                                text: qsTr("Apply source")
                                 onClicked: map.configureCustomTileSource(
                                                customTileUrlField.text,
                                                customTileAttributionField.text)
@@ -866,26 +866,26 @@ Page {
                         }
                         RadioGroup {
                             Option {
-                                text: "Automatica"
-                                description: "Notte tra il tramonto e l'alba, calcolati per dove sei"
+                                text: qsTr("Automatic")
+                                description: qsTr("Night between sunset and sunrise, based on your location")
                                 value: "auto"
                                 selected: map.styleMode == "auto"
                             }
                             Option {
-                                text: "Giorno"
+                                text: qsTr("Day")
                                 value: "day"
                                 selected: map.styleMode == "day"
                             }
                             Option {
-                                text: "Notte"
+                                text: qsTr("Night")
                                 value: "night"
                                 selected: map.styleMode == "night"
                             }
                             onSelectedValueChanged: map.styleMode = selectedValue
                         }
-                        Header { title: "Navigazione" }
+                        Header { title: qsTr("Navigation") }
                         Label {
-                            text: "Indirizzo del servizio Valhalla"
+                            text: qsTr("Valhalla service address")
                         }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
@@ -898,7 +898,7 @@ Page {
                                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                             }
                             Button {
-                                text: "Salva"
+                                text: qsTr("Save")
                                 onClicked: routing.baseUrl = valhallaBaseUrl.text
                             }
                         }
@@ -907,7 +907,7 @@ Page {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             topPadding: ui.du(1)
                             Label {
-                                text: "Indicazioni vocali"
+                                text: qsTr("Voice guidance")
                                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                                 verticalAlignment: VerticalAlignment.Center
                             }
@@ -920,11 +920,11 @@ Page {
                         Label {
                             visible: !voice.available
                             multiline: true
-                            text: "Configura URL e token del server TTS per attivare le indicazioni vocali."
+                            text: qsTr("Configure the TTS server URL and token to enable voice guidance.")
                             textStyle.base: SystemDefaults.TextStyles.SmallText
                         }
                         Label {
-                            text: "URL base del server TTS"
+                            text: qsTr("TTS server base URL")
                         }
                         TextField {
                             id: voiceServerUrl
@@ -933,25 +933,25 @@ Page {
                             input.submitKey: SubmitKey.Done
                         }
                         Label {
-                            text: "Token del server TTS"
+                            text: qsTr("TTS server token")
                         }
                         TextField {
                             id: voiceToken
                             text: voice.token
-                            hintText: "Token"
+                            hintText: qsTr("Token")
                             inputMode: TextFieldInputMode.Password
                             input.submitKey: SubmitKey.Done
                         }
                         Button {
-                            text: "Salva impostazioni vocali"
+                            text: qsTr("Save voice settings")
                             onClicked: voice.configure(voiceServerUrl.text, voiceToken.text)
                         }
-                        Header { title: "Posizione" }
+                        Header { title: qsTr("Location") }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             topPadding: ui.du(1)
                             Label {
-                                text: "Invia dati a beaconDB"
+                                text: qsTr("Contribute data to beaconDB")
                                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                                 verticalAlignment: VerticalAlignment.Center
                             }
@@ -962,23 +962,20 @@ Page {
                         }
                         Label {
                             multiline: true
-                            text: "Con un buon segnale GPS invia le reti Wi-Fi e la cella che vedi, con la posizione, " +
-                                  "a beaconDB: un database pubblico e senza Google che BerryMaps usa per trovarti " +
-                                  "in un attimo. beaconDB conserva le misure per ricerca senza condividerle con terzi " +
-                                  "e pubblica solo dati aggregati." +
-                                  (map.contributedCount > 0 ? " Misure inviate finora: " + map.contributedCount + "." : "")
+                            text: qsTr("With a good GPS signal, BerryMaps can send nearby Wi-Fi networks and cell towers with your location to beaconDB, a public database used to find your position. beaconDB stores measurements for lookup without sharing them with third parties, and publishes only aggregated data.") +
+                                  (map.contributedCount > 0 ? " " + qsTr("Measurements sent so far: %1.").arg(map.contributedCount) : "")
                             textStyle.base: SystemDefaults.TextStyles.SmallText
                         }
                     }
                 }
             }
         },
-        // "Salva luogo": Casa / Lavoro / Preferito.
+        // "Save place": Home / Work / Favorite.
         SystemListDialog {
             id: saveDialog
-            title: "Salva luogo"
+            title: qsTr("Save place")
             selectionMode: ListSelectionMode.Single
-            confirmButton.label: "Salva"
+            confirmButton.label: qsTr("Save")
             // Items are appended in the Page's onCreationCompleted (bb.system
             // dialogs are plain QObjects without creationCompleted).
             onFinished: {
@@ -986,24 +983,24 @@ Page {
                 var i = selectedIndices[0];
                 if (i == 2) {
                     namePrompt.inputField.defaultText =
-                        page.placeName == "Punto selezionato" ? "" : page.placeName;
+                        page.placeName == qsTr("Selected place") ? "" : page.placeName;
                     namePrompt.show();
                     return;
                 }
                 places.saveCurrent(i == 0 ? "home" : "work", "", page.placeLat, page.placeLon);
-                toast.body = i == 0 ? "Salvato come Casa" : "Salvato come Lavoro";
+                toast.body = i == 0 ? qsTr("Saved as Home") : qsTr("Saved as Work");
                 toast.show();
             }
         },
         // The favourite's label is the user's own.
         SystemPrompt {
             id: namePrompt
-            title: "Nome del preferito"
-            confirmButton.label: "Salva"
+            title: qsTr("Favorite name")
+            confirmButton.label: qsTr("Save")
             onFinished: {
                 if (result != SystemUiResult.ConfirmButtonSelection) return;
                 var name = inputFieldTextEntry().trim();
-                places.saveCurrent("fav", name != "" ? name : "Preferito", page.placeLat, page.placeLon);
+                places.saveCurrent("fav", name != "" ? name : qsTr("Favorite"), page.placeLat, page.placeLon);
             }
         },
         // Active Frame during guidance (720x720 devices: 310x211, title footer
@@ -1052,15 +1049,15 @@ Page {
             id: stepsSheet
             Page {
                 titleBar: TitleBar {
-                    title: "Indicazioni"
+                    title: qsTr("Directions")
                     dismissAction: ActionItem {
-                        title: "Chiudi"
+                        title: qsTr("Close")
                         onTriggered: stepsSheet.close()
                     }
                 }
                 Container {
                     Label {
-                        text: routing.summary + "  \u00b7  Google Maps"
+                        text: routing.summary + "  \u00b7  " + qsTr("OpenStreetMap")
                         textStyle.base: SystemDefaults.TextStyles.SmallText
                         leftPadding: ui.du(2)
                     }
@@ -1088,9 +1085,9 @@ Page {
             id: infoSheet
             Page {
                 titleBar: TitleBar {
-                    title: "Info"
+                    title: qsTr("About")
                     dismissAction: ActionItem {
-                        title: "Chiudi"
+                        title: qsTr("Close")
                         onTriggered: infoSheet.close()
                     }
                 }
@@ -1101,23 +1098,23 @@ Page {
                         topPadding: ui.du(2)
                         bottomPadding: ui.du(2)
                         Label {
-                            text: "BerryMaps " + map.version
+                            text: qsTr("BerryMaps %1").arg(map.version)
                             textStyle.base: SystemDefaults.TextStyles.TitleText
                         }
-                        Header { title: "Gesti" }
+                        Header { title: qsTr("Gestures") }
                         Label {
                             multiline: true
-                            text: "Trascina per spostare la mappa, lancia per scorrere.\nPizzica o tocca due volte per ingrandire.\nTieni premuto per sapere l'indirizzo di un punto.\nIndicazioni (nella scheda di un luogo) calcola il percorso; Avvia la guida.\nDurante la guida: indicazioni a voce (Silenzia per spegnerle) e prossima manovra anche nell'Active Frame.\nUn tocco mostra o nasconde la barra in basso."
+                            text: qsTr("Drag to move the map; flick to scroll.\nPinch or double-tap to zoom in.\nPress and hold to look up an address.\nDirections on a place card plans a route; Start begins guidance.\nDuring guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.\nTap to show or hide the bottom bar.")
                         }
-                        Header { title: "Tastiera" }
+                        Header { title: qsTr("Keyboard") }
                         Label {
                             multiline: true
-                            text: "S  cerca\nI  ingrandisci\nO  riduci\nM  la mia posizione\nInvio (nella ricerca)  primo risultato"
+                            text: qsTr("S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result")
                         }
-                        Header { title: "Dati" }
+                        Header { title: qsTr("Data") }
                         Label {
                             multiline: true
-                            text: "Mappa: " + map.attribution + ".\nRicerca, indirizzi, percorsi e orari dei mezzi: Google Maps."
+                            text: qsTr("Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla.").arg(map.attribution)
                         }
                     }
                 }

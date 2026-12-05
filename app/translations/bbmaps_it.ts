@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.0" language="it_IT">
+<context>
+    <name>main</name>
+    <message><source>My location</source><translation>La mia posizione</translation></message>
+    <message><source>Home</source><translation>Casa</translation></message>
+    <message><source>Work</source><translation>Lavoro</translation></message>
+    <message><source>Waiting for your location. Try again when the blue dot appears, or choose another starting point.</source><translation>Attendo la tua posizione: riprova quando compare il punto blu, oppure scegli un'altra partenza.</translation></message>
+    <message><source>No GPS location. Choose a starting point.</source><translation>Nessuna posizione GPS: scegli da dove partire.</translation></message>
+    <message><source>%1 m away</source><translation>A %1 m da te</translation></message>
+    <message><source>%1 km away</source><translation>A %1 km da te</translation></message>
+    <message><source>About</source><translation>Info</translation></message>
+    <message><source>Settings</source><translation>Impostazioni</translation></message>
+    <message><source>Search</source><translation>Cerca</translation></message>
+    <message><source>Following</source><translation>Segue</translation></message>
+    <message><source>Location</source><translation>Posizione</translation></message>
+    <message><source>Save place</source><translation>Salva luogo</translation></message>
+    <message><source>Share</source><translation>Condividi</translation></message>
+    <message><source>Favorite</source><translation>Preferito</translation></message>
+    <message><source>Selected place</source><translation>Punto selezionato</translation></message>
+    <message><source>Looking up address…</source><translation>Cerco l'indirizzo…</translation></message>
+    <message><source>Routing © Valhalla / OpenStreetMap contributors</source><translation>Percorsi © Valhalla / collaboratori OpenStreetMap</translation></message>
+    <message><source>OpenStreetMap</source><translation>OpenStreetMap</translation></message>
+    <message><source>Directions</source><translation>Indicazioni</translation></message>
+    <message><source>Starting point…</source><translation>Partenza…</translation></message>
+    <message><source>Calculating route…</source><translation>Calcolo del percorso…</translation></message>
+    <message><source>Car</source><translation>Auto</translation></message>
+    <message><source>Walk</source><translation>A piedi</translation></message>
+    <message><source>Bicycle</source><translation>Bici</translation></message>
+    <message><source>From: %1</source><translation>Da: %1</translation></message>
+    <message><source>To: %1</source><translation>A: %1</translation></message>
+    <message><source>Start</source><translation>Avvia</translation></message>
+    <message><source>Steps</source><translation>Passi</translation></message>
+    <message><source>Mute</source><translation>Silenzia</translation></message>
+    <message><source>Voice</source><translation>Voce</translation></message>
+    <message><source>Done</source><translation>Fine</translation></message>
+    <message><source>End</source><translation>Termina</translation></message>
+    <message><source>Delete</source><translation>Elimina</translation></message>
+    <message><source>Photon · OpenStreetMap</source><translation>Photon · OpenStreetMap</translation></message>
+    <message><source>Search for a starting point</source><translation>Cerca il punto di partenza</translation></message>
+    <message><source>Search places or addresses</source><translation>Cerca luoghi o indirizzi</translation></message>
+    <message><source>Here</source><translation>Qui</translation></message>
+    <message><source>Cancel</source><translation>Annulla</translation></message>
+    <message><source>Close</source><translation>Chiudi</translation></message>
+    <message><source>Map</source><translation>Mappa</translation></message>
+    <message><source>Token</source><translation>Token</translation></message>
+    <message><source>OpenStreetMap Standard</source><translation>OpenStreetMap Standard</translation></message>
+    <message><source>CARTO Voyager</source><translation>CARTO Voyager</translation></message>
+    <message><source>CARTO Dark Matter</source><translation>CARTO Dark Matter</translation></message>
+    <message><source>Custom URL template</source><translation>Modello URL personalizzato</translation></message>
+    <message><source>HTTPS URL with {z}, {x}, {y}</source><translation>URL HTTPS con {z}, {x}, {y}</translation></message>
+    <message><source>Attribution required</source><translation>Attribuzione richiesta</translation></message>
+    <message><source>Apply source</source><translation>Applica sorgente</translation></message>
+    <message><source>Automatic</source><translation>Automatica</translation></message>
+    <message><source>Night between sunset and sunrise, based on your location</source><translation>Notte tra il tramonto e l'alba, in base alla tua posizione</translation></message>
+    <message><source>Day</source><translation>Giorno</translation></message>
+    <message><source>Night</source><translation>Notte</translation></message>
+    <message><source>Navigation</source><translation>Navigazione</translation></message>
+    <message><source>Valhalla service address</source><translation>Indirizzo del servizio Valhalla</translation></message>
+    <message><source>Save</source><translation>Salva</translation></message>
+    <message><source>Voice guidance</source><translation>Indicazioni vocali</translation></message>
+    <message><source>Configure the TTS server URL and token to enable voice guidance.</source><translation>Configura l'URL e il token del server TTS per attivare le indicazioni vocali.</translation></message>
+    <message><source>TTS server base URL</source><translation>URL base del server TTS</translation></message>
+    <message><source>TTS server token</source><translation>Token del server TTS</translation></message>
+    <message><source>Save voice settings</source><translation>Salva impostazioni vocali</translation></message>
+    <message><source>Contribute data to beaconDB</source><translation>Invia dati a beaconDB</translation></message>
+    <message><source>With a good GPS signal, BerryMaps can send nearby Wi-Fi networks and cell towers with your location to beaconDB, a public database used to find your position. beaconDB stores measurements for lookup without sharing them with third parties, and publishes only aggregated data.</source><translation>Con un buon segnale GPS, BerryMaps invia a beaconDB le reti Wi-Fi e le celle vicine insieme alla tua posizione. beaconDB è un database pubblico che aiuta a determinare la posizione: conserva le misurazioni per la ricerca senza condividerle con terzi e pubblica solo dati aggregati.</translation></message>
+    <message><source>Measurements sent so far: %1.</source><translation>Misurazioni inviate finora: %1.</translation></message>
+    <message><source>Saved as Home</source><translation>Salvato come Casa</translation></message>
+    <message><source>Saved as Work</source><translation>Salvato come Lavoro</translation></message>
+    <message><source>Favorite name</source><translation>Nome del preferito</translation></message>
+    <message><source>BerryMaps %1</source><translation>BerryMaps %1</translation></message>
+    <message><source>Gestures</source><translation>Gesti</translation></message>
+    <message><source>Drag to move the map; flick to scroll.\nPinch or double-tap to zoom in.\nPress and hold to look up an address.\nDirections on a place card plans a route; Start begins guidance.\nDuring guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.\nTap to show or hide the bottom bar.</source><translation>Trascina per spostare la mappa, lancia per scorrere.\nPizzica o tocca due volte per ingrandire.\nTieni premuto per cercare l'indirizzo di un punto.\nIndicazioni nella scheda di un luogo calcola il percorso; Avvia inizia la guida.\nDurante la guida puoi silenziare le indicazioni vocali; la prossima manovra appare anche nell'Active Frame.\nTocca per mostrare o nascondere la barra in basso.</translation></message>
+    <message><source>Keyboard</source><translation>Tastiera</translation></message>
+    <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result</source><translation>S  cerca\nI  ingrandisci\nO  riduci\nM  la mia posizione\nInvio (nella ricerca)  primo risultato</translation></message>
+    <message><source>Data</source><translation>Dati</translation></message>
+    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla.</translation></message>
+</context>
+<context>
+    <name>InvokeHandler</name>
+    <message><source>Shared location</source><translation>Punto condiviso</translation></message>
+    <message><source>Map request did not include a location.</source><translation>La richiesta della mappa non contiene una posizione.</translation></message>
+    <message><source>Unable to read this location.</source><translation>Non riesco a leggere questa posizione.</translation></message>
+    <message><source>Google Maps short links are not supported. Open the full link.</source><translation>I link brevi di Google Maps non sono supportati: apri il link completo.</translation></message>
+</context>
+<context>
+    <name>TileStore</name>
+    <message><source>Enter attribution for the custom source</source><translation>Inserisci l'attribuzione per la sorgente personalizzata</translation></message>
+    <message><source>Invalid tile URL: an HTTPS template with {z}, {x}, and {y} is required</source><translation>URL tessere non valido: serve un modello HTTPS con {z}, {x} e {y}</translation></message>
+    <message><source>Invalid tile URL: the {z}, {x}, and {y} placeholders are required</source><translation>URL tessere non valido: servono i segnaposto {z}, {x} e {y}</translation></message>
+    <message><source>Network unavailable: %1</source><translation>Rete non disponibile: %1</translation></message>
+    <message><source>Tile HTTP error %1</source><translation>Errore tessere HTTP %1</translation></message>
+</context>
+<context>
+    <name>Navigator</name>
+    <message><source>%1 m</source><translation>%1 m</translation></message>
+    <message><source>%1 km</source><translation>%1 km</translation></message>
+    <message><source>%1 min</source><translation>%1 min</translation></message>
+    <message><source>%1 h %2 min</source><translation>%1 h %2 min</translation></message>
+    <message><source>%1 meters</source><translation>%1 metri</translation></message>
+    <message><source>one kilometer</source><translation>un chilometro</translation></message>
+    <message><source>%1 kilometers</source><translation>%1 chilometri</translation></message>
+    <message><source>Public transport route started.</source><translation>Percorso con i mezzi avviato.</translation></message>
+    <message><source>Route started.</source><translation>Percorso avviato.</translation></message>
+    <message><source>Recalculating route.</source><translation>Ricalcolo del percorso.</translation></message>
+    <message><source>You have arrived at your destination.</source><translation>Sei arrivato a destinazione.</translation></message>
+    <message><source>You have arrived at your destination</source><translation>Sei arrivato a destinazione</translation></message>
+    <message><source>Weak GPS signal.</source><translation>Segnale GPS debole.</translation></message>
+    <message><source>Get off at %1</source><translation>Scendi alle %1</translation></message>
+    <message><source>%1 → %2: get off at %3 (%4 %5)</source><translation>%1 → %2: scendi a %3 (%4 %5)</translation></message>
+    <message><source>stop</source><translation>fermata</translation></message>
+    <message><source>stops</source><translation>fermate</translation></message>
+    <message><source>Get off at %1 in %2 %3.</source><translation>Scendi a %1, tra %2 %3.</translation></message>
+    <message><source>Go to stop %1: %2 → %3</source><translation>Raggiungi la fermata %1: %2 → %3</translation></message>
+    <message><source> at %1</source><translation> alle %1</translation></message>
+    <message><source>At stop %1, take %2 %3 toward %4%5.</source><translation>Alla fermata %1 prendi %2 %3 in direzione %4%5.</translation></message>
+    <message><source>, at %1</source><translation>, alle %1</translation></message>
+    <message><source>Weak GPS signal: guidance paused</source><translation>Segnale GPS debole: indicazioni sospese</translation></message>
+    <message><source>In %1, %2</source><translation>Tra %1, %2</translation></message>
+    <message><source>Destination</source><translation>Destinazione</translation></message>
+    <message><source>Arrival %1</source><translation>arrivo %1</translation></message>
+</context>
+<context>
+    <name>RouteClient</name>
+    <message><source>%1 m</source><translation>%1 m</translation></message>
+    <message><source>%1 km</source><translation>%1 km</translation></message>
+    <message><source>%1 min</source><translation>%1 min</translation></message>
+    <message><source>%1 h %2 min</source><translation>%1 h %2 min</translation></message>
+    <message><source>Departs at %1</source><translation>parte alle %1</translation></message>
+    <message><source>%1 %2</source><translation>%1 %2</translation></message>
+    <message><source>stop</source><translation>fermata</translation></message>
+    <message><source>stops</source><translation>fermate</translation></message>
+    <message><source>Daily route limit reached. Try again tomorrow.</source><translation>Limite giornaliero di percorsi raggiunto, riprova domani.</translation></message>
+    <message><source>Route unavailable. Check your Wi-Fi or mobile data connection.</source><translation>Percorso non disponibile: nessuna connessione. Controlla Wi-Fi o rete dati.</translation></message>
+    <message><source>No route found for this travel mode. Try another mode.</source><translation>Nessun percorso trovato con questo mezzo, prova un'altra modalità.</translation></message>
+    <message><source>Route calculation failed (HTTP %1). Try again.</source><translation>Percorso non calcolato (HTTP %1), riprova.</translation></message>
+    <message><source>Route received without geometry. Try again.</source><translation>Percorso ricevuto senza geometria, riprova.</translation></message>
+</context>
+<context>
+    <name>LocationService</name>
+    <message><source>GPS unavailable (location permission?)</source><translation>GPS non disponibile (permesso posizione?)</translation></message>
+    <message><source>Location services are disabled in your phone settings</source><translation>Localizzazione disattivata nelle impostazioni del telefono</translation></message>
+    <message><source>Searching for GPS signal…</source><translation>Ricerca segnale GPS…</translation></message>
+    <message><source>Weak GPS signal: location is approximate</source><translation>Segnale GPS debole: posizione approssimativa</translation></message>
+    <message><source>Location is outdated: GPS signal lost</source><translation>Posizione non aggiornata: segnale GPS perso</translation></message>
+    <message><source>Approximate location (±%1 m), searching for GPS…</source><translation>Posizione approssimativa (±%1 m), ricerca GPS…</translation></message>
+</context>
+<context>
+    <name>MapController</name>
+    <message><source>Network unavailable:</source><translation>Rete non disponibile:</translation></message>
+    <message><source>Tile HTTP error</source><translation>Errore tessere HTTP</translation></message>
+    <message><source>Map not updated: no connection. Check your Wi-Fi or mobile data.</source><translation>Mappa non aggiornata: nessuna connessione. Controlla Wi-Fi o rete dati.</translation></message>
+    <message><source>Map server is not responding. Retrying shortly.</source><translation>Il server della mappa non risponde, riprovo tra poco.</translation></message>
+</context>
+<context>
+    <name>PlacesClient</name>
+    <message><source>Search service unavailable. Check your Wi-Fi or mobile data connection.</source><translation>Servizio di ricerca non disponibile: controlla Wi-Fi o rete dati.</translation></message>
+    <message><source>Too many requests. Wait a moment and try again.</source><translation>Troppe richieste: attendi qualche istante e riprova.</translation></message>
+    <message><source>Search failed (HTTP %1). Try again.</source><translation>Ricerca non riuscita (HTTP %1), riprova.</translation></message>
+    <message><source>No address found here</source><translation>Nessun indirizzo trovato qui</translation></message>
+    <message><source>Selected place</source><translation>Punto selezionato</translation></message>
+    <message><source>Home</source><translation>Casa</translation></message>
+    <message><source>Work</source><translation>Lavoro</translation></message>
+    <message><source>Favorite</source><translation>Preferito</translation></message>
+    <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Questo preferito non ha coordinate salvate: scegli di nuovo il luogo e salvalo.</translation></message>
+    <message><source>Address not found: %1</source><translation>Indirizzo non trovato: %1</translation></message>
+</context>
+</TS>

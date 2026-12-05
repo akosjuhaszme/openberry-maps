@@ -22,6 +22,34 @@ qt4_wrap_cpp(MOC_SOURCES
     OPTIONS -DBBPORT_HAVE_NATIVE_TLS
 )
 
+set(TRANSLATION_TS_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/translations/bbmaps_hu.ts"
+    "${CMAKE_CURRENT_SOURCE_DIR}/translations/bbmaps_it.ts"
+)
+find_program(QT_LRELEASE_EXECUTABLE NAMES lrelease lrelease-qt4 lrelease-qt5
+    HINTS /usr/lib/qt5/bin /usr/lib/x86_64-linux-gnu/qt5/bin /usr/lib/aarch64-linux-gnu/qt5/bin REQUIRED)
+set(TRANSLATION_QM_FILES)
+set(TRANSLATION_QRC_CONTENT "<RCC><qresource prefix=\"/translations\">")
+foreach(TS_FILE ${TRANSLATION_TS_FILES})
+    get_filename_component(LANGUAGE "${TS_FILE}" NAME_WE)
+    set(QM_FILE "${CMAKE_CURRENT_BINARY_DIR}/${LANGUAGE}.qm")
+    add_custom_command(
+        OUTPUT "${QM_FILE}"
+        COMMAND "${QT_LRELEASE_EXECUTABLE}" "${TS_FILE}" -qm "${QM_FILE}"
+        DEPENDS "${TS_FILE}"
+        VERBATIM
+    )
+    list(APPEND TRANSLATION_QM_FILES "${QM_FILE}")
+    get_filename_component(QM_NAME "${QM_FILE}" NAME)
+    set(TRANSLATION_QRC_CONTENT
+        "${TRANSLATION_QRC_CONTENT}<file alias=\"${QM_NAME}\">${QM_FILE}</file>")
+endforeach()
+set(TRANSLATION_QRC_CONTENT "${TRANSLATION_QRC_CONTENT}</qresource></RCC>")
+set(TRANSLATION_QRC "${CMAKE_CURRENT_BINARY_DIR}/translations.qrc")
+file(WRITE "${TRANSLATION_QRC}" "${TRANSLATION_QRC_CONTENT}")
+qt4_add_resources(TRANSLATION_RESOURCES "${TRANSLATION_QRC}")
+add_custom_target(BerryMapsTranslations DEPENDS ${TRANSLATION_QM_FILES})
+
 add_executable(BerryMaps
     src/beaconsubmitter.cpp
     src/invokehandler.cpp
@@ -40,7 +68,9 @@ add_executable(BerryMaps
     src/voiceguide.cpp
     src/wificache.cpp
     ${MOC_SOURCES}
+    ${TRANSLATION_RESOURCES}
 )
+add_dependencies(BerryMaps BerryMapsTranslations)
 
 target_compile_definitions(BerryMaps PRIVATE BBPORT_HAVE_NATIVE_TLS)
 target_compile_options(BerryMaps PRIVATE -fno-use-cxa-atexit)

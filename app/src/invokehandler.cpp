@@ -74,13 +74,13 @@ void InvokeHandler::onInvoked(const bb::system::InvokeRequest &request)
         double lat = c.value("latitude").toDouble(), lon = c.value("longitude").toDouble();
         QString name = c.value("name").toString();
         QString address = c.value("address").toString();
-        if (validLatLon(lat, lon)) emit openPlace(name.isEmpty() ? QString("Punto condiviso") : name, address, lat, lon);
+        if (validLatLon(lat, lon)) emit openPlace(name.isEmpty() ? tr("Shared location") : name, address, lat, lon);
         else if (!address.isEmpty()) geocode(address);
-        else emit message("Richiesta mappa senza posizione.");
+        else emit message(tr("Map request did not include a location."));
         return;
     }
     if (uri.isEmpty()) uri = QString::fromUtf8(data).split('\n').value(0).trimmed();
-    if (!handleLink(uri)) emit message("Non riesco a leggere questa posizione.");
+    if (!handleLink(uri)) emit message(tr("Unable to read this location."));
 }
 
 bool InvokeHandler::handleLink(const QString &link)
@@ -97,13 +97,13 @@ bool InvokeHandler::handleLink(const QString &link)
             double qlat, qlon;
             if (parseLatLon(q, &qlat, &qlon)) {
                 QRegExp label("\\(([^)]*)\\)");
-                QString name = label.indexIn(q) >= 0 ? label.cap(1) : QString("Punto condiviso");
+                QString name = label.indexIn(q) >= 0 ? label.cap(1) : tr("Shared location");
                 emit openPlace(name, QString(), qlat, qlon);
                 return true;
             }
         }
         if (parseLatLon(body.section('?', 0, 0).section(';', 0, 0), &lat, &lon)) {
-            emit openPlace("Punto condiviso", QString(), lat, lon);
+            emit openPlace(tr("Shared location"), QString(), lat, lon);
             return true;
         }
         if (!q.isEmpty()) { geocode(q); return true; }
@@ -111,7 +111,7 @@ bool InvokeHandler::handleLink(const QString &link)
     }
     const QString lower = link.toLower();
     if (lower.contains("maps.app.goo.gl") || lower.contains("goo.gl/maps")) {
-        emit message("I link brevi di Google Maps non sono supportati: apri il link completo.");
+        emit message(tr("Google Maps short links are not supported. Open the full link."));
         return true;
     }
     if (!lower.contains("google.") || (!lower.contains("/maps") && !lower.contains("maps.google"))) return false;
@@ -123,7 +123,7 @@ bool InvokeHandler::handleLink(const QString &link)
         lat = at.cap(1).toDouble();
         lon = at.cap(2).toDouble();
         if (validLatLon(lat, lon)) {
-            emit openPlace(name.isEmpty() ? QString("Punto condiviso") : name, QString(), lat, lon);
+            emit openPlace(name.isEmpty() ? tr("Shared location") : name, QString(), lat, lon);
             return true;
         }
     }
@@ -131,7 +131,7 @@ bool InvokeHandler::handleLink(const QString &link)
     if (param.indexIn(link) >= 0) {
         QString v = decodeComponent(param.cap(2));
         if (parseLatLon(v, &lat, &lon)) {
-            emit openPlace(name.isEmpty() ? QString("Punto condiviso") : name, QString(), lat, lon);
+            emit openPlace(name.isEmpty() ? tr("Shared location") : name, QString(), lat, lon);
             return true;
         }
         geocode(v);
