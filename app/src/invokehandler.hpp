@@ -14,7 +14,7 @@ class PlacesClient;
 //  - geo: URIs (open, view, share)
 //  - full Google Maps links (maps.google.*, google.*/maps)
 //  - BB10 map requests (application/vnd.rim.map.action-v1)
-// Text addresses are turned into coordinates with Google Geocoding.
+// Text addresses are turned into coordinates with Photon.
 class InvokeHandler : public QObject
 {
     Q_OBJECT

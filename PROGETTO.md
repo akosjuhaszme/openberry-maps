@@ -821,12 +821,11 @@ Decisioni:
   `Cache-Control`/ETag e non effettuano pre-scaricamenti.
 - OpenStreetMap Standard usa tessere 256×256 e richiede un User-Agent identificativo, richieste a basso volume
   e nessun download massivo; la cache viene mantenuta per rispettare i limiti di utilizzo.
-- **Google resta solo per i servizi**: ricerca (Places), coordinate (Geocoding, Geolocation), percorsi (Routes).
+- **Fork OpenBerry Maps**: niente Google; ricerca Photon, geocodifica inversa Nominatim, percorsi Valhalla (vedi docs/adr/0001).
   **Le tessere Google sono state tolte del tutto** (BerryMaps 0.1.0.6, su richiesta): niente Map Tiles API,
   niente sessioni; la versione 0.1.0.6 cancella al primo avvio le tessere Google rimaste in cache.
 - **Termini Google EEA**: l'uso dei servizi Google con mappe di terzi è permesso "a discrezione del cliente", che
-  risponde di eventuali disallineamenti. Restano: niente salvataggio di nomi/indirizzi/recensioni dei luoghi,
-  attribuzione "Google Maps" accanto ai contenuti Places.
+  risponde di eventuali disallineamenti. Le richieste Google rimaste riguardano solo i percorsi.
 - **Navigazione guidata**: con percorso Google su mappa non Google i requisiti di sicurezza EEA chiedono verifica
   dell'allineamento della linea, ricalcolo almeno ogni 15 s e validazione delle istruzioni. Senza tessere Google,
   **questi requisiti vanno implementati nella Fase 4** (map-matching della linea sulle strade visibili, ricalcolo
@@ -879,16 +878,17 @@ Principi rilevanti per BerryMaps e come sono applicati (BerryMaps 0.1.0.11):
 
 ---
 
-## 21. Fase 3 — ricerca (BerryMaps 0.1.0.13, da provare sul telefono)
+## 21. Fase 3 — ricerca (Photon + Nominatim)
 
-- `PlacesClient`: Autocomplete (New) con token di sessione, attesa 300 ms, minimo 2 caratteri, ricerca orientata
-  sul centro della mappa (cerchio 50 km); la risposta superata da una query più recente viene scartata.
-- Place Details (New) con field mask `id,formattedAddress,location` (**Essentials**); il nome viene dal
-  suggerimento (`displayName` farebbe passare a Pro). La chiamata dettagli chiude la sessione di fatturazione.
-- Invio = primo suggerimento (niente Text Search, che è Pro). Pressione lunga = Geocoding inverso.
-- Limiti giornalieri nell'app: 300 autocomplete, 150 dettagli, 150 geocoding.
-- Nessuno storico di nomi/indirizzi salvato (termini); attribuzione "Google Maps" su suggerimenti e scheda.
-- Chiave nell'header `X-Goog-Api-Key` (Places); per Geocoding sta nell'URL ma il log TLS toglie la query.
+- `PlacesClient`: Photon GeoJSON (`/api/`), debounce 400 ms, minimo 2 caratteri, massimo 8 risultati;
+  la ricerca è orientata al centro mappa corrente. User-Agent descrittivo su tutte le richieste.
+- La selezione usa direttamente le proprietà e le coordinate della feature Photon (nome, indirizzo,
+  `osm_type`/`osm_id`), senza una seconda richiesta. Invio seleziona il primo suggerimento.
+- Ricerca indirizzi condivisi: Photon, tramite lo stesso endpoint.
+- Pressione lunga = geocodifica inversa Nominatim (`/reverse?format=jsonv2`), al massimo una richiesta
+  al secondo; Nominatim non viene usato per l'autocomplete.
+- Endpoint configurabili nelle impostazioni `services/photonBaseUrl` e `services/nominatimBaseUrl`.
+- I preferiti salvano coordinate e etichetta, senza dipendere da ID di provider o richieste successive.
 - UI (linee guida §20): **Cerca** è la signature (tasto S), Posizione (M) sulla barra, Condividi nel menu azioni
   (link OpenStreetMap); suggerimenti che crescono dal basso verso il campo di testo; scheda del luogo sopra
   l'action bar con distanza dalla posizione attuale.
@@ -961,9 +961,8 @@ Principi rilevanti per BerryMaps e come sono applicati (BerryMaps 0.1.0.11):
 - **Zoom senza sfondo grigio** (0.1.0.21): le tessere del livello precedente passano in uno strato sotto le nuove,
   scalate (×2 / ×½), e vengono tolte quando tutte le nuove tessere visibili sono arrivate (o al cambio successivo).
 - **Preferiti** (0.1.0.22): "Salva luogo" nel menu azioni → Casa / Lavoro / Preferito (nome confermato dall'utente);
-  elenco nella ricerca a campo vuoto, anche per scegliere la partenza; Elimina con pressione lunga. Termini Google:
-  luoghi Google salvati solo come place ID (ririsolti con Place Details Essentials all'apertura), punti scelti con
-  la pressione lunga come coordinate dell'utente; nessun nome/indirizzo Google memorizzato.
+  elenco nella ricerca a campo vuoto, anche per scegliere la partenza; Elimina con pressione lunga. I preferiti
+  salvano coordinate e etichetta, così si riaprono senza dipendere da richieste al provider.
 - **Mappa notturna e Impostazioni** (0.1.0.23–24): CARTO `dark_all` @2x (verificato: 512 px, ~23 KB), cache in
   `tiles/carto/dark`; modalità Automatica/Giorno/Notte; in automatico notte tra tramonto e alba calcolati (NOAA,
   verificato per Milano il 6/10: 07:27 / 18:55 contro ~07:26 / 18:52 reali), controllo ogni 5 minuti; ogni
