@@ -10,6 +10,8 @@
 #include <bb/cascades/QmlDocument>
 #include <bb/cascades/AbstractPane>
 #include <QtDeclarative/QDeclarativeError>
+#include <QLocale>
+#include <QTranslator>
 
 using namespace bb::cascades;
 
@@ -26,6 +28,10 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     Application app(argc, argv);
     QCoreApplication::setOrganizationName("BerryMaps");
     QCoreApplication::setApplicationName("BerryMaps");
+    QTranslator translator;
+    QString language = QLocale::system().name().left(2);
+    if (translator.load(":/translations/bbmaps_" + language + ".qm"))
+        app.installTranslator(&translator);
     bbportLog("===== BerryMaps avviato =====");
 
     MapController map;

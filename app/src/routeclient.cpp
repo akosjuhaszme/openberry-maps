@@ -6,6 +6,7 @@
 #endif
 
 #include <QDate>
+#include <QCoreApplication>
 #include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -23,8 +24,9 @@ const char kDefaultBaseUrl[] = "https://valhalla1.openstreetmap.de";
 
 QString formatDistance(double m)
 {
-    if (m < 1000) return QString("%1 m").arg(qRound(m / 10.0) * 10);
-    return QString("%1 km").arg(m / 1000.0, 0, 'f', m < 10000 ? 1 : 0).replace('.', ',');
+    if (m < 1000) return QCoreApplication::translate("RouteClient", "%1 m").arg(qRound(m / 10.0) * 10);
+    return QCoreApplication::translate("RouteClient", "%1 km")
+        .arg(m / 1000.0, 0, 'f', m < 10000 ? 1 : 0).replace('.', ',');
 }
 
 QString directionsLanguage()
@@ -64,8 +66,8 @@ QString normalizedBaseUrl(const QString &value)
 QString formatDuration(int secs)
 {
     int min = qRound(secs / 60.0);
-    if (min < 60) return QString("%1 min").arg(qMax(1, min));
-    return QString("%1 h %2 min").arg(min / 60).arg(min % 60);
+    if (min < 60) return QCoreApplication::translate("RouteClient", "%1 min").arg(qMax(1, min));
+    return QCoreApplication::translate("RouteClient", "%1 h %2 min").arg(min / 60).arg(min % 60);
 }
 
 } // namespace
@@ -111,7 +113,7 @@ QString RouteClient::summary() const
         }
         QString s = formatDuration(m_durationS);
         if (!lines.isEmpty()) s += sep + lines.join(QString::fromUtf8(" \u2192 "));
-        if (!departure.isEmpty()) s += sep + "parte alle " + departure;
+        if (!departure.isEmpty()) s += sep + tr("Departs at %1").arg(departure);
         return s;
     }
     return formatDuration(m_durationS) + sep + formatDistance(totalMetres());
@@ -128,7 +130,8 @@ QVariantList RouteClient::stepsForUi() const
                                (s.lineName.isEmpty() ? QString() : QString::fromUtf8(" \u00b7 ") + s.lineName) +
                                QString::fromUtf8(" \u2192 ") + s.headsign;
             m["distance"] = s.depTime + " " + s.depStop + QString::fromUtf8(" \u2192 ") + s.arrTime + " " + s.arrStop +
-                            QString::fromUtf8(" \u00b7 ") + QString::number(s.stops) + (s.stops == 1 ? " fermata" : " fermate");
+                            QString::fromUtf8(" \u00b7 ") + tr("%1 %2").arg(s.stops)
+                                .arg(s.stops == 1 ? tr("stop") : tr("stops"));
         } else {
             m["instruction"] = s.instruction;
             m["distance"] = s.lengthM > 0 ? formatDistance(s.lengthM) : QString();
@@ -151,7 +154,7 @@ bool RouteClient::allow()
     QString today = QDate::currentDate().toString(Qt::ISODate);
     int count = s.value("routes/day").toString() == today ? s.value("routes/count").toInt() : 0;
     if (count >= kRoutesPerDay) {
-        emit error("Limite giornaliero di percorsi raggiunto, riprova domani.");
+        emit error(tr("Daily route limit reached. Try again tomorrow."));
         return false;
     }
     s.setValue("routes/day", today);
@@ -253,15 +256,15 @@ void RouteClient::onReply()
     if (status != 200 || trip.isEmpty()) {
         bbportLog(QString("[route] HTTP %1, Valhalla trip missing").arg(status));
         if (!quiet) {
-            if (status == 0) emit error("Percorso non disponibile: nessuna connessione. Controlla Wi-Fi o rete dati.");
-            else if (status == 200) emit error(QString::fromUtf8("Nessun percorso trovato con questo mezzo, prova un'altra modalit\u00e0."));
-            else emit error(QString("Percorso non calcolato (HTTP %1), riprova.").arg(status));
+            if (status == 0) emit error(tr("Route unavailable. Check your Wi-Fi or mobile data connection."));
+            else if (status == 200) emit error(tr("No route found for this travel mode. Try another mode."));
+            else emit error(tr("Route calculation failed (HTTP %1). Try again.").arg(status));
         }
         return;
     }
     QVariantList legs = trip.value("legs").toList();
     if (legs.isEmpty()) {
-        if (!quiet) emit error("Percorso ricevuto senza geometria, riprova.");
+        if (!quiet) emit error(tr("Route received without geometry. Try again."));
         return;
     }
     QVariantMap leg = legs.first().toMap();
@@ -282,7 +285,7 @@ void RouteClient::onReply()
         steps.append(step);
     }
     if (pts.size() < 2) {
-        if (!quiet) emit error("Percorso ricevuto senza geometria, riprova.");
+        if (!quiet) emit error(tr("Route received without geometry. Try again."));
         return;
     }
     QVector<double> cum(pts.size());

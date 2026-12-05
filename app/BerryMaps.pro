@@ -32,6 +32,7 @@ device {
 }
 
 OTHER_FILES += assets/main.qml assets/cacert.pem bar-descriptor.xml
+TRANSLATIONS += translations/bbmaps_hu.ts translations/bbmaps_it.ts
 
 # Voice prompts: Ogg/Opus from the BerryAssistant server decoded with libopus
 # (static armv7 build vendored from BBport via Berry Bridge / BerryAssistant).
