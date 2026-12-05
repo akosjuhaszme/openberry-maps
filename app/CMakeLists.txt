@@ -1,0 +1,76 @@
+cmake_minimum_required(VERSION 3.20)
+project(BerryMaps LANGUAGES CXX)
+
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/arm/o.le-v7-g")
+
+include(BB10Qt4)
+
+qt4_wrap_cpp(MOC_SOURCES
+    src/beaconsubmitter.hpp
+    src/invokehandler.hpp
+    src/locationservice.hpp
+    src/mapcontroller.hpp
+    src/navigator.hpp
+    src/networklocator.hpp
+    src/placesclient.hpp
+    src/routeclient.hpp
+    src/tilefetcher.hpp
+    src/tilestore.hpp
+    src/tls/tlsnetworkaccessmanager.hpp
+    src/tls/tlsnetworkreply.hpp
+    src/voiceguide.hpp
+    OPTIONS -DBBPORT_HAVE_NATIVE_TLS
+)
+
+add_executable(BerryMaps
+    src/beaconsubmitter.cpp
+    src/invokehandler.cpp
+    src/locationservice.cpp
+    src/main.cpp
+    src/mapcontroller.cpp
+    src/navigator.cpp
+    src/networklocator.cpp
+    src/oggopusdecoder.cpp
+    src/placesclient.cpp
+    src/routeclient.cpp
+    src/tilefetcher.cpp
+    src/tilestore.cpp
+    src/tls/tlsnetworkaccessmanager.cpp
+    src/tls/tlsnetworkreply.cpp
+    src/voiceguide.cpp
+    src/wificache.cpp
+    ${MOC_SOURCES}
+)
+
+target_compile_definitions(BerryMaps PRIVATE BBPORT_HAVE_NATIVE_TLS)
+target_compile_options(BerryMaps PRIVATE -fno-use-cxa-atexit)
+target_include_directories(BerryMaps PRIVATE
+    src
+    src/tls
+    "$ENV{QNX_TARGET}/usr/include/qt4/QtGui"
+    "$ENV{QNX_TARGET}/usr/include/qt4/QtNetwork"
+    "$ENV{QNX_TARGET}/usr/include/qt4/QtSensors"
+    "$ENV{QNX_TARGET}/usr/include/qt4/QtMobility"
+    ../third_party/mbedtls/include
+    ../third_party/opus/include
+)
+
+target_link_libraries(BerryMaps PRIVATE
+    bbcascades
+    bb
+    bbdata
+    bbdevice
+    bbsystem
+    bbmultimedia
+    QtDeclarative
+    QtLocationSubset
+    QtSensors
+    QtNetwork
+    QtGui
+    QtCore
+    wifi
+    bbplatform
+    "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/mbedtls/lib/armv7/libmbedtls_all.a"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/opus/lib/armv7/libopus.a"
+    socket
+)

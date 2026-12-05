@@ -56,7 +56,7 @@ QString normalizedBaseUrl(const QString &value)
     while (result.endsWith('/')) result.chop(1);
     QUrl url(result, QUrl::StrictMode);
     if (!url.isValid() || url.host().isEmpty() ||
-        !url.userInfo().isEmpty() || !url.query().isEmpty() || !url.fragment().isEmpty() ||
+        !url.userInfo().isEmpty() || !url.encodedQuery().isEmpty() || !url.fragment().isEmpty() ||
         (url.scheme() != "http" && url.scheme() != "https")) return QString();
     return result;
 }
