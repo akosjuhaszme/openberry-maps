@@ -11,6 +11,7 @@
     <message><source>%1 m away</source><translation>%1 m-re</translation></message>
     <message><source>%1 km away</source><translation>%1 km-re</translation></message>
     <message><source>About</source><translation>Névjegy</translation></message>
+    <message><source>Guidance needs the GPS: set From to My location once the blue dot appears.</source><translation>A navigációhoz GPS kell: ha megjelent a kék pont, állítsd az „Indulás” mezőt „Saját helyzetem”-re.</translation></message>
     <message><source>Settings</source><translation>Beállítások</translation></message>
     <message><source>Send debug log</source><translation>Hibanapló küldése</translation></message>
     <message><source>Search</source><translation>Keresés</translation></message>
