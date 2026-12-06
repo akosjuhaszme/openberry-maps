@@ -569,14 +569,6 @@ Page {
                             verticalAlignment: VerticalAlignment.Center
                         }
                     }
-                    // Why "Start" is greyed out: guidance follows the GPS.
-                    Label {
-                        visible: routing.hasRoute && !page.originIsMe
-                        text: qsTr("Guidance needs the GPS: set From to My location once the blue dot appears.")
-                        multiline: true
-                        textStyle.base: SystemDefaults.TextStyles.SubtitleText
-                        textStyle.color: Color.create("#bdc1c6")
-                    }
                     Container {
                         layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                         topPadding: ui.du(1)
