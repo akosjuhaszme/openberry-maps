@@ -39,6 +39,7 @@ public:
 
     void setWanted(bool wanted);        // user turned "my location" on
     void setForeground(bool fg);        // app fullscreen and screen awake
+    void setNetworkPositioningAllowed(bool allowed); // Wi-Fi scans only while the app is visible
     void setFast(bool fast);            // 1 s updates (following) vs 5 s
 
     bool hasFix() const { return m_hasFix; }
@@ -64,10 +65,16 @@ private slots:
     void onTimeout();
     void onTick();
     void onNetworkLocated(double lat, double lon, double accuracy);
+    void onNetworkRetry();
     void apply();
 
 private:
     bool gpsFresh() const;
+    bool goodGpsFix() const;
+    bool networkPositionNeeded() const;
+    void requestNetworkLocation();
+    void scheduleNetworkRetry();
+    void stopNetworkLocation();
     void start();
     void stop();
     void setStatus(const QString &s);
@@ -78,9 +85,11 @@ private:
     NetworkLocator *m_net;
     QTimer m_tick;
     QTimer m_stopGrace;         // wanted off-screen: search on until the first fix
+    QTimer m_networkRetry;
     QElapsedTimer m_sinceFix;
     QElapsedTimer m_sinceStart;
-    bool m_wanted, m_foreground, m_fast, m_running;
+    bool m_wanted, m_foreground, m_networkAllowed, m_fast, m_running;
+    int m_networkRetryStep;
     bool m_hasFix, m_stationary;
     bool m_fixThisRun;          // off-screen searches stop only after it
     bool m_fromNetwork;         // the current position is NetworkLocator's

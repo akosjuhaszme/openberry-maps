@@ -35,9 +35,10 @@ public:
     // 5 minutes ago, no network is visible or today's cap is used up.
     // Returns whether a position was given or a request sent.
     bool locate();
+    void cancel();
     // A GPS fix: if good and slow enough, teach the local cache the visible
-    // access points (at most every 10 s) and, if enabled, queue them with the
-    // cell for beaconDB.
+    // access points from the most recent network-position scan and, if enabled,
+    // queue them with the cell for beaconDB.
     void learn(double lat, double lon, double accuracy, double speed);
     BeaconSubmitter *submitter() const { return m_submitter; }
 
@@ -54,8 +55,9 @@ private:
     QNetworkAccessManager *m_nam;
     QPointer<QNetworkReply> m_reply;
     QElapsedTimer m_sinceRequest;
-    QElapsedTimer m_sinceLocal;
+    QElapsedTimer m_sinceScan;
     QElapsedTimer m_sinceLearn;
+    QList<WifiObservation> m_lastScan;
     WifiCache m_cache;
     BeaconSubmitter *m_submitter;
 };

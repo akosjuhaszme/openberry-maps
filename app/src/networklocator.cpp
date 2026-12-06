@@ -22,12 +22,12 @@ namespace {
 
 const int kPerDay = 100;                  // beaconDB is a volunteer-run service: stay light
 const qint64 kMinGapMs = 5 * 60 * 1000;   // at most one beaconDB request every 5 minutes
-const qint64 kLocalGapMs = 10000;         // local lookups: cheap, but no need for more
 const int kMaxAccessPoints = 15;          // per position request
 const int kMaxSubmitAccessPoints = 50;    // per beaconDB measurement
 const double kLearnAccuracy = 25;         // metres: only good GPS fixes teach the cache
 const double kLearnMaxSpeed = 3;          // m/s: the system scan may be seconds old
 const qint64 kLearnGapMs = 10000;
+const qint64 kMaxScanAgeMs = 30000;
 
 QVariantList wifiAccessPoints(const QList<WifiObservation> &seen, int max = kMaxAccessPoints)
 {
@@ -87,7 +87,7 @@ NetworkLocator::NetworkLocator(QObject *parent) :
     // Qt 4.8's QElapsedTimer has no constructor: until invalidated it holds
     // garbage, and isValid()/elapsed() made locate() skip every attempt.
     m_sinceRequest.invalidate();
-    m_sinceLocal.invalidate();
+    m_sinceScan.invalidate();
     m_sinceLearn.invalidate();
 }
 
@@ -109,35 +109,34 @@ bool NetworkLocator::allow()
 void NetworkLocator::learn(double lat, double lon, double accuracy, double speed)
 {
     if (accuracy <= 0 || accuracy > kLearnAccuracy || speed > kLearnMaxSpeed) return;
+    if (!m_sinceScan.isValid() || m_sinceScan.elapsed() > kMaxScanAgeMs) return;
     if (m_sinceLearn.isValid() && m_sinceLearn.elapsed() < kLearnGapMs) return;
     m_sinceLearn.start();
-    QList<WifiObservation> seen = WifiCache::scan();
-    if (!seen.isEmpty()) m_cache.learn(seen, lat, lon, accuracy);
+    if (!m_lastScan.isEmpty()) m_cache.learn(m_lastScan, lat, lon, accuracy);
     if (m_submitter->enabled())
-        m_submitter->add(lat, lon, accuracy, speed, wifiAccessPoints(seen, kMaxSubmitAccessPoints), cellTowers());
+        m_submitter->add(lat, lon, accuracy, speed, wifiAccessPoints(m_lastScan, kMaxSubmitAccessPoints), cellTowers());
 }
 
 bool NetworkLocator::locate()
 {
+    if (m_reply) return false;
+
     // Offline first: access points this phone has already seen with the GPS on.
-    if (!m_sinceLocal.isValid() || m_sinceLocal.elapsed() >= kLocalGapMs) {
-        m_sinceLocal.start();
-        QList<WifiObservation> seen = WifiCache::scan();
-        double lat, lon, acc;
-        int used = 0;
-        if (m_cache.estimate(seen, &lat, &lon, &acc, &used)) {
-            bbportLog(QString("[net] posizione da Wi-Fi memorizzate: %1 reti note su %2, precisione %3 m")
-                          .arg(used).arg(seen.size()).arg(acc, 0, 'f', 0));
-            emit located(lat, lon, acc);
-            return true;
-        }
+    m_lastScan = WifiCache::scan();
+    m_sinceScan.start();
+    double lat, lon, acc;
+    int used = 0;
+    if (m_cache.estimate(m_lastScan, &lat, &lon, &acc, &used)) {
+        bbportLog(QString("[net] posizione da Wi-Fi memorizzate: %1 reti note su %2, precisione %3 m")
+                      .arg(used).arg(m_lastScan.size()).arg(acc, 0, 'f', 0));
+        emit located(lat, lon, acc);
+        return true;
     }
 
-    if (m_reply) return false;
     if (m_sinceRequest.isValid() && m_sinceRequest.elapsed() < kMinGapMs) return false;
     m_sinceRequest.start();   // the gap counts attempts too: callers retry from a timer
 
-    QVariantList aps = wifiAccessPoints(WifiCache::scan());
+    QVariantList aps = wifiAccessPoints(m_lastScan);
     QVariantList towers = cellTowers();
     if (aps.isEmpty() && towers.isEmpty()) {
         bbportLog("[net] posizione da rete: nessuna rete Wi-Fi o cella leggibile");
@@ -166,6 +165,15 @@ bool NetworkLocator::locate()
     connect(m_reply, SIGNAL(finished()), this, SLOT(onReply()));
     bbportLog(QString("[net] posizione da rete: %1 reti Wi-Fi, %2 celle").arg(aps.size()).arg(towers.size()));
     return true;
+}
+
+void NetworkLocator::cancel()
+{
+    if (!m_reply) return;
+    QNetworkReply *reply = m_reply;
+    m_reply = 0;
+    reply->abort();
+    reply->deleteLater();
 }
 
 void NetworkLocator::onReply()

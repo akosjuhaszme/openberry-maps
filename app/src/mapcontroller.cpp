@@ -750,9 +750,9 @@ void MapController::updateLocationOverlay()
 
 void MapController::updateForeground()
 {
-    // The GPS keeps running with the app minimized while the screen is on, so
-    // the local Wi-Fi cache keeps learning (run_when_backgrounded), at 5 s
-    // unless navigating; with the screen off only while navigating.
+    // GPS may keep running in the background, but network positioning and its
+    // Wi-Fi scans are only needed while the app is visible.
+    m_loc->setNetworkPositioningAllowed(m_fullscreen && m_awake);
     m_loc->setForeground(m_awake || m_navigating);
     m_loc->setFast(m_following && (m_fullscreen || m_navigating));
 }

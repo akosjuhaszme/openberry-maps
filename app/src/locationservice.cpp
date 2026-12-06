@@ -14,6 +14,7 @@ const int kSlowIntervalMs = 5000;
 const int kStaleMs = 15000;            // no fix for this long -> grey dot (unless stationary)
 const int kNetworkFallbackMs = 60000;  // no GPS fix for this long -> ask the network
 const int kAcquireGraceMs = 180000;    // keep searching this long after start when sent away
+const int kNetworkRetryMs[] = { 10000, 30000, 60000 };
 const double kMaxReliableAccuracy = 50; // metres
 const double kMovingSpeed = 2.0;       // m/s: above this the GPS course is the heading
 const double kMinField = 20e-6, kMaxField = 70e-6;  // tesla; Earth's field in Italy ~46 uT
@@ -23,7 +24,8 @@ const int kWarnStationary = 0x10002;   // bb::location::PositionErrorCode::WarnS
 
 LocationService::LocationService(QObject *parent) :
     QObject(parent), m_src(0), m_compass(0), m_net(new NetworkLocator(this)),
-    m_wanted(false), m_foreground(true), m_fast(false), m_running(false),
+    m_wanted(false), m_foreground(true), m_networkAllowed(true), m_fast(false), m_running(false),
+    m_networkRetryStep(0),
     m_hasFix(false), m_stationary(false), m_fixThisRun(false), m_fromNetwork(false),
     m_lat(0), m_lon(0), m_accuracy(-1), m_speed(0),
     m_headingValid(false), m_heading(0), m_gpsHeading(false)
@@ -32,6 +34,8 @@ LocationService::LocationService(QObject *parent) :
     connect(&m_tick, SIGNAL(timeout()), this, SLOT(onTick()));
     m_stopGrace.setSingleShot(true);
     connect(&m_stopGrace, SIGNAL(timeout()), this, SLOT(apply()));
+    m_networkRetry.setSingleShot(true);
+    connect(&m_networkRetry, SIGNAL(timeout()), this, SLOT(onNetworkRetry()));
     connect(m_net, SIGNAL(located(double, double, double)),
             this, SLOT(onNetworkLocated(double, double, double)));
 }
@@ -43,6 +47,17 @@ LocationService::~LocationService()
 
 void LocationService::setWanted(bool wanted) { m_wanted = wanted; apply(); }
 void LocationService::setForeground(bool fg) { m_foreground = fg; apply(); }
+
+void LocationService::setNetworkPositioningAllowed(bool allowed)
+{
+    if (allowed == m_networkAllowed) return;
+    m_networkAllowed = allowed;
+    if (!allowed) {
+        stopNetworkLocation();
+    } else if (m_running && networkPositionNeeded()) {
+        requestNetworkLocation();
+    }
+}
 
 void LocationService::setFast(bool fast)
 {
@@ -64,6 +79,39 @@ bool LocationService::gpsFresh() const
     return m_stationary || m_sinceFix.elapsed() <= kNetworkFallbackMs;
 }
 
+bool LocationService::goodGpsFix() const
+{
+    return m_hasFix && !m_fromNetwork && m_accuracy >= 0 && m_accuracy <= kMaxReliableAccuracy;
+}
+
+bool LocationService::networkPositionNeeded() const
+{
+    return !gpsFresh() || !goodGpsFix();
+}
+
+void LocationService::requestNetworkLocation()
+{
+    if (!m_running || !m_foreground || !m_networkAllowed || !networkPositionNeeded()) return;
+    m_net->locate();
+    scheduleNetworkRetry();
+}
+
+void LocationService::scheduleNetworkRetry()
+{
+    if (!m_running || !m_foreground || !m_networkAllowed || !networkPositionNeeded()) return;
+    int step = qMin(m_networkRetryStep, int(sizeof(kNetworkRetryMs) / sizeof(kNetworkRetryMs[0])) - 1);
+    m_networkRetry.start(kNetworkRetryMs[step]);
+    if (m_networkRetryStep < int(sizeof(kNetworkRetryMs) / sizeof(kNetworkRetryMs[0])) - 1)
+        ++m_networkRetryStep;
+}
+
+void LocationService::stopNetworkLocation()
+{
+    m_networkRetry.stop();
+    m_networkRetryStep = 0;
+    m_net->cancel();
+}
+
 void LocationService::setStatus(const QString &s)
 {
     if (s == m_status) return;
@@ -78,6 +126,8 @@ void LocationService::apply()
     if (shouldRun) {
         m_stopGrace.stop();
         if (!m_running) start();
+        else if (networkPositionNeeded() && m_networkAllowed && !m_networkRetry.isActive())
+            requestNetworkLocation();
     } else if (m_running) {
         // Stopping before the first fix throws away the satellites found so far
         // and the next start is cold again (the screen timeout used to cut most
@@ -136,9 +186,9 @@ void LocationService::start()
     if (!m_hasFix) setStatus(tr("Searching for GPS signal…"));
     bbportLog(QString("[gps] avviato (%1 ms)").arg(m_fast ? kFastIntervalMs : kSlowIntervalMs));
     // A cold GPS fix takes minutes on the Q10: show a network position meanwhile.
-    if (!gpsFresh()) {
+    if (networkPositionNeeded() && m_networkAllowed) {
         bbportLog("[gps] start: network locate");
-        m_net->locate();
+        requestNetworkLocation();
         bbportLog("[gps] start: network locate requested");
     }
 }
@@ -174,6 +224,7 @@ void LocationService::sensorsSurvived()
 
 void LocationService::stop()
 {
+    stopNetworkLocation();
     m_tick.stop();
     if (m_src) {
         m_src->stopUpdates();
@@ -204,6 +255,7 @@ void LocationService::onPosition(const QGeoPositionInfo &info)
     m_speed = info.hasAttribute(QGeoPositionInfo::GroundSpeed)
         ? info.attribute(QGeoPositionInfo::GroundSpeed) : 0;
     m_net->learn(m_lat, m_lon, m_accuracy, m_speed);   // local Wi-Fi cache
+    if (goodGpsFix()) stopNetworkLocation();
     if (m_speed > kMovingSpeed && info.hasAttribute(QGeoPositionInfo::Direction)) {
         m_heading = info.attribute(QGeoPositionInfo::Direction);
         m_headingValid = true;
@@ -264,8 +316,8 @@ void LocationService::updateCompassHeading()
 
 void LocationService::onTick()
 {
-    // Rate-limited inside: retries every 5 minutes while the GPS has nothing.
-    if (!gpsFresh()) m_net->locate();
+    if (networkPositionNeeded() && m_networkAllowed && !m_networkRetry.isActive())
+        requestNetworkLocation();
     if (!m_hasFix) return;
     double before = m_heading;
     bool beforeValid = m_headingValid;
@@ -280,7 +332,7 @@ void LocationService::onTick()
 void LocationService::onNetworkLocated(double lat, double lon, double accuracy)
 {
     // A GPS fix that arrived while the request was in flight wins.
-    if (!m_running || gpsFresh()) return;
+    if (!m_running || (goodGpsFix() && gpsFresh())) return;
     m_hasFix = true;
     m_fromNetwork = true;
     m_stationary = false;
@@ -292,4 +344,13 @@ void LocationService::onNetworkLocated(double lat, double lon, double accuracy)
     updateCompassHeading();
     setStatus(tr("Approximate location (±%1 m), searching for GPS…").arg(qRound(accuracy)));
     emit updated();
+}
+
+void LocationService::onNetworkRetry()
+{
+    if (!networkPositionNeeded()) {
+        stopNetworkLocation();
+        return;
+    }
+    requestNetworkLocation();
 }
