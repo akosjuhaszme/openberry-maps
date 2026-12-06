@@ -231,7 +231,8 @@ Page {
             toast.show();
         });
         map.locationStatusChanged.connect(function () {
-            if (!map.hasFix() || !page.originFallback || page.originIsMe ||
+            // Only a real GPS fix: guidance needs it, a network guess is km off.
+            if (!map.hasGpsFix() || !page.originFallback || page.originIsMe ||
                     !(routing.hasRoute || routing.busy) || nav.active || page.searching) return;
             page.originFallback = false;
             page.useMyPosition();

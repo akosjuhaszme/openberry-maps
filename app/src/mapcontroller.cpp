@@ -859,6 +859,11 @@ bool MapController::hasFix() const
     return m_loc->hasFix();
 }
 
+bool MapController::hasGpsFix() const
+{
+    return m_loc->hasFix() && m_loc->reliable();
+}
+
 QVariantMap MapController::myPosition() const
 {
     QVariantMap m;
