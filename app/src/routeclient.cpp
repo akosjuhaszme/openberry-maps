@@ -73,8 +73,10 @@ QString formatDuration(int secs)
 } // namespace
 
 RouteClient::RouteClient(QObject *parent) :
-    QObject(parent), m_nam(0), m_busy(false), m_mode("DRIVE"), m_toLat(0), m_toLon(0),
-    m_fromLat(0), m_fromLon(0), m_timeKind("now"), m_durationS(0)
+    QObject(parent), m_nam(0), m_requestSerial(0), m_pendingRequest(false), m_pendingFromLat(0),
+    m_pendingFromLon(0), m_pendingToLat(0), m_pendingToLon(0),
+    m_pendingQuiet(false), m_busy(false), m_mode("DRIVE"), m_toLat(0),
+    m_toLon(0), m_fromLat(0), m_fromLon(0), m_timeKind("now"), m_durationS(0)
 {
     m_baseUrl = QString::fromLatin1(kDefaultBaseUrl);
     QString savedBaseUrl = QSettings().value("routing/baseUrl").toString();
@@ -164,34 +166,35 @@ bool RouteClient::allow()
 
 void RouteClient::plan(double fromLat, double fromLon, double toLat, double toLon, const QString &mode)
 {
-    m_toLat = toLat;
-    m_toLon = toLon;
-    m_mode = mode == "WALK" || mode == "BICYCLE" ? mode : "DRIVE";
-    request(fromLat, fromLon, false);
+    QString routeMode = mode == "WALK" || mode == "BICYCLE" ? mode : "DRIVE";
+    request(fromLat, fromLon, toLat, toLon, routeMode, false);
 }
 
 void RouteClient::changeMode(double fromLat, double fromLon, const QString &mode)
 {
     if (m_points.isEmpty() && !m_busy) return;
-    m_mode = mode == "WALK" || mode == "BICYCLE" ? mode : "DRIVE";
-    request(fromLat, fromLon, false);
+    QString routeMode = mode == "WALK" || mode == "BICYCLE" ? mode : "DRIVE";
+    request(fromLat, fromLon, m_toLat, m_toLon, routeMode, false);
 }
 
 void RouteClient::setTime(const QString &kind, const QDateTime &when)
 {
     m_timeKind = kind;
     m_time = when;
-    if (m_mode == "TRANSIT" && (!m_points.isEmpty() || m_busy)) request(m_fromLat, m_fromLon, false);
+    if (m_mode == "TRANSIT" && (!m_points.isEmpty() || m_busy))
+        request(m_fromLat, m_fromLon, m_toLat, m_toLon, m_mode, false);
 }
 
 void RouteClient::replan(double fromLat, double fromLon)
 {
     if (m_points.isEmpty()) return;
-    request(fromLat, fromLon, true);
+    request(fromLat, fromLon, m_toLat, m_toLon, m_mode, true);
 }
 
 void RouteClient::clear()
 {
+    ++m_requestSerial;
+    m_pendingRequest = false;
     if (m_reply) m_reply->abort();
     m_points.clear();
     m_cum.clear();
@@ -203,23 +206,49 @@ void RouteClient::clear()
     emit routeChanged();
 }
 
-void RouteClient::request(double fromLat, double fromLon, bool quiet)
+void RouteClient::request(double fromLat, double fromLon, double toLat, double toLon,
+                          const QString &mode, bool quiet)
 {
     if (!allow()) return;
-    if (m_reply) m_reply->abort();
+    ++m_requestSerial;
+    m_toLat = toLat;
+    m_toLon = toLon;
+    m_mode = mode;
+    if (m_reply) {
+        bool alreadyAborting = m_pendingRequest;
+        QPointer<QNetworkReply> reply = m_reply;
+        m_pendingRequest = true;
+        m_pendingFromLat = fromLat;
+        m_pendingFromLon = fromLon;
+        m_pendingToLat = toLat;
+        m_pendingToLon = toLon;
+        m_pendingMode = mode;
+        m_pendingBaseUrl = m_baseUrl;
+        m_pendingQuiet = quiet;
+        setBusy(!quiet);
+        if (!alreadyAborting && reply && reply == m_reply) reply->abort();
+        return;
+    }
+
+    startRequest(fromLat, fromLon, toLat, toLon, mode, m_baseUrl, quiet);
+}
+
+void RouteClient::startRequest(double fromLat, double fromLon, double toLat, double toLon,
+                               const QString &mode, const QString &baseUrl, bool quiet)
+{
     m_fromLat = fromLat;
     m_fromLon = fromLon;
 
     QVariantMap origin, destination, body, directions;
     origin["lat"] = fromLat;
     origin["lon"] = fromLon;
-    destination["lat"] = m_toLat;
-    destination["lon"] = m_toLon;
+    destination["lat"] = toLat;
+    destination["lon"] = toLon;
     QVariantList locations;
     locations << origin << destination;
     body["locations"] = locations;
-    body["costing"] = m_mode == "WALK" ? "pedestrian" :
-                      (m_mode == "BICYCLE" ? "bicycle" : "auto");
+    body["costing"] = mode == "WALK" ? "pedestrian" :
+                      (mode == "BICYCLE" ? "bicycle" : "auto");
     body["alternates"] = 2;
     body["shape_format"] = "polyline6";
     directions["language"] = directionsLanguage();
@@ -229,15 +258,16 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet)
     bb::data::JsonDataAccess jda;
     jda.saveToBuffer(body, &json);
 
-    QUrl url(m_baseUrl);
+    QUrl url(baseUrl);
     url.setPath(url.path() + "/route");
     QNetworkRequest req(url);
     req.setRawHeader("Content-Type", "application/json");
     req.setRawHeader("User-Agent", "OpenBerryMaps/0.1 (BlackBerry 10; open-source navigation)");
     m_reply = m_nam->post(req, json);
     m_reply->setProperty("quiet", quiet);
+    m_reply->setProperty("routeSerial", m_requestSerial);
     connect(m_reply, SIGNAL(finished()), this, SLOT(onReply()));
-    if (!quiet) setBusy(true);
+    setBusy(!quiet);
 }
 
 void RouteClient::onReply()
@@ -246,7 +276,20 @@ void RouteClient::onReply()
     if (!r) return;
     r->deleteLater();
     if (r != m_reply) return;
+    m_reply = 0;
+    if (m_pendingRequest) {
+        double fromLat = m_pendingFromLat, fromLon = m_pendingFromLon;
+        double toLat = m_pendingToLat, toLon = m_pendingToLon;
+        QString mode = m_pendingMode, baseUrl = m_pendingBaseUrl;
+        bool quiet = m_pendingQuiet;
+        m_pendingRequest = false;
+        startRequest(fromLat, fromLon, toLat, toLon, mode, baseUrl, quiet);
+        return;
+    }
+    int requestSerial = r->property("routeSerial").toInt();
+    if (requestSerial != m_requestSerial) return;
     setBusy(false);
+    if (requestSerial != m_requestSerial) return;
     if (r->error() == QNetworkReply::OperationCanceledError) return;
     bool quiet = r->property("quiet").toBool();
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

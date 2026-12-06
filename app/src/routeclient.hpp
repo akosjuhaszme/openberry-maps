@@ -85,11 +85,21 @@ private slots:
 
 private:
     bool allow();
-    void request(double fromLat, double fromLon, bool quiet);
+    void request(double fromLat, double fromLon, double toLat, double toLon,
+                 const QString &mode, bool quiet);
+    void startRequest(double fromLat, double fromLon, double toLat, double toLon,
+                      const QString &mode, const QString &baseUrl, bool quiet);
     void setBusy(bool busy);
 
     QNetworkAccessManager *m_nam;
     QPointer<QNetworkReply> m_reply;
+    int m_requestSerial;
+    bool m_pendingRequest;
+    double m_pendingFromLat, m_pendingFromLon;
+    double m_pendingToLat, m_pendingToLon;
+    QString m_pendingMode;
+    QString m_pendingBaseUrl;
+    bool m_pendingQuiet;
     QString m_baseUrl;
     bool m_busy;
     QString m_mode;
