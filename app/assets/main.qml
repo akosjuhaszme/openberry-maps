@@ -34,6 +34,8 @@ Page {
     property string originName: qsTr("My location")
     property real originLat: 0
     property real originLon: 0
+    property bool originFallbackPending: false
+    property bool originFallback: false
     // Choosing the start: "Qui" (back to the GPS) only makes sense with a fix.
     property bool originHereOk: true
     // Route panel shrunk to one line, to see the route on the map.
@@ -42,6 +44,8 @@ Page {
     property real chromeHeight: actionBarVisibility == ChromeVisibility.Overlay ? ui.du(14) : 0
 
     function openOriginSearch() {
+        page.originFallbackPending = false;
+        page.originFallback = false;
         page.searchTarget = "origin";
         page.originHereOk = map.hasFix();
         page.openSearch();
@@ -70,6 +74,7 @@ Page {
 
     function closeSearch() {
         page.searching = false;
+        page.originFallbackPending = false;
         places.cancel();
         searchField.text = "";
         searchField.loseFocus();
@@ -110,6 +115,7 @@ Page {
             toast.body = qsTr("No GPS location. Choose a starting point.");
             toast.show();
             page.openOriginSearch();
+            page.originFallbackPending = true;
             return;
         }
         var o = page.originPoint();
@@ -123,6 +129,8 @@ Page {
     }
 
     function useMyPosition() {
+        page.originFallbackPending = false;
+        page.originFallback = false;
         page.originIsMe = true;
         page.originName = qsTr("My location");
         if (page.searching) page.closeSearch();
@@ -137,6 +145,8 @@ Page {
 
     function closeRoute() {
         page.routeCollapsed = false;
+        page.originFallbackPending = false;
+        page.originFallback = false;
         routing.clear();
         page.originIsMe = true;
         page.originName = qsTr("My location");
@@ -220,6 +230,13 @@ Page {
             toast.body = text;
             toast.show();
         });
+        map.locationStatusChanged.connect(function () {
+            // Only a real GPS fix: guidance needs it, a network guess is km off.
+            if (!map.hasGpsFix() || !page.originFallback || page.originIsMe ||
+                    !(routing.hasRoute || routing.busy) || nav.active || page.searching) return;
+            page.originFallback = false;
+            page.useMyPosition();
+        });
         // A place sent by another app (shared address, geo: or Google Maps link).
         invoker.openPlace.connect(function (name, address, lat, lon) {
             if (page.searching) page.closeSearch();
@@ -259,7 +276,9 @@ Page {
             var target = page.searchTarget;
             page.searchTarget = "place";
             if (target == "origin") {
+                var fallback = page.originFallbackPending && !map.hasFix();
                 if (page.searching) page.closeSearch();
+                page.originFallback = fallback;
                 page.originIsMe = false;
                 page.originName = name == qsTr("Selected place") ? address : name;
                 page.originLat = lat;

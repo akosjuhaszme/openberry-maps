@@ -95,6 +95,7 @@ public:
     // Metres from the current GPS position, -1 without a fix.
     Q_INVOKABLE double distanceTo(double lat, double lon) const;
     Q_INVOKABLE bool hasFix() const;
+    Q_INVOKABLE bool hasGpsFix() const;   // fresh, precise GPS fix (not a network guess)
     Q_INVOKABLE QVariantMap myPosition() const;   // {lat, lon} of the last fix
 
     // Fase 4: route line + navigation mode (called from C++).
