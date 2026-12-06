@@ -11,6 +11,7 @@
     <message><source>%1 m away</source><translation>A %1 m da te</translation></message>
     <message><source>%1 km away</source><translation>A %1 km da te</translation></message>
     <message><source>About</source><translation>Info</translation></message>
+    <message><source>Guidance needs the GPS: set From to My location once the blue dot appears.</source><translation>La navigazione richiede il GPS: quando appare il punto blu, imposta Da su La mia posizione.</translation></message>
     <message><source>Settings</source><translation>Impostazioni</translation></message>
     <message><source>Send debug log</source><translation>Invia log di debug</translation></message>
     <message><source>Search</source><translation>Cerca</translation></message>
