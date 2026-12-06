@@ -149,6 +149,7 @@ bool NetworkLocator::locate()
     }
 
     QVariantMap body, fallbacks;
+    body["considerIp"] = false;
     fallbacks["ipf"] = false;    // no IP guess
     fallbacks["lacf"] = true;    // cell area when the cell itself is unknown
     body["fallbacks"] = fallbacks;
