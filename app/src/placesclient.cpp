@@ -86,7 +86,7 @@ QVariantMap photonFeature(const QVariantMap &feature)
 
 PlacesClient::PlacesClient(QObject *parent) :
     QObject(parent), m_nam(0), m_busy(false), m_biasLat(0), m_biasLon(0),
-    m_haveBias(false), m_pendingReverseLat(0), m_pendingReverseLon(0)
+    m_haveBias(false), m_resend(false), m_pendingReverseLat(0), m_pendingReverseLon(0)
 {
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
@@ -117,8 +117,8 @@ void PlacesClient::setBias(double lat, double lon)
 void PlacesClient::autocomplete(const QString &text)
 {
     m_pendingText = text.trimmed();
-    if (m_acReply) m_acReply->abort();
     if (m_pendingText.size() < kMinChars) {
+        if (m_acReply) m_acReply->abort();
         m_debounce.stop();
         m_suggestions.clear();
         emit suggestionsChanged();
@@ -129,7 +129,15 @@ void PlacesClient::autocomplete(const QString &text)
 
 void PlacesClient::sendAutocomplete()
 {
-    if (m_acReply) m_acReply->abort();   // an older query is now irrelevant
+    // On a slow connection aborting the running query at every keystroke
+    // means no answer ever arrives. Let it finish (its results are shown,
+    // better than nothing) and send the latest text right after.
+    if (m_acReply && m_acReply->isRunning()) {
+        m_resend = true;
+        return;
+    }
+    m_resend = false;
+    m_sentText = m_pendingText;
 
     QUrl url(normalizedBaseUrl("services/photonBaseUrl", kPhotonUrl));
     url.addQueryItem("q", m_pendingText);
@@ -151,13 +159,20 @@ void PlacesClient::onAutocompleteReply()
     if (!r) return;
     r->deleteLater();
     if (r != m_acReply) return;          // superseded by a newer query
-    setBusy(false);
-    if (r->error() == QNetworkReply::OperationCanceledError) return;
-    int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status != 200) {
-        emit error(networkMessage(r));
+    m_acReply = 0;
+    if (r->error() == QNetworkReply::OperationCanceledError) {
+        setBusy(false);
         return;
     }
+    const bool again = m_resend && m_pendingText != m_sentText && m_pendingText.size() >= kMinChars;
+    if (again) sendAutocomplete();       // the user typed on meanwhile
+    else setBusy(false);
+    int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status != 200) {
+        if (!again) emit error(networkMessage(r));
+        return;
+    }
+    if (m_pendingText.size() < kMinChars) return;   // field cleared meanwhile
     QVariantList list = parseJson(r->readAll()).value("features").toList();
     m_suggestions.clear();
     for (int i = 0; i < list.size(); ++i) {
