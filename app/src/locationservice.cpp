@@ -48,7 +48,16 @@ void LocationService::setFast(bool fast)
 {
     if (fast == m_fast) return;
     m_fast = fast;
-    if (m_src) m_src->setUpdateInterval(m_fast ? kFastIntervalMs : kSlowIntervalMs);
+    if (m_src) {
+        m_src->setUpdateInterval(m_fast ? kFastIntervalMs : kSlowIntervalMs);
+        // Field test: 1 s updates while navigating are essential (40 km/h = 11 m
+        // per fix); restart so the BB10 provider surely applies the interval.
+        if (m_running) {
+            m_src->stopUpdates();
+            m_src->startUpdates();
+        }
+        bbportLog(QString("[gps] intervallo %1 ms").arg(m_fast ? kFastIntervalMs : kSlowIntervalMs));
+    }
 }
 
 bool LocationService::reliable() const

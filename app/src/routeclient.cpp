@@ -184,10 +184,10 @@ void RouteClient::setTime(const QString &kind, const QDateTime &when)
     if (m_mode == "TRANSIT" && (!m_points.isEmpty() || m_busy)) request(m_fromLat, m_fromLon, false);
 }
 
-void RouteClient::replan(double fromLat, double fromLon)
+void RouteClient::replan(double fromLat, double fromLon, double headingDeg)
 {
     if (m_points.isEmpty()) return;
-    request(fromLat, fromLon, true);
+    request(fromLat, fromLon, true, headingDeg);
 }
 
 void RouteClient::clear()
@@ -203,7 +203,7 @@ void RouteClient::clear()
     emit routeChanged();
 }
 
-void RouteClient::request(double fromLat, double fromLon, bool quiet)
+void RouteClient::request(double fromLat, double fromLon, bool quiet, double headingDeg)
 {
     if (!allow()) return;
     if (m_reply) m_reply->abort();
@@ -213,6 +213,10 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet)
     QVariantMap origin, destination, body, directions;
     origin["lat"] = fromLat;
     origin["lon"] = fromLon;
+    if (headingDeg >= 0 && m_mode == "DRIVE") {
+        origin["heading"] = qRound(headingDeg) % 360;
+        origin["heading_tolerance"] = 60;
+    }
     destination["lat"] = m_toLat;
     destination["lon"] = m_toLon;
     QVariantList locations;
