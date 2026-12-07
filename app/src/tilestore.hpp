@@ -21,6 +21,8 @@ public:
 
     // file:// URL of a fresh cached tile, or empty if it must be fetched.
     QString freshTileUrl(int z, int x, int y) const;
+    // file:// URL of any cached copy, expired or not (shown while offline).
+    QString cachedTileUrl(int z, int x, int y) const;
     // Asks for a tile (x already wrapped); tileReady() follows when available.
     void request(int z, int x, int y, int priority);
     // Tiles still on/near screen; anything else waiting in queue is dropped.

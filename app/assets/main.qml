@@ -676,6 +676,12 @@ Page {
                 textStyle.base: SystemDefaults.TextStyles.BodyText
                 textStyle.color: Color.White
             }
+            // Map orientation while guiding: direction of travel up, or north up.
+            Button {
+                text: map.headingUp ? qsTr("North up") : qsTr("Heading up")
+                preferredWidth: ui.du(22)
+                onClicked: map.headingUp = !map.headingUp
+            }
             // Voice prompts on/off (BerryAssistant server, see VoiceGuide).
             Button {
                 visible: voice.available
