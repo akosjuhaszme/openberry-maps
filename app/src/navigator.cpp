@@ -11,6 +11,7 @@
 #include <QtCore/qmath.h>
 
 #include <bb/device/VibrationController>
+#include <bb/multimedia/SystemSound>
 
 namespace {
 
@@ -274,7 +275,9 @@ void Navigator::update()
         double warnAt = m_route->mode() == "DRIVE" ? 80 : 25;
         if (toNext < warnAt && m_vibratedStep != next) {
             m_vibratedStep = next;
-            m_vibra->start(80, 300);
+            // Turn alert: a short system chime instead of vibration (Akos,
+            // 2026-12-07); it follows the phone's notification volume/profile.
+            bb::multimedia::SystemSound::play(bb::multimedia::SystemSound::GeneralNotification);
         }
     } else {
         m_glyph = QString::fromUtf8("\u25c9");
