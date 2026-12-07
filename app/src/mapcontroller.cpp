@@ -47,16 +47,24 @@ const float kMinFlingSpeed = 0.3f; // px/ms
 const float kNavAnchor = 0.72f;          // the position sits at 72% of the height: more road ahead
 const double kHeadingMinSpeed = 2.0;     // m/s; below this the GPS course is noise, keep the bearing
 const double kBearingDeadband = 4.0;     // degrees not worth turning the map for
-const int kZoomVotesNeeded = 3;          // fixes in a row before the automatic zoom changes
+const int kZoomVotesNeeded = 4;          // fixes in a row before the automatic zoom changes
 const qint64 kManualZoomHoldMs = 20000;  // after the user zooms, leave the zoom alone this long
 
 // Street level while slow, wider while fast (512 px tiles: z17 is street level).
-int zoomForSpeed(double mps)
+// Hysteresis: zoom out above a band's upper speed, but back in only clearly
+// below it, so town driving around 30 km/h doesn't flip 17 <-> 16 every few
+// seconds (field test 2026-12-07).
+int zoomForSpeed(double mps, int current)
 {
-    if (mps < 9) return 17;    // < ~32 km/h: town, walking, cycling
-    if (mps < 17) return 16;   // < ~60 km/h
-    if (mps < 25) return 15;   // < ~90 km/h
-    return 14;                 // motorway
+    static const double kUp[3] = { 9.5, 17.5, 25.5 };   // ~34 / 63 / 92 km/h: zoom out
+    static const double kDown[3] = { 6.5, 14.0, 22.0 }; // ~23 / 50 / 79 km/h: zoom back in
+    int level = 0;   // 0 = z17 ... 3 = z14
+    if (current <= 14) level = 3;
+    else if (current == 15) level = 2;
+    else if (current == 16) level = 1;
+    while (level < 3 && mps > kUp[level]) ++level;
+    while (level > 0 && mps < kDown[level - 1]) --level;
+    return 17 - level;
 }
 
 // -180 < result <= 180
@@ -1219,7 +1227,7 @@ void MapController::updateNavCamera()
     // row and not right after the user zoomed by hand.
     if (m_following && m_loc->reliable() &&
         QDateTime::currentMSecsSinceEpoch() - m_manualZoomMs > kManualZoomHoldMs) {
-        const int want = qBound(geo::kMinZoom, zoomForSpeed(speed), geo::kMaxZoom);
+        const int want = qBound(geo::kMinZoom, zoomForSpeed(speed, m_z), geo::kMaxZoom);
         if (want == m_z) {
             m_zoomVotes = 0;
         } else {

@@ -62,7 +62,9 @@ public:
     // ignores times, so the time is not sent for the other modes.)
     Q_INVOKABLE void setTime(const QString &kind, const QDateTime &when);
     // Same destination and mode from a new position (rerouting); no UI noise.
-    void replan(double fromLat, double fromLon);
+    // headingDeg >= 0: direction of travel, so the new route continues ahead
+    // instead of starting with a U-turn the driver won't make.
+    void replan(double fromLat, double fromLon, double headingDeg = -1);
 
     const QVector<QPointF> &points() const { return m_points; }      // (lon, lat)
     const QVector<double> &cumulative() const { return m_cum; }      // metres at each point
@@ -85,7 +87,7 @@ private slots:
 
 private:
     bool allow();
-    void request(double fromLat, double fromLon, bool quiet);
+    void request(double fromLat, double fromLon, bool quiet, double headingDeg = -1);
     void setBusy(bool busy);
 
     QNetworkAccessManager *m_nam;

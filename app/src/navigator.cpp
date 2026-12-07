@@ -137,7 +137,9 @@ void Navigator::requestReroute(const char *why)
     if (m_sinceReroute.elapsed() < kMinRerouteGapMs || !m_loc->hasFix()) return;
     m_sinceReroute.restart();
     bbportLog(QString("[nav] ricalcolo: %1").arg(why));
-    m_route->replan(m_loc->latitude(), m_loc->longitude());
+    // Moving: keep going the way we are heading (GPS course is good > 3 m/s).
+    const double heading = m_loc->headingValid() && m_loc->speed() > 3.0 ? m_loc->heading() : -1;
+    m_route->replan(m_loc->latitude(), m_loc->longitude(), heading);
 }
 
 bool Navigator::matchPosition(double *offRouteM)
