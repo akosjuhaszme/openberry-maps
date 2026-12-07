@@ -271,6 +271,13 @@ QString TileStore::freshTileUrl(int z, int x, int y) const
     return QUrl::fromLocalFile(p).toString();
 }
 
+QString TileStore::cachedTileUrl(int z, int x, int y) const
+{
+    QString p = tilePath(z, x, y);
+    if (!QFile::exists(p)) return QString();
+    return QUrl::fromLocalFile(p).toString();
+}
+
 void TileStore::setStatus(const QString &text)
 {
     if (text == m_status) return;

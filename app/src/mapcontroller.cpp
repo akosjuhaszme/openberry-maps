@@ -33,6 +33,8 @@
 #include <bb/cascades/StockCurve>
 #include <bb/cascades/TranslateTransition>
 
+#include <cmath>
+
 using namespace bb::cascades;
 
 namespace {
@@ -40,6 +42,31 @@ namespace {
 const float kRelayoutStep = geo::kTileSize / 2.0f;  // re-lay out tiles every half tile of drag
 const float kMaxFling = 300.0f;   // px; stays within the 1-tile ring loaded around the view
 const float kMinFlingSpeed = 0.3f; // px/ms
+
+// Navigation camera.
+const float kNavAnchor = 0.72f;          // the position sits at 72% of the height: more road ahead
+const double kHeadingMinSpeed = 2.0;     // m/s; below this the GPS course is noise, keep the bearing
+const double kBearingDeadband = 4.0;     // degrees not worth turning the map for
+const int kZoomVotesNeeded = 3;          // fixes in a row before the automatic zoom changes
+const qint64 kManualZoomHoldMs = 20000;  // after the user zooms, leave the zoom alone this long
+
+// Street level while slow, wider while fast (512 px tiles: z17 is street level).
+int zoomForSpeed(double mps)
+{
+    if (mps < 9) return 17;    // < ~32 km/h: town, walking, cycling
+    if (mps < 17) return 16;   // < ~60 km/h
+    if (mps < 25) return 15;   // < ~90 km/h
+    return 14;                 // motorway
+}
+
+// -180 < result <= 180
+double angleDelta(double from, double to)
+{
+    double d = std::fmod(to - from, 360.0);
+    if (d > 180) d -= 360;
+    if (d <= -180) d += 360;
+    return d;
+}
 
 // Sunrise/sunset (NOAA's simplified algorithm, a few minutes accuracy), in
 // minutes after 00:00 UTC of `date`. Returns false when the sun doesn't
@@ -91,13 +118,14 @@ const int kDefaultZoom = 6;
 MapController::MapController(QObject *parent) :
     QObject(parent),
     m_store(new TileStore(this)),
-    m_host(0), m_zoomLayer(0), m_panLayer(0), m_staleLayer(0), m_tileLayer(0), m_routeLayer(0), m_overlay(0),
+    m_host(0), m_zoomLayer(0), m_rotLayer(0), m_panLayer(0), m_staleLayer(0), m_tileLayer(0), m_routeLayer(0), m_overlay(0),
     m_accuracyView(0), m_arrowView(0), m_dotView(0), m_dotGrey(false),
     m_pinView(0), m_hasPin(false), m_pinLat(0), m_pinLon(0), m_fling(0),
     m_cx(0), m_cy(0), m_originX(0), m_originY(0), m_z(kDefaultZoom), m_vw(720), m_vh(720), m_tx(0), m_ty(0),
     m_flinging(false), m_pinching(false), m_pinchX(0), m_pinchY(0), m_pinchScale(1),
     m_loc(new LocationService(this)), m_locating(false), m_following(false),
-    m_fullscreen(true), m_awake(true), m_routeZoom(-1), m_navigating(false), m_night(false),
+    m_fullscreen(true), m_awake(true), m_routeZoom(-1), m_navigating(false), m_headingUp(true), m_bearing(0), m_anchorShift(0),
+    m_zoomVotes(0), m_zoomVoteLevel(-1), m_manualZoomMs(0), m_night(false),
     m_loading(false), m_lastToastMs(0)
 {
     QSettings s;
@@ -135,6 +163,7 @@ MapController::MapController(QObject *parent) :
     connect(home, SIGNAL(lockStateChanged(bb::platform::DeviceLockState::Type)),
             this, SLOT(onLockStateChanged(bb::platform::DeviceLockState::Type)));
     onLockStateChanged(home->lockState());
+    m_headingUp = s.value("nav/headingUp", true).toBool();
     m_locating = s.value("location/on", false).toBool();
     m_loc->setWanted(m_locating);
 
@@ -222,7 +251,14 @@ void MapController::attach(QObject *hostObj)
     m_panLayer->add(m_tileLayer);
     m_panLayer->add(m_routeLayer);    // route line above the tiles...
     m_panLayer->add(m_overlay);       // ...and the location symbols above both
-    m_zoomLayer->add(m_panLayer);
+    // Viewport-sized: rotating it turns the map around the screen centre,
+    // translating it moves that centre down (navigation camera).
+    m_rotLayer = Container::create().layout(AbsoluteLayout::create());
+    m_rotLayer->setImplicitLayoutAnimationsEnabled(false);
+    m_rotLayer->setPreferredSize(m_vw, m_vh);
+    m_rotLayer->setClipContentToBounds(false);   // turned: the screen corners lie outside its own bounds
+    m_rotLayer->add(m_panLayer);
+    m_zoomLayer->add(m_rotLayer);
     m_host->add(m_zoomLayer);
     // Bottom to top: accuracy circle, heading cone, dot.
     m_accuracyView = makeOverlayView("asset:///loc_accuracy.png", 256);
@@ -247,6 +283,9 @@ void MapController::setViewport(float w, float h)
     m_vh = h;
     if (m_zoomLayer) {
         m_zoomLayer->setPreferredSize(w, h);
+        m_rotLayer->setPreferredSize(w, h);
+        if (m_navigating) m_anchorShift = (kNavAnchor - 0.5f) * m_vh;
+        applyCameraTransform();
         relayout();
     }
 }
@@ -304,7 +343,7 @@ void MapController::retireForZoom(double factor)
     for (; it != m_active.end(); ++it) {
         ImageView *iv = it.value();
         AbsoluteLayoutProperties *lp = qobject_cast<AbsoluteLayoutProperties *>(iv->layoutProperties());
-        if (!m_shown.contains(it.key()) || !lp) {
+        if ((!m_shown.contains(it.key()) && !m_staleShown.contains(it.key())) || !lp) {
             iv->setVisible(false);
             iv->resetImage();
             m_free << iv;
@@ -323,6 +362,7 @@ void MapController::retireForZoom(double factor)
     }
     m_active.clear();
     m_shown.clear();
+    m_staleShown.clear();
 }
 
 void MapController::dropStale()
@@ -350,6 +390,7 @@ void MapController::releaseAll()
     }
     m_active.clear();
     m_shown.clear();
+    m_staleShown.clear();
 }
 
 void MapController::relayout()
@@ -369,8 +410,19 @@ void MapController::relayout()
             lp->setPositionY(float(m_stale.at(i).wy - originY));
         }
     }
-    const int vx0 = geo::floorDiv(originX, T), vx1 = geo::floorDiv(originX + m_vw - 1, T);
-    const int vy0 = geo::floorDiv(originY, T), vy1 = geo::floorDiv(originY + m_vh - 1, T);
+    // Screen corners in pan-layer coordinates: with the navigation camera the
+    // visible area is a turned, shifted rectangle; its bounding box is loaded.
+    double minLX = 0, maxLX = 0, minLY = 0, maxLY = 0;
+    for (int c = 0; c < 4; ++c) {
+        double lx, ly;
+        screenToLayer((c & 1) ? m_vw - 1 : 0, (c & 2) ? m_vh - 1 : 0, &lx, &ly);
+        if (c == 0 || lx < minLX) minLX = lx;
+        if (c == 0 || lx > maxLX) maxLX = lx;
+        if (c == 0 || ly < minLY) minLY = ly;
+        if (c == 0 || ly > maxLY) maxLY = ly;
+    }
+    const int vx0 = geo::floorDiv(originX + minLX, T), vx1 = geo::floorDiv(originX + maxLX, T);
+    const int vy0 = geo::floorDiv(originY + minLY, T), vy1 = geo::floorDiv(originY + maxLY, T);
 
     // Visible tiles plus a one-tile ring (covers dragging and flings up to kMaxFling).
     QHash<QString, QPair<int, int> > needed;   // wrapped key -> unwrapped (tx, ty)
@@ -395,6 +447,7 @@ void MapController::relayout()
         iv->setVisible(false);
         iv->resetImage();
         m_shown.remove(k);
+        m_staleShown.remove(k);
         m_free << iv;
     }
 
@@ -424,6 +477,15 @@ void MapController::relayout()
                 iv->setImageSource(QUrl(url));
                 m_shown.insert(k);
             } else {
+                // Expired copy on disk: show it now (offline it is all there
+                // is) while the store revalidates it in the background.
+                if (!m_staleShown.contains(k)) {
+                    QString old = m_store->cachedTileUrl(z, x, y);
+                    if (!old.isEmpty()) {
+                        iv->setImageSource(QUrl(old));
+                        m_staleShown.insert(k);
+                    }
+                }
                 m_store->request(z, x, y, priority.value(k));
             }
         }
@@ -454,6 +516,7 @@ void MapController::onTileReady(const QString &key, const QString &fileUrl, cons
         return;
     }
     m_shown.insert(key);
+    m_staleShown.remove(key);
     updateLoading();
 }
 
@@ -466,6 +529,7 @@ void MapController::panStart()
 void MapController::panBy(float dx, float dy)
 {
     if (m_flinging || m_pinching || !m_tileLayer) return;
+    rotateToLayer(&dx, &dy);   // screen drag -> map drag (turned map)
     m_cx -= dx;
     double before = m_cy;
     m_cy -= dy;
@@ -480,6 +544,7 @@ void MapController::panEnd(float vx, float vy)
 {
     if (m_flinging || m_pinching || !m_tileLayer) return;
     float speed = qSqrt(vx * vx + vy * vy);
+    rotateToLayer(&vx, &vy);
     if (speed < kMinFlingSpeed) {
         relayout();
         m_settleTimer.start();
@@ -547,6 +612,7 @@ void MapController::pinchEnd()
 {
     if (!m_pinching) return;
     m_pinching = false;
+    m_manualZoomMs = QDateTime::currentMSecsSinceEpoch();
     int dz = int(qFloor(qLn(m_pinchScale) / qLn(2.0) + 0.5));
     {
         ImplicitAnimationController guard = ImplicitAnimationController::create(m_zoomLayer).enabled(false);
@@ -564,11 +630,13 @@ void MapController::applyZoom(int newZoom, float focusX, float focusY)
         return;
     }
     // Keep the map point under the focus (finger/pinch midpoint) in place.
-    double fx = m_cx - m_vw / 2.0 + focusX;
-    double fy = m_cy - m_vh / 2.0 + focusY;
+    double lx, ly;
+    screenToLayer(focusX, focusY, &lx, &ly);
+    double fx = m_cx - m_vw / 2.0 + lx;
+    double fy = m_cy - m_vh / 2.0 + ly;
     double factor = qPow(2.0, newZoom - m_z);
-    m_cx = fx * factor - (focusX - m_vw / 2.0);
-    m_cy = fy * factor - (focusY - m_vh / 2.0);
+    m_cx = fx * factor - (lx - m_vw / 2.0);
+    m_cy = fy * factor - (ly - m_vh / 2.0);
     m_z = newZoom;
     retireForZoom(factor);
     relayout();
@@ -577,9 +645,25 @@ void MapController::applyZoom(int newZoom, float focusX, float focusY)
     m_settleTimer.start();
 }
 
-void MapController::zoomIn() { if (!m_flinging && !m_pinching) applyZoom(m_z + 1, m_vw / 2, m_vh / 2); }
-void MapController::zoomOut() { if (!m_flinging && !m_pinching) applyZoom(m_z - 1, m_vw / 2, m_vh / 2); }
-void MapController::zoomInAt(float x, float y) { if (!m_flinging && !m_pinching) applyZoom(m_z + 1, x, y); }
+// Zoom buttons/keys zoom around the camera anchor (the position while navigating).
+void MapController::zoomIn()
+{
+    if (m_flinging || m_pinching) return;
+    m_manualZoomMs = QDateTime::currentMSecsSinceEpoch();
+    applyZoom(m_z + 1, m_vw / 2, anchorY());
+}
+void MapController::zoomOut()
+{
+    if (m_flinging || m_pinching) return;
+    m_manualZoomMs = QDateTime::currentMSecsSinceEpoch();
+    applyZoom(m_z - 1, m_vw / 2, anchorY());
+}
+void MapController::zoomInAt(float x, float y)
+{
+    if (m_flinging || m_pinching) return;
+    m_manualZoomMs = QDateTime::currentMSecsSinceEpoch();
+    applyZoom(m_z + 1, x, y);
+}
 
 void MapController::onSettled()
 {
@@ -622,7 +706,7 @@ void MapController::updateLoading()
 {
     bool missing = false;
     foreach (const QString &k, m_visible)
-        if (!m_shown.contains(k)) { missing = true; break; }
+        if (!m_shown.contains(k) && !m_staleShown.contains(k)) { missing = true; break; }
     if (!missing) {
         if (!m_stale.isEmpty()) dropStale();   // the new zoom level is complete
         m_loadingTimer.stop();
@@ -691,6 +775,7 @@ void MapController::centerOnLocation()
 
 void MapController::onLocationUpdated()
 {
+    if (m_navigating) updateNavCamera();
     if (m_following && !m_flinging && !m_pinching) centerOnLocation();   // relayout() updates the dot
     else updateLocationOverlay();
 }
@@ -834,8 +919,10 @@ QVariantMap MapController::screenToLatLon(float x, float y) const
 {
     // m_cx/m_cy already include any drag in progress.
     QVariantMap m;
-    m["lat"] = geo::yToLat(m_cy - m_vh / 2.0 + y, m_z);
-    double lon = geo::xToLon(m_cx - m_vw / 2.0 + x, m_z);
+    double lx, ly;
+    screenToLayer(x, y, &lx, &ly);
+    m["lat"] = geo::yToLat(m_cy - m_vh / 2.0 + ly, m_z);
+    double lon = geo::xToLon(m_cx - m_vw / 2.0 + lx, m_z);
     while (lon > 180) lon -= 360;
     while (lon < -180) lon += 360;
     m["lon"] = lon;
@@ -879,6 +966,12 @@ void MapController::setNavigating(bool on)
     // Screen stays on while guiding; normal timeout afterwards.
     Application::instance()->mainWindow()->setScreenIdleMode(
         on ? ScreenIdleMode::KeepAwake : ScreenIdleMode::Normal);
+    m_anchorShift = on ? (kNavAnchor - 0.5f) * m_vh : 0.0f;
+    m_zoomVotes = 0;
+    m_zoomVoteLevel = -1;
+    if (!on) m_bearing = 0;   // overview and browsing are north up
+    else if (m_headingUp && m_loc->headingValid() && m_loc->speed() >= kHeadingMinSpeed) m_bearing = m_loc->heading();
+    applyCameraTransform();
     if (on) {
         m_locating = true;
         m_loc->setWanted(true);
@@ -892,6 +985,8 @@ void MapController::setNavigating(bool on)
         }
         if (m_loc->hasFix()) centerOnLocation();
         else relayout();
+    } else {
+        relayout();
     }
     updateForeground();
     emit locationStateChanged();
@@ -1057,4 +1152,86 @@ ImageView *MapController::renderRouteTile(int z, int tx, int ty)
     iv->setImage(Image(data));
     m_routeLayer->add(iv);
     return iv;
+}
+
+// ------------------------------------------------------------------ navigation camera
+
+void MapController::setHeadingUp(bool on)
+{
+    if (on == m_headingUp) return;
+    m_headingUp = on;
+    QSettings().setValue("nav/headingUp", on);
+    if (!on) m_bearing = 0;
+    else if (m_navigating && m_loc->headingValid()) m_bearing = m_loc->heading();
+    if (m_navigating) {
+        applyCameraTransform();
+        relayout();
+    }
+    emit headingUpChanged();
+}
+
+void MapController::rotateToLayer(float *dx, float *dy) const
+{
+    if (m_bearing == 0) return;
+    const double a = m_bearing * M_PI / 180.0, c = qCos(a), s = qSin(a);
+    const double x = *dx, y = *dy;
+    *dx = float(x * c - y * s);
+    *dy = float(x * s + y * c);
+}
+
+void MapController::screenToLayer(float sx, float sy, double *lx, double *ly) const
+{
+    // The layer is turned by -bearing around the viewport centre and then
+    // moved down by the anchor shift: undo both.
+    float dx = sx - m_vw / 2.0f, dy = sy - anchorY();
+    rotateToLayer(&dx, &dy);
+    *lx = m_vw / 2.0 + dx;
+    *ly = m_vh / 2.0 + dy;
+}
+
+void MapController::applyCameraTransform()
+{
+    if (!m_rotLayer) return;
+    ImplicitAnimationController guard = ImplicitAnimationController::create(m_rotLayer).enabled(false);
+    m_rotLayer->setPivot(0, 0);   // relative to the layer's centre
+    m_rotLayer->setRotationZ(float(-m_bearing));
+    m_rotLayer->setTranslationY(m_anchorShift);
+}
+
+void MapController::updateNavCamera()
+{
+    if (!m_loc->hasFix() || m_flinging || m_pinching) return;
+    bool changed = false;
+    const double speed = m_loc->speed();
+    // Heading up: follow the GPS course while moving; standing still, keep the
+    // last bearing (the compass jitters and points wherever the phone points).
+    if (m_headingUp && m_loc->headingValid() && speed >= kHeadingMinSpeed) {
+        double d = angleDelta(m_bearing, m_loc->heading());
+        if (qAbs(d) >= kBearingDeadband) {
+            m_bearing += d * 0.6;   // ease into the turn over a few fixes
+            m_bearing = std::fmod(m_bearing, 360.0);
+            changed = true;
+        }
+    }
+    if (changed) applyCameraTransform();
+
+    // Zoom by speed, only after the same level was asked for a few fixes in a
+    // row and not right after the user zoomed by hand.
+    if (m_following && m_loc->reliable() &&
+        QDateTime::currentMSecsSinceEpoch() - m_manualZoomMs > kManualZoomHoldMs) {
+        const int want = qBound(geo::kMinZoom, zoomForSpeed(speed), geo::kMaxZoom);
+        if (want == m_z) {
+            m_zoomVotes = 0;
+        } else {
+            if (want == m_zoomVoteLevel) ++m_zoomVotes;
+            else { m_zoomVoteLevel = want; m_zoomVotes = 1; }
+            if (m_zoomVotes >= kZoomVotesNeeded) {
+                m_zoomVotes = 0;
+                bbportLog(QString("[nav] zoom %1 -> %2 (%3 km/h)").arg(m_z).arg(want).arg(qRound(speed * 3.6)));
+                applyZoom(want, m_vw / 2, anchorY());   // re-centres on the position (following)
+                return;
+            }
+        }
+    }
+    if (changed && !m_following) relayout();   // following: centerOnLocation() relays out next
 }
