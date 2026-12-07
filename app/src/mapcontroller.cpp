@@ -6,11 +6,19 @@
 #include "geo.hpp"
 #include "bbportlog.hpp"
 
+extern "C" {
+#include "qrcodegen.h"
+}
+
 #include <QDateTime>
 #include <QtGui/QImage>
 #include <QtGui/QPainter>
 #include <QtGui/QPainterPath>
 #include <QSettings>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QVector>
 #include <QUrl>
 #include <QtCore/qmath.h>
 
@@ -1242,4 +1250,37 @@ void MapController::updateNavCamera()
         }
     }
     if (changed && !m_following) relayout();   // following: centerOnLocation() relays out next
+}
+
+// ------------------------------------------------------------------ QR code
+
+QString MapController::qrCodeUrl(const QString &text) const
+{
+    const QByteArray utf8 = text.toUtf8();
+    const QString path = QDir::homePath() + "/qr_" +
+            QCryptographicHash::hash(utf8, QCryptographicHash::Md5).toHex() + ".png";
+    if (QFile::exists(path)) return QUrl::fromLocalFile(path).toString();
+
+    QVector<uint8_t> temp(qrcodegen_BUFFER_LEN_MAX), qr(qrcodegen_BUFFER_LEN_MAX);
+    if (!qrcodegen_encodeText(utf8.constData(), temp.data(), qr.data(), qrcodegen_Ecc_MEDIUM,
+                              qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX, qrcodegen_Mask_AUTO, true)) {
+        bbportLog("[qr] encoding failed");
+        return QString();
+    }
+    // Black on white with the standard 4-module quiet zone, crisp module edges.
+    const int size = qrcodegen_getSize(qr.data()), border = 4, scale = 10;
+    const int px = (size + 2 * border) * scale;
+    QImage img(px, px, QImage::Format_RGB32);
+    img.fill(0xffffffff);
+    for (int y = 0; y < size; ++y)
+        for (int x = 0; x < size; ++x)
+            if (qrcodegen_getModule(qr.data(), x, y))
+                for (int dy = 0; dy < scale; ++dy)
+                    for (int dx = 0; dx < scale; ++dx)
+                        img.setPixel((x + border) * scale + dx, (y + border) * scale + dy, 0xff000000);
+    if (!img.save(path, "PNG")) {
+        bbportLog("[qr] cannot write " + path);
+        return QString();
+    }
+    return QUrl::fromLocalFile(path).toString();
 }

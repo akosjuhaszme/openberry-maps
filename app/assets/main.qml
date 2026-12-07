@@ -24,6 +24,8 @@ Page {
     property real velY: 0
     property bool searching: false
     property bool placeShown: false
+    // Ko-fi page (About > Support the project), also shown as a QR code.
+    property string supportUrl: "https://ko-fi.com/akosjuhaszme"
     property string placeName: ""
     property string placeAddress: ""
     property real placeLat: 0
@@ -1148,6 +1150,36 @@ Page {
                         Label {
                             multiline: true
                             text: qsTr("S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result")
+                        }
+                        Header {
+                            title: qsTr("Support the project")
+                            visible: page.supportUrl != ""
+                        }
+                        Label {
+                            visible: page.supportUrl != ""
+                            multiline: true
+                            text: qsTr("OpenBerry Maps is free and open source. If it is useful to you, you can support its development on Ko-fi:")
+                        }
+                        Label {
+                            visible: page.supportUrl != ""
+                            text: page.supportUrl
+                            content.flags: TextContentFlag.ActiveText
+                            textStyle.color: Color.create("#1a73e8")
+                        }
+                        Label {
+                            visible: page.supportUrl != ""
+                            multiline: true
+                            text: qsTr("Or scan the code with another phone:")
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
+                        }
+                        // Black on white even in the dark theme, so any phone camera reads it.
+                        ImageView {
+                            visible: page.supportUrl != ""
+                            horizontalAlignment: HorizontalAlignment.Center
+                            preferredWidth: ui.du(40)
+                            preferredHeight: ui.du(40)
+                            scalingMethod: ScalingMethod.AspectFit
+                            imageSource: page.supportUrl != "" ? map.qrCodeUrl(page.supportUrl) : ""
                         }
                         Header { title: qsTr("Data") }
                         Label {

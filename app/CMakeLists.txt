@@ -78,6 +78,7 @@ add_executable(OpenBerryMaps
     src/tls/tlsnetworkreply.cpp
     src/voiceguide.cpp
     src/wificache.cpp
+    ../third_party/qrcodegen/qrcodegen.c
     ${MOC_SOURCES}
     ${TRANSLATION_RESOURCES}
 )
@@ -92,6 +93,7 @@ target_include_directories(OpenBerryMaps PRIVATE
     "$ENV{QNX_TARGET}/usr/include/qt4/QtNetwork"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtMobility"
     ../third_party/opus/include
+    ../third_party/qrcodegen
 )
 
 target_link_libraries(OpenBerryMaps PRIVATE

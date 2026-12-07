@@ -101,6 +101,9 @@ public:
     Q_INVOKABLE bool hasFix() const;
     Q_INVOKABLE bool hasGpsFix() const;   // fresh, precise GPS fix (not a network guess)
     Q_INVOKABLE QVariantMap myPosition() const;   // {lat, lon} of the last fix
+    // file:// URL of a PNG QR code for `text` (cached in the app data folder),
+    // empty if it can't be encoded. About page: support link for other phones.
+    Q_INVOKABLE QString qrCodeUrl(const QString &text) const;
 
     // Fase 4: route line + navigation mode (called from C++).
     // colors/walk are per segment (may be empty): transit line colours and
