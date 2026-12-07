@@ -43,7 +43,8 @@ policies (low volume, proper User-Agent, no bulk download); everything must stay
    Voyager / Dark Matter as options), attribution always shown, no bulk prefetch, respect
    `Cache-Control`. Keep the existing cache.
 4. **Network position: beaconDB only** (already in upstream); drop the Google Geolocation path.
-5. **Public transport: dropped for v1.** Revisit with an open MOTIS/Transitous-style API later.
+5. **Public transport: Transitous (MOTIS 2).** Use its public plan API for journey
+   itineraries; transit routes show step guidance but do not start turn-by-turn navigation.
 6. **Voice: off by default.** Keep the TTS-server code path behind a configurable URL; plan
    bundled pre-recorded phrase clips per language as a follow-up (voice licence to check).
 7. **TLS: vendor mbedTLS** (Apache-2.0) into `third_party/mbedtls` from the GPL-3.0 BBport

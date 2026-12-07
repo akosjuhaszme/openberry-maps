@@ -107,7 +107,7 @@ Page {
     }
 
     function planRoute(mode) {
-        modeControl.selectedIndex = mode == "WALK" ? 1 : (mode == "BICYCLE" ? 2 : 0);
+        modeControl.selectedIndex = mode == "WALK" ? 1 : (mode == "BICYCLE" ? 2 : (mode == "TRANSIT" ? 3 : 0));
         if (page.originIsMe && !map.hasFix()) {
             // No GPS (indoors, or planning a trip): ask where to start from;
             // choosing it plans the route (places.placeResolved).
@@ -437,8 +437,17 @@ Page {
                     textStyle.color: Color.create("#3c4043")
                 }
                 Label {
-                    visible: routing.hasRoute
+                    visible: routing.hasRoute && routing.mode != "TRANSIT"
                     text: qsTr("Routing © Valhalla / OpenStreetMap contributors")
+                    textStyle.base: SystemDefaults.TextStyles.SmallText
+                    textStyle.color: Color.create("#3c4043")
+                }
+                Label {
+                    visible: routing.hasRoute && routing.mode == "TRANSIT"
+                    text: "<html>" + qsTr("Public transport data:") + " " +
+                          "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
+                    textFormat: TextFormat.Html
+                    onLinkActivated: Qt.openUrlExternally(link)
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                     textStyle.color: Color.create("#3c4043")
                 }
@@ -554,10 +563,37 @@ Page {
                         Option { text: qsTr("Car"); value: "DRIVE" }
                         Option { text: qsTr("Walk"); value: "WALK" }
                         Option { text: qsTr("Bicycle"); value: "BICYCLE" }
+                        Option { text: qsTr("Transit"); value: "TRANSIT" }
                         onSelectedIndexChanged: {
                             if (!routing.hasRoute || routing.mode == selectedValue) return;
                             var o = page.originPoint();
                             if (o) routing.changeMode(o.lat, o.lon, selectedValue);
+                        }
+                    }
+                    SegmentedControl {
+                        id: transitTimeControl
+                        visible: modeControl.selectedValue == "TRANSIT"
+                        Option { text: qsTr("Now"); value: "now" }
+                        Option { text: qsTr("Depart at"); value: "depart" }
+                        Option { text: qsTr("Arrive by"); value: "arrive" }
+                        onSelectedValueChanged: {
+                            if (selectedValue == "now") routing.setTime("now", new Date());
+                        }
+                    }
+                    Container {
+                        visible: modeControl.selectedValue == "TRANSIT" && transitTimeControl.selectedValue != "now"
+                        layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                        DateTimePicker {
+                            id: transitTimePicker
+                            title: qsTr("Date and time")
+                            mode: DateTimePickerMode.DateTime
+                            minuteInterval: 5
+                            value: new Date()
+                            layoutProperties: StackLayoutProperties { spaceQuota: 2 }
+                        }
+                        Button {
+                            text: qsTr("Set time")
+                            onClicked: routing.setTime(transitTimeControl.selectedValue, transitTimePicker.value)
                         }
                     }
                     // Start: GPS position, a searched place, or a long-pressed point.
@@ -595,7 +631,7 @@ Page {
                             text: qsTr("Start")
                             appearance: ControlAppearance.Primary
                             // Guidance follows the GPS: only from "La mia posizione".
-                            enabled: routing.hasRoute && !routing.busy && page.originIsMe
+                            enabled: routing.hasRoute && !routing.busy && page.originIsMe && routing.mode != "TRANSIT"
                             layoutProperties: StackLayoutProperties { spaceQuota: 2 }
                             onClicked: nav.start()
                         }
@@ -934,6 +970,30 @@ Page {
                                 onClicked: routing.baseUrl = valhallaBaseUrl.text
                             }
                         }
+                        Label {
+                            text: qsTr("Transitous service address")
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            TextField {
+                                id: transitBaseUrl
+                                text: routing.transitBaseUrl
+                                hintText: "https://api.transitous.org"
+                                input.submitKey: SubmitKey.Done
+                                input.onSubmitted: routing.transitBaseUrl = text
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            }
+                            Button {
+                                text: qsTr("Save")
+                                onClicked: routing.transitBaseUrl = transitBaseUrl.text
+                            }
+                        }
+                        Label {
+                            text: "<html>" + qsTr("Public transport data:") + " " +
+                                  "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
+                            textFormat: TextFormat.Html
+                            onLinkActivated: Qt.openUrlExternally(link)
+                        }
                         Container {
                             visible: voice.available
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
@@ -1146,7 +1206,14 @@ Page {
                         Header { title: qsTr("Data") }
                         Label {
                             multiline: true
-                            text: qsTr("Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla.").arg(map.attribution)
+                            text: qsTr("Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.")
+                                .arg(map.attribution)
+                        }
+                        Label {
+                            text: "<html>" + qsTr("Public transport data:") + " " +
+                                  "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
+                            textFormat: TextFormat.Html
+                            onLinkActivated: Qt.openUrlExternally(link)
                         }
                     }
                 }

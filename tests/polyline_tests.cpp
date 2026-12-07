@@ -54,6 +54,20 @@ TEST_CASE("decodes the documented Google vector at precision 6")
     CHECK(points.at(2).y() == doctest::Approx(43.252));
 }
 
+TEST_CASE("decodes Transitous leg geometry at precision 5")
+{
+    const QVector<QPointF> points =
+        polyline::decode(QByteArray("_p~iF~ps|U_ulLnnqC_mqNvxq`@"), 5);
+
+    REQUIRE(points.size() == 3);
+    CHECK(points.at(0).x() == doctest::Approx(-120.2));
+    CHECK(points.at(0).y() == doctest::Approx(38.5));
+    CHECK(points.at(1).x() == doctest::Approx(-120.95));
+    CHECK(points.at(1).y() == doctest::Approx(40.7));
+    CHECK(points.at(2).x() == doctest::Approx(-126.453));
+    CHECK(points.at(2).y() == doctest::Approx(43.252));
+}
+
 TEST_CASE("decodes an empty polyline")
 {
     CHECK(polyline::decode(QByteArray(), 6).size() == 0);

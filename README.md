@@ -2,8 +2,8 @@
 
 OpenBerry Maps is a native maps and turn-by-turn navigation app for BlackBerry 10.
 It provides configurable raster maps, GPS and network positioning, place search,
-reverse geocoding, and car, bicycle, and pedestrian routing. No account or API keys
-are required.
+reverse geocoding, car, bicycle, pedestrian, and public transport routing. No
+account or API keys are required.
 
 This is a fork of <a href="https://github.com/damianolampisti00/BerryMaps">BerryMaps</a>
 by Damiano Lampisti, licensed under GPL-3.0. See [LICENSE](LICENSE) and
@@ -19,6 +19,9 @@ The upstream Italian design notes are preserved in [PROGETTO.md](PROGETTO.md).
   selected map source's attribution on the map.
 - Routing: [Valhalla](https://github.com/valhalla/valhalla); road data ©
   OpenStreetMap contributors.
+- Public transport routing: [Transitous](https://transitous.org/), using MOTIS;
+  see [Transitous data sources](https://transitous.org/sources/) for timetable
+  providers and attribution.
 - Place search and autocomplete: [Photon](https://photon.komoot.io/) by Komoot,
   based on OpenStreetMap data.
 - Reverse geocoding: [Nominatim](https://nominatim.org/), based on OpenStreetMap data.

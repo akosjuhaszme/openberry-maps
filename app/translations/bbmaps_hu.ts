@@ -29,6 +29,12 @@
     <message><source>Car</source><translation>Autó</translation></message>
     <message><source>Walk</source><translation>Gyalog</translation></message>
     <message><source>Bicycle</source><translation>Kerékpár</translation></message>
+    <message><source>Transit</source><translation>Tömegközlekedés</translation></message>
+    <message><source>Now</source><translation>Most</translation></message>
+    <message><source>Depart at</source><translation>Indulás ekkor</translation></message>
+    <message><source>Arrive by</source><translation>Érkezés ekkor</translation></message>
+    <message><source>Set time</source><translation>Idő beállítása</translation></message>
+    <message><source>Date and time</source><translation>Dátum és idő</translation></message>
     <message><source>From: %1</source><translation>Indulás: %1</translation></message>
     <message><source>To: %1</source><translation>Érkezés: %1</translation></message>
     <message><source>Start</source><translation>Indítás</translation></message>
@@ -59,6 +65,9 @@
     <message><source>Night</source><translation>Éjszaka</translation></message>
     <message><source>Navigation</source><translation>Navigáció</translation></message>
     <message><source>Valhalla service address</source><translation>Valhalla szolgáltatás címe</translation></message>
+    <message><source>Transitous service address</source><translation>Transitous szolgáltatás címe</translation></message>
+    <message><source>Public transport data:</source><translation>Tömegközlekedési adatok:</translation></message>
+    <message><source>Transitous sources</source><translation>Transitous-adatforrások</translation></message>
     <message><source>Save</source><translation>Mentés</translation></message>
     <message><source>Voice guidance</source><translation>Hangos navigáció</translation></message>
     <message><source>Configure the TTS server URL and token to enable voice guidance.</source><translation>A hangos navigáció bekapcsolásához állítsa be a TTS-kiszolgáló URL-címét és tokenjét.</translation></message>
@@ -76,7 +85,7 @@
     <message><source>Keyboard</source><translation>Billentyűzet</translation></message>
     <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result</source><translation>S  keresés\nI  nagyítás\nO  kicsinyítés\nM  saját helyzet\nEnter (kereséskor)  első találat</translation></message>
     <message><source>Data</source><translation>Adatok</translation></message>
-    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla.</source><translation>Térkép: %1.\nKeresés és címadatok: Photon és OpenStreetMap. Útvonalak: Valhalla.</translation></message>
+    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Térkép: %1.\nKeresés és címadatok: Photon és OpenStreetMap. Útvonalak: Valhalla; tömegközlekedés: Transitous.</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
@@ -129,6 +138,13 @@
     <message><source>%1 min</source><translation>%1 perc</translation></message>
     <message><source>%1 h %2 min</source><translation>%1 ó %2 perc</translation></message>
     <message><source>Departs at %1</source><translation>Indulás: %1</translation></message>
+    <message><source>Bus</source><translation>Autóbusz</translation></message>
+    <message><source>Tram</source><translation>Villamos</translation></message>
+    <message><source>Metro</source><translation>Metró</translation></message>
+    <message><source>Train</source><translation>Vonat</translation></message>
+    <message><source>Ferry</source><translation>Komp</translation></message>
+    <message><source>Walk</source><translation>Gyalog</translation></message>
+    <message><source>Walk to %1</source><translation>Séta ide: %1</translation></message>
     <message><source>%1 %2</source><translation>%1 %2</translation></message>
     <message><source>stop</source><translation>megálló</translation></message>
     <message><source>stops</source><translation>megálló</translation></message>
