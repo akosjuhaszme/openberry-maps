@@ -625,16 +625,22 @@ Page {
                 }
                 Container {
                     visible: !page.routeCollapsed
+                    // Mode icons on the same light strip as the selector below,
+                    // so dark emoji (bicycle) stay visible on the dark panel.
                     Container {
                         layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                         horizontalAlignment: HorizontalAlignment.Fill
+                        background: Color.create("#f0f0f0")
+                        leftPadding: ui.du(0.5)
+                        rightPadding: ui.du(0.5)
+                        topPadding: ui.du(0.5)
+                        bottomPadding: ui.du(0.5)
                         Label {
                             text: "🚗"
                             layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                             horizontalAlignment: HorizontalAlignment.Fill
                             textStyle.textAlign: TextAlign.Center
                             textStyle.base: SystemDefaults.TextStyles.TitleText
-                            opacity: modeControl.selectedIndex == 0 ? 1.0 : 0.5
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 0 } ]
                         }
                         Label {
@@ -643,7 +649,6 @@ Page {
                             horizontalAlignment: HorizontalAlignment.Fill
                             textStyle.textAlign: TextAlign.Center
                             textStyle.base: SystemDefaults.TextStyles.TitleText
-                            opacity: modeControl.selectedIndex == 1 ? 1.0 : 0.5
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 1 } ]
                         }
                         Label {
@@ -652,7 +657,6 @@ Page {
                             horizontalAlignment: HorizontalAlignment.Fill
                             textStyle.textAlign: TextAlign.Center
                             textStyle.base: SystemDefaults.TextStyles.TitleText
-                            opacity: modeControl.selectedIndex == 2 ? 1.0 : 0.5
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 2 } ]
                         }
                         Label {
@@ -661,7 +665,6 @@ Page {
                             horizontalAlignment: HorizontalAlignment.Fill
                             textStyle.textAlign: TextAlign.Center
                             textStyle.base: SystemDefaults.TextStyles.TitleText
-                            opacity: modeControl.selectedIndex == 3 ? 1.0 : 0.5
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 3 } ]
                         }
                     }
