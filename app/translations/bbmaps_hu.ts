@@ -3,6 +3,7 @@
 <TS version="2.0" language="hu_HU">
 <context>
     <name>main</name>
+    <message><source>Then</source><translation>Majd</translation></message>
     <message><source>Offline voice</source><translation>Offline hang</translation></message>
     <message><source>TTS server</source><translation>TTS-kiszolgáló</translation></message>
     <message><source>Built-in recorded prompts, no internet needed. Street names are not spoken.</source><translation>Beépített, előre felvett utasítások, internet nélkül is. Az utcaneveket nem mondja ki.</translation></message>

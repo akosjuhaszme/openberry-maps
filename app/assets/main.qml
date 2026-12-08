@@ -659,41 +659,93 @@ Page {
             }
         }
 
-        // Guidance: big glanceable banner on top (safety requirements).
+        // Guidance: big glanceable banner on top (safety requirements);
+        // slimmer when walking or cycling, where more map matters more.
         Container {
+            id: navBanner
+            property bool slim: routing.mode == "WALK" || routing.mode == "BICYCLE"
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Top
             visible: nav.active
             background: nav.degraded ? Color.create("#b06000") : Color.create("#0b57d0")
             leftPadding: ui.du(2)
             rightPadding: ui.du(2)
-            topPadding: ui.du(1.5)
-            bottomPadding: ui.du(1.5)
-            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
-            Label {
-                text: nav.glyph
-                verticalAlignment: VerticalAlignment.Center
-                textStyle.fontSize: FontSize.PointValue
-                textStyle.fontSizeValue: 22
-                textStyle.color: Color.White
-            }
+            topPadding: navBanner.slim ? ui.du(0.8) : ui.du(1.5)
+            bottomPadding: navBanner.slim ? ui.du(0.8) : ui.du(1.5)
             Container {
-                leftPadding: ui.du(2)
-                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
-                verticalAlignment: VerticalAlignment.Center
-                Label {
-                    visible: nav.distanceText != ""
-                    text: nav.distanceText
-                    textStyle.fontSize: FontSize.PointValue
-                    textStyle.fontSizeValue: 12
-                    textStyle.fontWeight: FontWeight.Bold
-                    textStyle.color: Color.White
+                layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                // Maneuver icon with the roundabout exit number on it; the
+                // text glyph stays for transit and warning states.
+                Container {
+                    verticalAlignment: VerticalAlignment.Center
+                    layout: DockLayout {}
+                    ImageView {
+                        visible: nav.maneuverIcon != ""
+                        imageSource: nav.maneuverIcon
+                        preferredWidth: navBanner.slim ? ui.du(9) : ui.du(15)
+                        preferredHeight: navBanner.slim ? ui.du(9) : ui.du(15)
+                        scalingMethod: ScalingMethod.AspectFit
+                    }
+                    Label {
+                        visible: nav.maneuverIcon != "" && nav.roundaboutExit > 0
+                        text: "" + nav.roundaboutExit
+                        horizontalAlignment: HorizontalAlignment.Left
+                        verticalAlignment: VerticalAlignment.Center
+                        leftMargin: 0
+                        translationX: navBanner.slim ? ui.du(3.1) : ui.du(5.4)
+                        textStyle.fontSize: FontSize.PointValue
+                        textStyle.fontSizeValue: navBanner.slim ? 6 : 9
+                        textStyle.fontWeight: FontWeight.Bold
+                        textStyle.color: Color.White
+                    }
+                    Label {
+                        visible: nav.maneuverIcon == ""
+                        text: nav.glyph
+                        verticalAlignment: VerticalAlignment.Center
+                        textStyle.fontSize: FontSize.PointValue
+                        textStyle.fontSizeValue: navBanner.slim ? 14 : 22
+                        textStyle.color: Color.White
+                    }
                 }
+                Container {
+                    leftPadding: ui.du(2)
+                    layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                    verticalAlignment: VerticalAlignment.Center
+                    Label {
+                        visible: nav.distanceText != ""
+                        text: nav.distanceText
+                        textStyle.fontSize: FontSize.PointValue
+                        textStyle.fontSizeValue: navBanner.slim ? 9 : 12
+                        textStyle.fontWeight: FontWeight.Bold
+                        textStyle.color: Color.White
+                    }
+                    Label {
+                        text: nav.instruction
+                        multiline: !navBanner.slim
+                        textStyle.base: navBanner.slim ? SystemDefaults.TextStyles.BodyText
+                                                       : SystemDefaults.TextStyles.TitleText
+                        textStyle.color: Color.White
+                    }
+                }
+            }
+            // "Then": the manoeuvre right after this one (within 150 m).
+            Container {
+                visible: nav.thenIcon != ""
+                topMargin: ui.du(0.5)
+                layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                 Label {
-                    text: nav.instruction
-                    multiline: true
-                    textStyle.base: SystemDefaults.TextStyles.TitleText
-                    textStyle.color: Color.White
+                    text: qsTr("Then")
+                    verticalAlignment: VerticalAlignment.Center
+                    textStyle.base: SystemDefaults.TextStyles.BodyText
+                    textStyle.color: Color.create("#d2e3fc")
+                }
+                ImageView {
+                    imageSource: nav.thenIcon
+                    verticalAlignment: VerticalAlignment.Center
+                    leftMargin: ui.du(1)
+                    preferredWidth: ui.du(6)
+                    preferredHeight: ui.du(6)
+                    scalingMethod: ScalingMethod.AspectFit
                 }
             }
         }
@@ -1153,7 +1205,16 @@ Page {
                 layout: StackLayout {}
                 Container {
                     layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                    ImageView {
+                        visible: nav.maneuverIcon != ""
+                        imageSource: nav.maneuverIcon
+                        verticalAlignment: VerticalAlignment.Center
+                        preferredWidth: ui.du(8)
+                        preferredHeight: ui.du(8)
+                        scalingMethod: ScalingMethod.AspectFit
+                    }
                     Label {
+                        visible: nav.maneuverIcon == ""
                         text: nav.glyph
                         verticalAlignment: VerticalAlignment.Center
                         textStyle.fontSize: FontSize.PointValue

@@ -66,7 +66,7 @@ Navigator::Navigator(RouteClient *route, LocationService *loc, MapController *ma
     m_vibra(new bb::device::VibrationController(this)),
     m_active(false), m_arrived(false), m_degraded(false),
     m_segment(0), m_progressM(0), m_offCount(0), m_vibratedStep(-1),
-    m_voice(0), m_wasDegraded(false), m_gpsWarned(false)
+    m_voice(0), m_wasDegraded(false), m_gpsWarned(false), m_exitNo(0)
 {
     connect(m_loc, SIGNAL(updated()), this, SLOT(onFix()));
     connect(m_route, SIGNAL(routeChanged()), this, SLOT(onRouteChanged()));
@@ -219,6 +219,9 @@ void Navigator::update()
     }
 
     m_street.clear();
+    m_icon.clear();
+    m_thenIcon.clear();
+    m_exitNo = 0;
     const double remaining = qMax(0.0, total - m_progressM);
     if (matched && !m_degraded && remaining < kArrivalM) {
         if (!m_arrived) {
@@ -229,6 +232,7 @@ void Navigator::update()
             bbportLog("[nav] arrivato");
         }
         m_glyph = QString::fromUtf8("\u25c9");
+        m_icon = iconFor("DESTINATION");
         m_distanceText = QString();
         m_instruction = tr("You have arrived at your destination");
         m_remainingText = QString();
@@ -293,6 +297,8 @@ void Navigator::update()
         m_instruction = tr("Weak GPS signal: guidance paused");
     } else if (next >= 0) {
         m_glyph = glyphFor(steps.at(next).maneuver);
+        m_icon = iconFor(steps.at(next).maneuver);
+        if (steps.at(next).maneuver == "ROUNDABOUT") m_exitNo = steps.at(next).roundaboutExit;
         m_distanceText = formatDistance(toNext);
         m_instruction = steps.at(next).instruction;
         // Spoken: once well before the manoeuvre, once right at it.
@@ -305,6 +311,8 @@ void Navigator::update()
             thenManeuver = steps.at(next + 1).maneuver.toStdString();
             thenExit = steps.at(next + 1).roundaboutExit;
         }
+        if (!VoicePrompt::actionClip(thenManeuver, thenExit).empty())
+            m_thenIcon = iconFor(steps.at(next + 1).maneuver);
         const std::string maneuver = steps.at(next).maneuver.toStdString();
         const int exitNo = steps.at(next).roundaboutExit;
         if (toNext <= farAt && toNext >= farMin)
@@ -322,6 +330,7 @@ void Navigator::update()
         }
     } else {
         m_glyph = QString::fromUtf8("\u25c9");
+        m_icon = iconFor("DESTINATION");
         m_distanceText = formatDistance(toNext);
         m_instruction = tr("Destination");
     }
@@ -333,6 +342,12 @@ void Navigator::update()
     m_remainingText = dur + QString::fromUtf8("  \u00b7  ") + formatDistance(remaining) +
                       QString::fromUtf8("  \u00b7  ") + tr("Arrival %1").arg(eta);
     emit guidanceChanged();
+}
+
+QString Navigator::iconFor(const QString &m)
+{
+    // Drawn by tools/icons/make_maneuver_icons.py, one per maneuverName().
+    return "asset:///maneuvers/" + (m.isEmpty() ? QString("STRAIGHT") : m) + ".png";
 }
 
 QString Navigator::glyphFor(const QString &m)
