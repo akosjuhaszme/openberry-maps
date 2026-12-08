@@ -198,6 +198,12 @@ Page {
             ActionBar.placement: ActionBarPlacement.InOverflow
             onTriggered: saveDialog.show()
         },
+        ActionItem {
+            title: qsTr("Report map error")
+            enabled: page.placeShown
+            ActionBar.placement: ActionBarPlacement.InOverflow
+            onTriggered: notePrompt.show()
+        },
         InvokeActionItem {
             title: qsTr("Share")
             enabled: page.placeShown
@@ -344,6 +350,14 @@ Page {
                 map.showPin(lat, lon, true);
             }
             page.showPlace(name, address, lat, lon);
+        });
+        osmNotes.noteCreated.connect(function (url) {
+            toast.body = qsTr("Thank you, note sent to OpenStreetMap");
+            toast.show();
+        });
+        osmNotes.error.connect(function (text) {
+            toast.body = text;
+            toast.show();
         });
     }
 
@@ -1242,6 +1256,18 @@ Page {
                 if (result != SystemUiResult.ConfirmButtonSelection) return;
                 var name = inputFieldTextEntry().trim();
                 places.saveCurrent("fav", name != "" ? name : qsTr("Favorite"), page.placeLat, page.placeLon);
+            }
+        },
+        // Report map error to OSM.
+        SystemPrompt {
+            id: notePrompt
+            title: qsTr("Report a map error")
+            body: qsTr("Describe what is wrong here, e.g. one-way street, no entry, wrong name. The note is public on OpenStreetMap.")
+            confirmButton.label: qsTr("Report")
+            onFinished: {
+                if (result != SystemUiResult.ConfirmButtonSelection) return;
+                var text = inputFieldTextEntry().trim();
+                if (text != "") osmNotes.createNote(page.placeLat, page.placeLon, text);
             }
         },
         // Active Frame during guidance (720x720 devices: 310x211, title footer
