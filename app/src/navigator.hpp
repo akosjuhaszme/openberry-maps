@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QSet>
 #include <QStringList>
+#include <QVariantList>
 
 class RouteClient;
 class LocationService;
