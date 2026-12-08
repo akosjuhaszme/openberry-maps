@@ -36,7 +36,31 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install aider
-        run: pip install --quiet aider-chat
+        run: |
+          pip install --quiet aider-chat
+          # Aider 0.86: when a reply mentions a repo file that is not in the chat, aider adds
+          # the file and returns BEFORE applying the reply's edits (base_coder.send_message);
+          # with --yes-always the edits are then lost. This shim still adds mentioned files but
+          # lets the edits apply. Mentions in our own task message work as before.
+          mkdir -p /tmp/aider-shim
+          cat > /tmp/aider-shim/aider <<'SHIM'
+          #!/usr/bin/env bash
+          exec python - "$@" <<'PY'
+          import sys
+          from aider.coders.base_coder import Coder
+          _orig = Coder.check_for_file_mentions
+          def _mentions(self, content):
+              _orig(self, content)
+              return None
+          Coder.check_for_file_mentions = _mentions
+          from aider.main import main
+          sys.exit(main())
+          PY
+          SHIM
+          chmod +x /tmp/aider-shim/aider
+          echo /tmp/aider-shim >> "$GITHUB_PATH"
+          # Never commit aider's own files (chat history, tag cache).
+          printf '.aider*\n' >> .git/info/exclude
       - name: Prepare BB10 toolchain image for the build check
         run: |
           printf 'FROM %s\nRUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qttools5-dev-tools >/dev/null\n' "$TOOLCHAIN" \
