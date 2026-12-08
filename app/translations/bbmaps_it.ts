@@ -3,6 +3,7 @@
 <TS version="2.0" language="it_IT">
 <context>
     <name>main</name>
+    <message><source>Then</source><translation>Poi</translation></message>
     <message><source>Offline voice</source><translation>Voce offline</translation></message>
     <message><source>TTS server</source><translation>Server TTS</translation></message>
     <message><source>Built-in recorded prompts, no internet needed. Street names are not spoken.</source><translation>Messaggi registrati inclusi, senza internet. I nomi delle vie non vengono pronunciati.</translation></message>
