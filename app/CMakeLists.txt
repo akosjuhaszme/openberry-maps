@@ -64,6 +64,7 @@ add_executable(OpenBerryMaps
     src/beaconsubmitter.cpp
     src/bpscompass.cpp
     src/invokehandler.cpp
+    src/lanes.cpp
     src/locationservice.cpp
     src/main.cpp
     src/mapcontroller.cpp
