@@ -12,7 +12,7 @@ permissions:
   issues: write
   actions: write
 concurrency:
-  group: aider-gemini
+  group: aider-gemini-${{ github.event.issue.number }}
   cancel-in-progress: false
 jobs:
   aider:
