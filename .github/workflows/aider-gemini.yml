@@ -64,7 +64,7 @@ jobs:
             printf 'Keep the change small and focused on this issue. The build check runs after every edit; fix every error it reports.\n'
           } > /tmp/task.md
           common=(--yes-always --no-gitignore --no-auto-lint --map-tokens 1024 --no-stream --timeout 90
-                  --edit-format diff --weak-model gemini/gemini-3.1-flash-lite
+                  --edit-format diff-fenced --no-detect-urls --weak-model gemini/gemini-3.1-flash-lite
                   --model-settings-file /tmp/model-settings.yml
                   --read .github/AI_CONVENTIONS.md --read .github/copilot-instructions.md
                   --test-cmd "bash .github/scripts/ai-check.sh" --auto-test)
@@ -81,7 +81,13 @@ jobs:
           ISSUE_TITLE: ${{ github.event.issue.title }}
         run: |
           if [ "$(git rev-list --count "origin/$BASE..HEAD")" = "0" ]; then
-            echo "Aider made no changes."; exit 0
+            echo "Aider made no changes."
+            pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+            if [ -n "$pr" ]; then
+              gh pr edit "$pr" --title "[no changes in last run] ${ISSUE_TITLE} (Gemini draft)" \
+                --body "The last Aider + Gemini run for #$ISSUE_NUMBER produced no commits (edits did not apply). This branch still holds an older draft. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Consider splitting the issue into smaller steps."
+            fi
+            exit 0
           fi
           if bash .github/scripts/ai-check.sh > /tmp/check.txt 2>&1; then status="passed"; prefix=""
           else status="FAILED"; prefix="[check failing] "; fi
