@@ -229,6 +229,7 @@ void Navigator::update()
     m_street.clear();
     m_icon.clear();
     m_thenIcon.clear();
+    m_lanes.clear();
     m_exitNo = 0;
     const double remaining = qMax(0.0, total - m_progressM);
     if (matched && !m_degraded && remaining < kArrivalM) {
@@ -306,6 +307,7 @@ void Navigator::update()
     } else if (next >= 0) {
         m_glyph = glyphFor(steps.at(next).maneuver);
         m_icon = iconFor(steps.at(next).maneuver);
+        if (m_route->mode() == "DRIVE" && toNext <= 500) m_lanes = steps.at(next).lanes;
         if (steps.at(next).maneuver == "ROUNDABOUT") m_exitNo = steps.at(next).roundaboutExit;
         m_distanceText = formatDistance(toNext);
         m_instruction = steps.at(next).instruction;

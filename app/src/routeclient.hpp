@@ -34,6 +34,7 @@ struct RouteStep
     QString depStop, depTime, arrStop, arrTime;   // local times "22:25"
     int stops;
     QColor color;
+    QVariantList lanes;
 };
 
 class RouteClient : public QObject
