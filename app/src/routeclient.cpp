@@ -1,6 +1,7 @@
 #include "routeclient.hpp"
 #include "polyline.hpp"
 #include "bbportlog.hpp"
+#include "lanes.hpp"
 #ifdef BBPORT_HAVE_NATIVE_TLS
 #include "tlsnetworkaccessmanager.hpp"
 #endif
@@ -376,6 +377,7 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet, double hea
         body["locations"] = locations;
         body["costing"] = m_mode == "WALK" ? "pedestrian" :
                           (m_mode == "BICYCLE" ? "bicycle" : "auto");
+        if (m_mode == "DRIVE") body["turn_lanes"] = true;
         body["alternates"] = 2;
         body["shape_format"] = "polyline6";
         directions["language"] = directionsLanguage();
@@ -482,6 +484,19 @@ void RouteClient::onReply()
             step.street = parts.join(" / ");
         }
         step.roundaboutExit = maneuver.value("roundabout_exit_count").toInt();
+        {
+            QVariantList lanesList = maneuver.value("lanes").toList();
+            for (int l = 0; l < lanesList.size(); ++l) {
+                QVariantMap lane = lanesList.at(l).toMap();
+                int d = lane.value("directions").toInt();
+                int v = lane.value("valid").toInt();
+                int a = lane.value("active").toInt();
+                QVariantMap m;
+                m["icon"] = QString("asset:///maneuvers/") + QString::fromLatin1(Lanes::iconName(d, v, a).c_str()) + ".png";
+                m["use"] = Lanes::use(v, a);
+                step.lanes.append(m);
+            }
+        }
         step.startM = maneuver.value("begin_shape_index").toInt();
         step.lengthM = maneuver.value("length").toDouble() * 1000.0;
         step.transit = false;

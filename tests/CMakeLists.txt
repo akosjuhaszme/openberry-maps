@@ -24,3 +24,12 @@ target_compile_definitions(voiceprompt_tests PRIVATE
 )
 
 add_test(NAME voiceprompt_tests COMMAND voiceprompt_tests)
+
+add_executable(lanes_tests lanes_tests.cpp ../app/src/lanes.cpp)
+target_compile_features(lanes_tests PRIVATE cxx_std_11)
+target_include_directories(lanes_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME lanes_tests COMMAND lanes_tests)
