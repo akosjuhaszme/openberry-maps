@@ -51,3 +51,7 @@ RESOURCES += $$TRANSLATION_QRC
 # (static armv7 build vendored from BBport via Berry Bridge / BerryAssistant).
 INCLUDEPATH += $$quote($$_PRO_FILE_PWD_/../third_party/opus/include)
 LIBS += $$quote($$_PRO_FILE_PWD_/../third_party/opus/lib/armv7/libopus.a)
+
+# QR codes (About page support link): Nayuki qrcodegen, MIT, vendored.
+INCLUDEPATH += $$quote($$_PRO_FILE_PWD_/../third_party/qrcodegen)
+SOURCES += ../third_party/qrcodegen/qrcodegen.c

@@ -36,6 +36,8 @@ class MapController : public QObject
     Q_PROPERTY(int zoom READ zoom NOTIFY zoomChanged)
     Q_PROPERTY(bool locating READ locating NOTIFY locationStateChanged)
     Q_PROPERTY(bool following READ following NOTIFY locationStateChanged)
+    // Navigation camera: map turns with the direction of travel (else north up).
+    Q_PROPERTY(bool headingUp READ headingUp WRITE setHeadingUp NOTIFY headingUpChanged)
     Q_PROPERTY(QString locationStatus READ locationStatus NOTIFY locationStatusChanged)
     // True only when visible tiles have been missing for more than 3 s
     // (BB10 guidelines: show an activity indicator only past 3 s of waiting).
@@ -60,6 +62,8 @@ public:
     int zoom() const { return m_z; }
     bool locating() const { return m_locating; }
     bool following() const { return m_following; }
+    bool headingUp() const { return m_headingUp; }
+    void setHeadingUp(bool on);
     QString locationStatus() const;
     bool loading() const { return m_loading; }
     QString version() const;
@@ -97,6 +101,9 @@ public:
     Q_INVOKABLE bool hasFix() const;
     Q_INVOKABLE bool hasGpsFix() const;   // fresh, precise GPS fix (not a network guess)
     Q_INVOKABLE QVariantMap myPosition() const;   // {lat, lon} of the last fix
+    // file:// URL of a PNG QR code for `text` (cached in the app data folder),
+    // empty if it can't be encoded. About page: support link for other phones.
+    Q_INVOKABLE QString qrCodeUrl(const QString &text) const;
 
     // Fase 4: route line + navigation mode (called from C++).
     // colors/walk are per segment (may be empty): transit line colours and
@@ -115,6 +122,7 @@ signals:
     void styleChanged();
     void tileSourceChanged();
     void contributeChanged();
+    void headingUpChanged();
     // Transient problems shown as a 3 s toast with a suggested fix (guidelines).
     void toast(const QString &text);
 
@@ -135,6 +143,13 @@ private slots:
 
 private:
     void relayout();
+    // Navigation camera (heading-up rotation, position low on screen, zoom by speed).
+    void updateNavCamera();
+    void applyCameraTransform();
+    // Screen point -> pan-layer point (undoes the rotation and the anchor shift).
+    void screenToLayer(float sx, float sy, double *lx, double *ly) const;
+    void rotateToLayer(float *dx, float *dy) const;   // screen vector -> pan-layer vector
+    float anchorY() const { return m_vh / 2.0f + m_anchorShift; }
     void setLayerTranslation(float x, float y);
     void applyZoom(int newZoom, float focusX, float focusY);
     void releaseAll();
@@ -156,6 +171,7 @@ private:
     TileStore *m_store;
     bb::cascades::Container *m_host;
     bb::cascades::Container *m_zoomLayer;   // viewport-sized, scaled during pinch
+    bb::cascades::Container *m_rotLayer;    // rotated (heading up) and shifted down while navigating
     bb::cascades::Container *m_panLayer;    // translated during pan/fling
     bb::cascades::Container *m_staleLayer;  // previous zoom's tiles, scaled, under the new ones
     bb::cascades::Container *m_tileLayer;   // tiles (inside m_panLayer)
@@ -181,6 +197,7 @@ private:
 
     QHash<QString, bb::cascades::ImageView *> m_active;  // wrapped key -> view
     QSet<QString> m_shown;                                // keys whose image is set
+    QSet<QString> m_staleShown;                           // keys showing an expired cached copy
     QList<bb::cascades::ImageView *> m_free;
     // After a zoom change the old tiles stay visible (scaled) until the new
     // visible ones have loaded: no grey flash. World rect at the current zoom.
@@ -205,6 +222,12 @@ private:
     QVector<bool> m_routeWalk;
     QHash<QString, bb::cascades::ImageView *> m_routeViews;  // "unwrapped tx/ty" -> image
     bool m_navigating;
+    bool m_headingUp;           // user setting (persisted)
+    double m_bearing;           // degrees the map is turned (0 = north up); unbounded, no wrap jumps
+    float m_anchorShift;        // px the map centre sits below the screen centre
+    int m_zoomVotes;            // consecutive fixes asking for the same automatic zoom
+    int m_zoomVoteLevel;
+    qint64 m_manualZoomMs;      // last zoom by the user: automatic zoom waits a while
 
     QString m_styleMode;
     bool m_night;

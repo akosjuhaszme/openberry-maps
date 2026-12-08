@@ -10,6 +10,9 @@ by Damiano Lampisti, licensed under GPL-3.0. See [LICENSE](LICENSE) and
 [THIRD_PARTY.md](THIRD_PARTY.md) for the upstream licence and third-party notices.
 The upstream Italian design notes are preserved in [PROGETTO.md](PROGETTO.md).
 
+If OpenBerry Maps is useful to you, you can support its development on
+[Ko-fi](https://ko-fi.com/akosjuhaszme). The link and a QR code are also on the app's About page.
+
 ## Services and attribution
 
 - Map tiles: OpenStreetMap Standard by default; CARTO Voyager, CARTO Dark Matter,

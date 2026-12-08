@@ -13,6 +13,11 @@
     <message><source>About</source><translation>Névjegy</translation></message>
     <message><source>Settings</source><translation>Beállítások</translation></message>
     <message><source>Send debug log</source><translation>Hibanapló küldése</translation></message>
+    <message><source>Support the project</source><translation>A projekt támogatása</translation></message>
+    <message><source>OpenBerry Maps is free and open source. If it is useful to you, you can support its development on Ko-fi:</source><translation>Az OpenBerry Maps ingyenes és nyílt forráskódú. Ha hasznosnak találod, a Ko-fi oldalon támogathatod a fejlesztését:</translation></message>
+    <message><source>Or scan the code with another phone:</source><translation>Vagy olvasd be a kódot egy másik telefonnal:</translation></message>
+    <message><source>North up</source><translation>Északra</translation></message>
+    <message><source>Heading up</source><translation>Menetirány</translation></message>
     <message><source>Search</source><translation>Keresés</translation></message>
     <message><source>Following</source><translation>Követés</translation></message>
     <message><source>Location</source><translation>Helyzet</translation></message>

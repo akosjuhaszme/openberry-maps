@@ -65,6 +65,8 @@ private:
     QTimer m_debounce;
     QTimer m_reverseTimer;
     QPointer<QNetworkReply> m_acReply;
+    QString m_sentText;     // query of the request in flight
+    bool m_resend;          // newer text typed while it was running
     QVariantList m_suggestions;
     bool m_busy;
     double m_biasLat, m_biasLon;

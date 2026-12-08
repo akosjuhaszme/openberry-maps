@@ -84,11 +84,20 @@ QString transitVehicleName(const QString &mode)
 
 QString transitTime(const QVariant &value)
 {
+    // MOTIS sends UTC like "2026-12-08T09:15:00Z" (sometimes with ".000").
     QString text = value.toString();
-    QDateTime time = QDateTime::fromString(text, Qt::ISODate);
-    if (!time.isValid()) time = QDateTime::fromString(text, "yyyy-MM-dd'T'HH:mm:ss");
-    if (time.isValid()) return time.toLocalTime().toString("HH:mm");
-    return text;
+    QString core = text.left(19);
+    QDateTime time = QDateTime::fromString(core, "yyyy-MM-dd'T'HH:mm:ss");
+    if (!time.isValid()) return text;
+    if (text.endsWith('Z')) {
+        time.setTimeSpec(Qt::UTC);
+    } else if (text.length() >= 25 && (text.at(text.length() - 6) == '+' || text.at(text.length() - 6) == '-')) {
+        int sign = text.at(text.length() - 6) == '-' ? -1 : 1;
+        int offMin = text.mid(text.length() - 5, 2).toInt() * 60 + text.right(2).toInt();
+        time.setTimeSpec(Qt::UTC);
+        time = time.addSecs(-sign * offMin * 60);
+    }
+    return time.toLocalTime().toString("HH:mm");
 }
 
 QString coordinates(double lat, double lon)
@@ -298,10 +307,10 @@ void RouteClient::setTime(const QString &kind, const QDateTime &when)
     if (m_mode == "TRANSIT" && (!m_points.isEmpty() || m_busy)) request(m_fromLat, m_fromLon, false);
 }
 
-void RouteClient::replan(double fromLat, double fromLon)
+void RouteClient::replan(double fromLat, double fromLon, double headingDeg)
 {
     if (m_points.isEmpty()) return;
-    request(fromLat, fromLon, true);
+    request(fromLat, fromLon, true, headingDeg);
 }
 
 void RouteClient::clear()
@@ -317,7 +326,7 @@ void RouteClient::clear()
     emit routeChanged();
 }
 
-void RouteClient::request(double fromLat, double fromLon, bool quiet)
+void RouteClient::request(double fromLat, double fromLon, bool quiet, double headingDeg)
 {
     if (!allow()) return;
     if (m_reply) m_reply->abort();
@@ -333,7 +342,7 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet)
         url.addQueryItem("detailedLegs", "true");
         url.addQueryItem("detailedTransfers", "true");
         if (m_timeKind != "now" && m_time.isValid()) {
-            url.addQueryItem("time", m_time.toString(Qt::ISODate));
+            url.addQueryItem("time", m_time.toUTC().toString("yyyy-MM-dd'T'HH:mm:ss") + "Z");
             url.addQueryItem("arriveBy", m_timeKind == "arrive" ? "true" : "false");
         }
         req.setUrl(url);
@@ -344,6 +353,10 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet)
         QVariantMap origin, destination, body, directions;
         origin["lat"] = fromLat;
         origin["lon"] = fromLon;
+        if (headingDeg >= 0 && m_mode == "DRIVE") {
+            origin["heading"] = qRound(headingDeg) % 360;
+            origin["heading_tolerance"] = 60;
+        }
         destination["lat"] = m_toLat;
         destination["lon"] = m_toLon;
         QVariantList locations;

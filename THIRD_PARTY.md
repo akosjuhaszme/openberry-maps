@@ -6,6 +6,7 @@ OpenBerry Maps is a fork of BerryMaps and is licensed under the GNU General Publ
 |---|---|---|---|
 | [mbed TLS](https://github.com/Mbed-TLS/mbedtls) 2.28.9 | `third_party/mbedtls` (headers and prebuilt ARMv7 library copied from [BBport](https://github.com/damianolampisti00/bbport), commit [`13f8b3e`](https://github.com/damianolampisti00/bbport/commit/13f8b3e2d48a25a32a8a698984610e01a8ef0e67)) | TLS 1.2 for online services | Apache-2.0 OR GPL-2.0-or-later (`third_party/mbedtls/LICENSE`) |
 | [libopus](https://opus-codec.org/) | `third_party/opus` (prebuilt armv7) | Decoding spoken guidance | BSD-3-Clause (`third_party/opus/COPYING`) |
+| [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) v1.6.0 (C) | `third_party/qrcodegen` | QR code of the support link on the About page | MIT (`third_party/qrcodegen/LICENSE`) |
 | BlackBerry 10 Native SDK / Cascades | build toolchain, system libraries on the phone | UI framework and platform APIs | BlackBerry SDK license; linked as system libraries |
 
 Online services:
