@@ -29,6 +29,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install lrelease (Qt translations; Qt 5 .qm files load in Qt 4.8)
         run: apt-get update && apt-get install -y --no-install-recommends qttools5-dev-tools
+      - name: QML lint (Cascades / Qt 4.8)
+        run: bash .github/scripts/qml-lint.sh
       - name: Build and package unsigned dev .bar
         env:
           BB10_CONFIGURATION: Device-CMake

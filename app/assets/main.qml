@@ -500,7 +500,7 @@ Page {
                     text: "<html>" + qsTr("Public transport data:") + " " +
                           "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
                     textFormat: TextFormat.Html
-                    onLinkActivated: Qt.openUrlExternally(link)
+                    content.flags: TextContentFlag.ActiveText
                     textStyle.base: SystemDefaults.TextStyles.SmallText
                     textStyle.color: Color.create("#3c4043")
                 }
@@ -1114,7 +1114,7 @@ Page {
                             text: "<html>" + qsTr("Public transport data:") + " " +
                                   "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
                             textFormat: TextFormat.Html
-                            onLinkActivated: Qt.openUrlExternally(link)
+                            content.flags: TextContentFlag.ActiveText
                         }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
@@ -1401,7 +1401,7 @@ Page {
                             text: "<html>" + qsTr("Public transport data:") + " " +
                                   "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
                             textFormat: TextFormat.Html
-                            onLinkActivated: Qt.openUrlExternally(link)
+                            content.flags: TextContentFlag.ActiveText
                         }
                     }
                 }
