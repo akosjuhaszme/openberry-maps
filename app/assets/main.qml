@@ -611,6 +611,46 @@ Page {
                 }
                 Container {
                     visible: !page.routeCollapsed
+                    Container {
+                        layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        Label {
+                            text: "🚗"
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            textStyle.textAlign: TextAlign.Center
+                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            opacity: modeControl.selectedIndex == 0 ? 1.0 : 0.5
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 0 } ]
+                        }
+                        Label {
+                            text: "🚶"
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            textStyle.textAlign: TextAlign.Center
+                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            opacity: modeControl.selectedIndex == 1 ? 1.0 : 0.5
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 1 } ]
+                        }
+                        Label {
+                            text: "🚲"
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            textStyle.textAlign: TextAlign.Center
+                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            opacity: modeControl.selectedIndex == 2 ? 1.0 : 0.5
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 2 } ]
+                        }
+                        Label {
+                            text: "🚌"
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            textStyle.textAlign: TextAlign.Center
+                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            opacity: modeControl.selectedIndex == 3 ? 1.0 : 0.5
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 3 } ]
+                        }
+                    }
                     SegmentedControl {
                         id: modeControl
                         Option { text: qsTr("Car"); value: "DRIVE" }
