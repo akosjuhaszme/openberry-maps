@@ -38,6 +38,7 @@ class Navigator : public QObject
     Q_PROPERTY(QString maneuverIcon READ maneuverIcon NOTIFY guidanceChanged)
     Q_PROPERTY(int roundaboutExit READ roundaboutExit NOTIFY guidanceChanged)
     Q_PROPERTY(QString thenIcon READ thenIcon NOTIFY guidanceChanged)
+    Q_PROPERTY(QVariantList lanes READ lanes NOTIFY guidanceChanged)
 public:
     Navigator(RouteClient *route, LocationService *loc, MapController *map, QObject *parent = 0);
 
@@ -52,6 +53,7 @@ public:
     QString maneuverIcon() const { return m_icon; }
     int roundaboutExit() const { return m_exitNo; }
     QString thenIcon() const { return m_thenIcon; }
+    QVariantList lanes() const { return m_lanes; }
 
     void setVoice(VoiceGuide *voice) { m_voice = voice; }
 
@@ -97,6 +99,7 @@ private:
     QString m_glyph, m_distanceText, m_instruction, m_remainingText, m_street;
     QString m_icon, m_thenIcon;
     int m_exitNo;
+    QVariantList m_lanes;
 };
 
 #endif /* NAVIGATOR_HPP_ */

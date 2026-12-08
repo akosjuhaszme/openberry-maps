@@ -230,6 +230,7 @@ void Navigator::update()
     m_icon.clear();
     m_thenIcon.clear();
     m_exitNo = 0;
+    m_lanes.clear();
     const double remaining = qMax(0.0, total - m_progressM);
     if (matched && !m_degraded && remaining < kArrivalM) {
         if (!m_arrived) {

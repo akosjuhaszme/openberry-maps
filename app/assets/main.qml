@@ -779,6 +779,28 @@ Page {
                     }
                 }
             }
+            // Lane guidance row
+            Container {
+                visible: nav.lanes.length > 0
+                topMargin: ui.du(0.5)
+                layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                horizontalAlignment: HorizontalAlignment.Center
+                leftPadding: ui.du(1)
+                rightPadding: ui.du(1)
+                Repeater {
+                    model: nav.lanes
+                    delegate: ImageView {
+                        required property variant modelData
+                        imageSource: "asset:///maneuvers/" + (modelData.dir ? modelData.dir.toUpperCase() : "STRAIGHT") + ".png"
+                        preferredWidth: ui.du(5)
+                        preferredHeight: ui.du(5)
+                        scalingMethod: ScalingMethod.AspectFit
+                        opacity: modelData.use ? 1.0 : 0.4
+                        leftMargin: ui.du(0.5)
+                        rightMargin: ui.du(0.5)
+                    }
+                }
+            }
             // "Then": the manoeuvre right after this one (within 150 m).
             Container {
                 visible: nav.thenIcon != ""

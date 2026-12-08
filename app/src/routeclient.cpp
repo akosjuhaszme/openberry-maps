@@ -376,6 +376,9 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet, double hea
         body["locations"] = locations;
         body["costing"] = m_mode == "WALK" ? "pedestrian" :
                           (m_mode == "BICYCLE" ? "bicycle" : "auto");
+        if (m_mode == "DRIVE") {
+            body["turn_lanes"] = true;
+        }
         body["alternates"] = 2;
         body["shape_format"] = "polyline6";
         directions["language"] = directionsLanguage();
@@ -482,6 +485,23 @@ void RouteClient::onReply()
             step.street = parts.join(" / ");
         }
         step.roundaboutExit = maneuver.value("roundabout_exit_count").toInt();
+        QVariantList rawLanes = maneuver.value("lanes").toList();
+        QVariantList parsedLanes;
+        for (int l = 0; l < rawLanes.size(); ++l) {
+            QVariantMap rawLane = rawLanes.at(l).toMap();
+            QVariantList dirs = rawLane.value("directions").toList();
+            QString dirStr = "straight";
+            if (!dirs.isEmpty()) {
+                dirStr = dirs.first().toString().toLower();
+            }
+            bool active = rawLane.value("active").toBool();
+            bool valid = rawLane.value("valid").toBool();
+            QVariantMap pm;
+            pm["dir"] = dirStr;
+            pm["use"] = active || valid;
+            parsedLanes.append(pm);
+        }
+        step.lanes = parsedLanes;
         step.startM = maneuver.value("begin_shape_index").toInt();
         step.lengthM = maneuver.value("length").toDouble() * 1000.0;
         step.transit = false;
