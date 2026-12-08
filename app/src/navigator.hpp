@@ -32,6 +32,11 @@ class Navigator : public QObject
     Q_PROPERTY(QString distanceText READ distanceText NOTIFY guidanceChanged)
     Q_PROPERTY(QString instruction READ instruction NOTIFY guidanceChanged)
     Q_PROPERTY(QString remainingText READ remainingText NOTIFY guidanceChanged)
+    // Maneuver icon (asset URL, "" = show the glyph text instead), roundabout
+    // exit number (0 = none) and the icon of a manoeuvre right after it.
+    Q_PROPERTY(QString maneuverIcon READ maneuverIcon NOTIFY guidanceChanged)
+    Q_PROPERTY(int roundaboutExit READ roundaboutExit NOTIFY guidanceChanged)
+    Q_PROPERTY(QString thenIcon READ thenIcon NOTIFY guidanceChanged)
 public:
     Navigator(RouteClient *route, LocationService *loc, MapController *map, QObject *parent = 0);
 
@@ -42,6 +47,9 @@ public:
     QString distanceText() const { return m_distanceText; }
     QString instruction() const { return m_instruction; }
     QString remainingText() const { return m_remainingText; }
+    QString maneuverIcon() const { return m_icon; }
+    int roundaboutExit() const { return m_exitNo; }
+    QString thenIcon() const { return m_thenIcon; }
 
     void setVoice(VoiceGuide *voice) { m_voice = voice; }
 
@@ -62,6 +70,7 @@ private:
     bool matchPosition(double *offRouteM);
     void requestReroute(const char *why);
     static QString glyphFor(const QString &maneuver);
+    static QString iconFor(const QString &maneuver);
     // Says a prompt once per trip: clip ids for the offline voice, text for
     // the TTS server.
     void speakOnce(const QString &key, const QString &text, const QStringList &clips);
@@ -82,6 +91,8 @@ private:
     bool m_wasDegraded;
     bool m_gpsWarned;       // "weak GPS" was said; say "restored" once it is back
     QString m_glyph, m_distanceText, m_instruction, m_remainingText;
+    QString m_icon, m_thenIcon;
+    int m_exitNo;
 };
 
 #endif /* NAVIGATOR_HPP_ */
