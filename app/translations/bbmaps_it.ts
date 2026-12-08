@@ -13,6 +13,11 @@
     <message><source>About</source><translation>Info</translation></message>
     <message><source>Settings</source><translation>Impostazioni</translation></message>
     <message><source>Send debug log</source><translation>Invia log di debug</translation></message>
+    <message><source>Support the project</source><translation>Sostieni il progetto</translation></message>
+    <message><source>OpenBerry Maps is free and open source. If it is useful to you, you can support its development on Ko-fi:</source><translation>OpenBerry Maps è libero e open source. Se ti è utile, puoi sostenerne lo sviluppo su Ko-fi:</translation></message>
+    <message><source>Or scan the code with another phone:</source><translation>Oppure inquadra il codice con un altro telefono:</translation></message>
+    <message><source>North up</source><translation>Nord in alto</translation></message>
+    <message><source>Heading up</source><translation>Direzione di marcia</translation></message>
     <message><source>Search</source><translation>Cerca</translation></message>
     <message><source>Following</source><translation>Segue</translation></message>
     <message><source>Location</source><translation>Posizione</translation></message>
