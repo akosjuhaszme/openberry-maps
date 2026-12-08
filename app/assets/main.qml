@@ -625,51 +625,95 @@ Page {
                 }
                 Container {
                     visible: !page.routeCollapsed
-                    // Mode icons on the same light strip as the selector below,
-                    // so dark emoji (bicycle) stay visible on the dark panel.
+                    // Travel mode as four big tiles (icon + name). The hidden
+                    // SegmentedControl below keeps the selected mode for the rest of the page.
                     Container {
                         layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                         horizontalAlignment: HorizontalAlignment.Fill
-                        background: Color.create("#f0f0f0")
-                        leftPadding: ui.du(0.5)
-                        rightPadding: ui.du(0.5)
-                        topPadding: ui.du(0.5)
-                        bottomPadding: ui.du(0.5)
-                        Label {
-                            text: "🚗"
+                        bottomMargin: ui.du(1)
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
                             layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                             horizontalAlignment: HorizontalAlignment.Fill
-                            textStyle.textAlign: TextAlign.Center
-                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 0 ? Color.White : Color.create("#d8dadd")
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 0 } ]
+                            Label {
+                                text: "🚗"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Car")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 0 ? Color.create("#1a73e8") : Color.Black
+                            }
                         }
-                        Label {
-                            text: "🚶"
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
                             layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            leftMargin: ui.du(1)
                             horizontalAlignment: HorizontalAlignment.Fill
-                            textStyle.textAlign: TextAlign.Center
-                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 1 ? Color.White : Color.create("#d8dadd")
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 1 } ]
+                            Label {
+                                text: "🚶"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Walk")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 1 ? Color.create("#1a73e8") : Color.Black
+                            }
                         }
-                        Label {
-                            text: "🚲"
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
                             layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            leftMargin: ui.du(1)
                             horizontalAlignment: HorizontalAlignment.Fill
-                            textStyle.textAlign: TextAlign.Center
-                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 2 ? Color.White : Color.create("#d8dadd")
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 2 } ]
+                            Label {
+                                text: "🚲"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Bicycle")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 2 ? Color.create("#1a73e8") : Color.Black
+                            }
                         }
-                        Label {
-                            text: "🚌"
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
                             layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            leftMargin: ui.du(1)
                             horizontalAlignment: HorizontalAlignment.Fill
-                            textStyle.textAlign: TextAlign.Center
-                            textStyle.base: SystemDefaults.TextStyles.TitleText
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 3 ? Color.White : Color.create("#d8dadd")
                             gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 3 } ]
+                            Label {
+                                text: "🚌"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Transit")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 3 ? Color.create("#1a73e8") : Color.Black
+                            }
                         }
                     }
                     SegmentedControl {
                         id: modeControl
+                        visible: false
                         Option { text: qsTr("Car"); value: "DRIVE" }
                         Option { text: qsTr("Walk"); value: "WALK" }
                         Option { text: qsTr("Bicycle"); value: "BICYCLE" }
