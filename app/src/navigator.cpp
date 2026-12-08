@@ -207,6 +207,13 @@ void Navigator::update()
     double off = 0;
     bool matched = matchPosition(&off);
     m_degraded = !m_loc->reliable();
+    if (matched && !m_degraded) {
+        const QVector<double> &cum = m_route->cumulative();
+        if (m_segment + 1 < cum.size()) {
+            const double len = cum.at(m_segment + 1) - cum.at(m_segment);
+            m_map->setRouteProgress(m_segment, len > 0 ? (m_progressM - cum.at(m_segment)) / len : 0, m_progressM);
+        }
+    }
 
     if (matched && !m_degraded) {
         double limit = qMax(kOffRouteMin, 2.0 * m_loc->accuracy());
@@ -219,6 +226,7 @@ void Navigator::update()
         }
     }
 
+    m_street.clear();
     m_icon.clear();
     m_thenIcon.clear();
     m_exitNo = 0;
@@ -248,6 +256,7 @@ void Navigator::update()
     }
     double toNext = next >= 0 ? steps.at(next).startM - m_progressM : remaining;
     int current = next > 0 ? next - 1 : (next < 0 ? steps.size() - 1 : -1);
+    m_street = current >= 0 && !steps.at(current).transit && !m_degraded ? steps.at(current).street : QString();
 
     if (m_degraded && !m_wasDegraded) {
         const QString key = QString("gps%1").arg(qRound(m_progressM / 200));

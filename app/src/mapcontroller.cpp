@@ -142,7 +142,7 @@ MapController::MapController(QObject *parent) :
     m_loc(new LocationService(this)), m_locating(false), m_following(false),
     m_fullscreen(true), m_awake(true), m_routeZoom(-1), m_navigating(false), m_headingUp(true), m_bearing(0), m_anchorShift(0),
     m_zoomVotes(0), m_zoomVoteLevel(-1), m_manualZoomMs(0), m_night(false),
-    m_loading(false), m_lastToastMs(0)
+    m_loading(false), m_lastToastMs(0), m_doneSeg(-1), m_doneFrac(0), m_doneMetres(0)
 {
     QSettings s;
     double lat = s.value("map/lat", kDefaultLat).toDouble();
@@ -979,6 +979,7 @@ void MapController::setNavigating(bool on)
 {
     if (on == m_navigating) return;
     m_navigating = on;
+    if (!on) setRouteProgress(-1, 0, 0);
     // Screen stays on while guiding; normal timeout afterwards.
     Application::instance()->mainWindow()->setScreenIdleMode(
         on ? ScreenIdleMode::KeepAwake : ScreenIdleMode::Normal);
@@ -1050,8 +1051,59 @@ void MapController::setRoute(const QVector<QPointF> &lonLat, const QVector<QColo
     m_routeColors = colors;
     m_routeWalk = walk;
     m_routeZoom = -1;
+    m_doneSeg = -1;     // new geometry (reroute): nothing travelled on it yet
     clearRouteViews();
     relayout();
+}
+
+void MapController::setRouteProgress(int segment, double fraction, double metres)
+{
+    if (segment < 0) {
+        if (m_doneSeg < 0) return;
+        const int old = m_doneSeg;
+        m_doneSeg = -1;
+        invalidateRouteTiles(0, old);
+        relayout();
+        return;
+    }
+    // Redrawing route tiles is not free on the Passport: only when the
+    // travelled part grew by 20 m, and at most every 2 s.
+    if (m_doneSeg >= 0 && (qAbs(metres - m_doneMetres) < 20 ||
+                           (m_doneTimer.isValid() && m_doneTimer.elapsed() < 2000))) return;
+    const int old = m_doneSeg < 0 ? 0 : m_doneSeg;
+    m_doneSeg = segment;
+    m_doneFrac = qBound(0.0, fraction, 1.0);
+    m_doneMetres = metres;
+    m_doneTimer.start();
+    invalidateRouteTiles(qMin(old, segment), qMax(old, segment));
+    relayout();
+}
+
+// Drops the route images touched by segments fromSeg..toSeg; relayout()
+// renders them again.
+void MapController::invalidateRouteTiles(int fromSeg, int toSeg)
+{
+    if (m_routeZoom < 0 || m_routePx.size() < 2) return;
+    const int T = geo::kTileSize;
+    const double margin = 12;
+    fromSeg = qMax(0, fromSeg);
+    toSeg = qMin(m_routePx.size() - 2, toSeg);
+    QSet<QString> keys;
+    for (int i = fromSeg; i <= toSeg; ++i) {
+        const QPointF &a = m_routePx.at(i), &b = m_routePx.at(i + 1);
+        int tx0 = int(qFloor((qMin(a.x(), b.x()) - margin) / T)), tx1 = int(qFloor((qMax(a.x(), b.x()) + margin) / T));
+        int ty0 = int(qFloor((qMin(a.y(), b.y()) - margin) / T)), ty1 = int(qFloor((qMax(a.y(), b.y()) + margin) / T));
+        if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 64) continue;   // absurd segment, skip
+        for (int tx = tx0; tx <= tx1; ++tx)
+            for (int ty = ty0; ty <= ty1; ++ty)
+                keys.insert(QString("%1/%2").arg(tx).arg(ty));
+    }
+    foreach (const QString &k, keys) {
+        ImageView *iv = m_routeViews.take(k);
+        if (!iv) continue;
+        m_routeLayer->remove(iv);
+        iv->deleteLater();
+    }
 }
 
 void MapController::clearRouteViews()
@@ -1139,6 +1191,20 @@ ImageView *MapController::renderRouteTile(int z, int tx, int ty)
                 QPointF b(m_routePx.at(i + 1).x() - x0, m_routePx.at(i + 1).y() - y0);
                 bool walk = i < m_routeWalk.size() && m_routeWalk.at(i);
                 QColor color = i < m_routeColors.size() ? m_routeColors.at(i) : QColor();
+                // Travelled part (guidance): grey, the segment we are on is split.
+                const QPen donePen = pass == 0 ? QPen(QColor(117, 117, 117), 16, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)
+                                               : QPen(QColor(176, 176, 176), 10, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+                if (m_doneSeg >= 0 && i < m_doneSeg) {
+                    p.setPen(donePen);
+                    p.drawLine(a, b);
+                    continue;
+                }
+                if (m_doneSeg >= 0 && i == m_doneSeg && m_doneFrac > 0) {
+                    QPointF mid = a + (b - a) * m_doneFrac;
+                    p.setPen(donePen);
+                    p.drawLine(a, mid);
+                    a = mid;
+                }
                 QPen pen;
                 if (walk) {
                     pen = pass == 0 ? QPen(QColor(255, 255, 255), 11, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)

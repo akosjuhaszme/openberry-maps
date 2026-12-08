@@ -475,6 +475,12 @@ void RouteClient::onReply()
         if (step.instruction.isEmpty())
             step.instruction = maneuver.value("verbal_pre_transition_instruction").toString();
         step.maneuver = maneuverName(maneuver.value("type").toInt());
+        {
+            QVariantList names = maneuver.value("street_names").toList();
+            QStringList parts;
+            for (int n = 0; n < names.size() && n < 2; ++n) parts << names.at(n).toString();
+            step.street = parts.join(" / ");
+        }
         step.roundaboutExit = maneuver.value("roundabout_exit_count").toInt();
         step.startM = maneuver.value("begin_shape_index").toInt();
         step.lengthM = maneuver.value("length").toDouble() * 1000.0;

@@ -810,12 +810,23 @@ Page {
             topPadding: ui.du(1)
             bottomPadding: ui.du(1)
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
-            Label {
-                text: nav.remainingText
+            Container {
                 layoutProperties: StackLayoutProperties { spaceQuota: 1 }
                 verticalAlignment: VerticalAlignment.Center
-                textStyle.base: SystemDefaults.TextStyles.BodyText
-                textStyle.color: Color.White
+                // The street we are on (Valhalla street_names).
+                Label {
+                    visible: nav.street != ""
+                    text: nav.street
+                    textStyle.base: SystemDefaults.TextStyles.BodyText
+                    textStyle.fontWeight: FontWeight.Bold
+                    textStyle.color: Color.White
+                }
+                Label {
+                    text: nav.remainingText
+                    textStyle.base: nav.street != "" ? SystemDefaults.TextStyles.SmallText
+                                                     : SystemDefaults.TextStyles.BodyText
+                    textStyle.color: nav.street != "" ? Color.create("#d2e3fc") : Color.White
+                }
             }
             // Map orientation while guiding: direction of travel up, or north up.
             Button {

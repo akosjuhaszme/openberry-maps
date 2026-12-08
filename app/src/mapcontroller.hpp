@@ -2,6 +2,7 @@
 #define MAPCONTROLLER_HPP_
 
 #include <QObject>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QSet>
@@ -108,6 +109,10 @@ public:
     // Fase 4: route line + navigation mode (called from C++).
     // colors/walk are per segment (may be empty): transit line colours and
     // dashed walking legs of a public-transport route.
+    // Guidance progress: the route before point (segment, fraction) is drawn
+    // grey. metres = distance travelled, only used to throttle redraws.
+    // segment < 0 clears it.
+    void setRouteProgress(int segment, double fraction, double metres);
     void setRoute(const QVector<QPointF> &lonLat, const QVector<QColor> &colors = QVector<QColor>(),
                   const QVector<bool> &walk = QVector<bool>());
     void setNavigating(bool on);
@@ -220,6 +225,11 @@ private:
     int m_routeZoom;
     QVector<QColor> m_routeColors;
     QVector<bool> m_routeWalk;
+    int m_doneSeg;              // travelled part: segments < m_doneSeg, and
+    double m_doneFrac;          // m_doneFrac of segment m_doneSeg
+    double m_doneMetres;
+    QElapsedTimer m_doneTimer;
+    void invalidateRouteTiles(int fromSeg, int toSeg);
     QHash<QString, bb::cascades::ImageView *> m_routeViews;  // "unwrapped tx/ty" -> image
     bool m_navigating;
     bool m_headingUp;           // user setting (persisted)

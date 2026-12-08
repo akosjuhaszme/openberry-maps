@@ -32,6 +32,7 @@ class Navigator : public QObject
     Q_PROPERTY(QString distanceText READ distanceText NOTIFY guidanceChanged)
     Q_PROPERTY(QString instruction READ instruction NOTIFY guidanceChanged)
     Q_PROPERTY(QString remainingText READ remainingText NOTIFY guidanceChanged)
+    Q_PROPERTY(QString street READ street NOTIFY guidanceChanged)   // street we are on now
     // Maneuver icon (asset URL, "" = show the glyph text instead), roundabout
     // exit number (0 = none) and the icon of a manoeuvre right after it.
     Q_PROPERTY(QString maneuverIcon READ maneuverIcon NOTIFY guidanceChanged)
@@ -47,6 +48,7 @@ public:
     QString distanceText() const { return m_distanceText; }
     QString instruction() const { return m_instruction; }
     QString remainingText() const { return m_remainingText; }
+    QString street() const { return m_street; }
     QString maneuverIcon() const { return m_icon; }
     int roundaboutExit() const { return m_exitNo; }
     QString thenIcon() const { return m_thenIcon; }
@@ -92,7 +94,7 @@ private:
     QSet<QString> m_spoken;     // prompts already said on this trip
     bool m_wasDegraded;
     bool m_gpsWarned;       // "weak GPS" was said; say "restored" once it is back
-    QString m_glyph, m_distanceText, m_instruction, m_remainingText;
+    QString m_glyph, m_distanceText, m_instruction, m_remainingText, m_street;
     QString m_icon, m_thenIcon;
     int m_exitNo;
 };
