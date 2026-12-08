@@ -34,6 +34,12 @@
     <message><source>Car</source><translation>Auto</translation></message>
     <message><source>Walk</source><translation>A piedi</translation></message>
     <message><source>Bicycle</source><translation>Bici</translation></message>
+    <message><source>Transit</source><translation>Trasporto pubblico</translation></message>
+    <message><source>Now</source><translation>Ora</translation></message>
+    <message><source>Depart at</source><translation>Partenza alle</translation></message>
+    <message><source>Arrive by</source><translation>Arrivo entro</translation></message>
+    <message><source>Set time</source><translation>Imposta orario</translation></message>
+    <message><source>Date and time</source><translation>Data e ora</translation></message>
     <message><source>From: %1</source><translation>Da: %1</translation></message>
     <message><source>To: %1</source><translation>A: %1</translation></message>
     <message><source>Start</source><translation>Avvia</translation></message>
@@ -64,6 +70,9 @@
     <message><source>Night</source><translation>Notte</translation></message>
     <message><source>Navigation</source><translation>Navigazione</translation></message>
     <message><source>Valhalla service address</source><translation>Indirizzo del servizio Valhalla</translation></message>
+    <message><source>Transitous service address</source><translation>Indirizzo del servizio Transitous</translation></message>
+    <message><source>Public transport data:</source><translation>Dati sul trasporto pubblico:</translation></message>
+    <message><source>Transitous sources</source><translation>Fonti Transitous</translation></message>
     <message><source>Save</source><translation>Salva</translation></message>
     <message><source>Voice guidance</source><translation>Indicazioni vocali</translation></message>
     <message><source>Configure the TTS server URL and token to enable voice guidance.</source><translation>Configura l'URL e il token del server TTS per attivare le indicazioni vocali.</translation></message>
@@ -81,7 +90,7 @@
     <message><source>Keyboard</source><translation>Tastiera</translation></message>
     <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result</source><translation>S  cerca\nI  ingrandisci\nO  riduci\nM  la mia posizione\nInvio (nella ricerca)  primo risultato</translation></message>
     <message><source>Data</source><translation>Dati</translation></message>
-    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla.</translation></message>
+    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla; trasporto pubblico: Transitous.</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
@@ -134,6 +143,13 @@
     <message><source>%1 min</source><translation>%1 min</translation></message>
     <message><source>%1 h %2 min</source><translation>%1 h %2 min</translation></message>
     <message><source>Departs at %1</source><translation>parte alle %1</translation></message>
+    <message><source>Bus</source><translation>Autobus</translation></message>
+    <message><source>Tram</source><translation>Tram</translation></message>
+    <message><source>Metro</source><translation>Metro</translation></message>
+    <message><source>Train</source><translation>Treno</translation></message>
+    <message><source>Ferry</source><translation>Traghetto</translation></message>
+    <message><source>Walk</source><translation>A piedi</translation></message>
+    <message><source>Walk to %1</source><translation>Cammina fino a %1</translation></message>
     <message><source>%1 %2</source><translation>%1 %2</translation></message>
     <message><source>stop</source><translation>fermata</translation></message>
     <message><source>stops</source><translation>fermate</translation></message>

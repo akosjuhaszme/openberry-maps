@@ -42,6 +42,7 @@ class RouteClient : public QObject
     Q_PROPERTY(QVariantList steps READ stepsForUi NOTIFY routeChanged)
     Q_PROPERTY(QString mode READ mode NOTIFY routeChanged)
     Q_PROPERTY(QString baseUrl READ baseUrl WRITE setBaseUrl NOTIFY baseUrlChanged)
+    Q_PROPERTY(QString transitBaseUrl READ transitBaseUrl WRITE setTransitBaseUrl NOTIFY transitBaseUrlChanged)
 public:
     explicit RouteClient(QObject *parent = 0);
 
@@ -51,9 +52,11 @@ public:
     QVariantList stepsForUi() const;
     QString mode() const { return m_mode; }
     QString baseUrl() const { return m_baseUrl; }
+    QString transitBaseUrl() const { return m_transitBaseUrl; }
     void setBaseUrl(const QString &url);
+    void setTransitBaseUrl(const QString &url);
 
-    // mode: DRIVE | WALK | BICYCLE
+    // mode: DRIVE | WALK | BICYCLE | TRANSIT
     Q_INVOKABLE void plan(double fromLat, double fromLon, double toLat, double toLon, const QString &mode);
     Q_INVOKABLE void changeMode(double fromLat, double fromLon, const QString &mode);
     Q_INVOKABLE void clear();
@@ -80,6 +83,7 @@ signals:
     void busyChanged();
     void routeChanged();
     void baseUrlChanged();
+    void transitBaseUrlChanged();
     void error(const QString &text);
 
 private slots:
@@ -93,6 +97,7 @@ private:
     QNetworkAccessManager *m_nam;
     QPointer<QNetworkReply> m_reply;
     QString m_baseUrl;
+    QString m_transitBaseUrl;
     bool m_busy;
     QString m_mode;
     double m_toLat, m_toLon;
