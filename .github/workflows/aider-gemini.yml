@@ -47,6 +47,12 @@ jobs:
           curl -fsSL -o /tmp/gemini-common.sh "$base/scripts/gemini-common.sh"
           curl -fsSL -o /tmp/aider-gemini.sh  "$base/scripts/aider-gemini.sh"
           curl -fsSL -o /tmp/model-settings.yml "$base/config/.aider.model.settings.yml.example"
+          # Edit format per model: Flash-Lite models often mangle SEARCH/REPLACE blocks for
+          # new files (edits silently not applied), so they rewrite whole files instead.
+          for m in gemini-3-flash-preview gemini-3.7-flash gemini-3.8-flash; do
+            printf -- '- name: gemini/%s\n  edit_format: diff-fenced\n  use_repo_map: true\n' "$m"; done >> /tmp/model-settings.yml
+          for m in gemini-3.5-flash-lite gemini-3.1-flash-lite; do
+            printf -- '- name: gemini/%s\n  edit_format: whole\n  use_repo_map: true\n' "$m"; done >> /tmp/model-settings.yml
       - name: Run aider on the issue (with automatic build check)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -64,7 +70,8 @@ jobs:
             printf 'Keep the change small and focused on this issue. The build check runs after every edit; fix every error it reports.\n'
           } > /tmp/task.md
           common=(--yes-always --no-gitignore --no-auto-lint --map-tokens 1024 --no-stream --timeout 90
-                  --edit-format diff-fenced --no-detect-urls --weak-model gemini/gemini-3.1-flash-lite
+                  --no-detect-urls --weak-model gemini/gemini-3.1-flash-lite
+                  --llm-history-file /tmp/llm-history.txt
                   --model-settings-file /tmp/model-settings.yml
                   --read .github/AI_CONVENTIONS.md --read .github/copilot-instructions.md
                   --test-cmd "bash .github/scripts/ai-check.sh" --auto-test)
@@ -75,6 +82,10 @@ jobs:
               cat /tmp/check.txt; } > /tmp/fix.md
             bash /tmp/aider-gemini.sh "${common[@]}" --message-file /tmp/fix.md || true
           fi
+          # Safety net: commit edits aider wrote but did not commit itself.
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A && git commit -q -m "aider: edits for #$ISSUE_NUMBER (committed by workflow)"
+          fi
       - name: Final check, push and open or update the draft PR
         env:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -82,6 +93,7 @@ jobs:
         run: |
           if [ "$(git rev-list --count "origin/$BASE..HEAD")" = "0" ]; then
             echo "Aider made no changes."
+            echo "::group::Raw model replies (last 200 lines)"; tail -n 200 /tmp/llm-history.txt || true; echo "::endgroup::"
             pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
             if [ -n "$pr" ]; then
               gh pr edit "$pr" --title "[no changes in last run] ${ISSUE_TITLE} (Gemini draft)" \
