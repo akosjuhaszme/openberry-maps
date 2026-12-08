@@ -63,7 +63,7 @@ void toMetres(const QPointF &p, const QPointF &ref, double *x, double *y)
 
 Navigator::Navigator(RouteClient *route, LocationService *loc, MapController *map, QObject *parent) :
     QObject(parent), m_route(route), m_loc(loc), m_map(map),
-    m_vibra(new bb::device::VibrationController(bb::device::VibrationController::DeviceGlobal, this)),
+    m_vibra(new bb::device::VibrationController(this)),
     m_active(false), m_arrived(false), m_degraded(false),
     m_segment(0), m_progressM(0), m_offCount(0), m_vibratedStep(-1),
     m_voice(0), m_wasDegraded(false), m_gpsWarned(false), m_exitNo(0)
