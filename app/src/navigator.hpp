@@ -32,6 +32,7 @@ class Navigator : public QObject
     Q_PROPERTY(QString distanceText READ distanceText NOTIFY guidanceChanged)
     Q_PROPERTY(QString instruction READ instruction NOTIFY guidanceChanged)
     Q_PROPERTY(QString remainingText READ remainingText NOTIFY guidanceChanged)
+    Q_PROPERTY(QString street READ street NOTIFY guidanceChanged)   // street we are on now
 public:
     Navigator(RouteClient *route, LocationService *loc, MapController *map, QObject *parent = 0);
 
@@ -42,6 +43,7 @@ public:
     QString distanceText() const { return m_distanceText; }
     QString instruction() const { return m_instruction; }
     QString remainingText() const { return m_remainingText; }
+    QString street() const { return m_street; }
 
     void setVoice(VoiceGuide *voice) { m_voice = voice; }
 
@@ -81,7 +83,7 @@ private:
     QSet<QString> m_spoken;     // prompts already said on this trip
     bool m_wasDegraded;
     bool m_gpsWarned;       // "weak GPS" was said; say "restored" once it is back
-    QString m_glyph, m_distanceText, m_instruction, m_remainingText;
+    QString m_glyph, m_distanceText, m_instruction, m_remainingText, m_street;
 };
 
 #endif /* NAVIGATOR_HPP_ */
