@@ -1,0 +1,79 @@
+# Aider + free Gemini works on an issue unattended and opens a draft PR.
+# Trigger: the repo owner adds the "gemini" label to an issue.
+# Setup and background: https://github.com/akosjuhaszme/aider-gemini-free-tier-fix
+# Needs the GEMINI_API_KEY repository secret. Free on public repositories.
+name: aider-gemini
+on:
+  issues:
+    types: [labeled]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+concurrency:
+  group: aider-gemini
+  cancel-in-progress: false
+jobs:
+  aider:
+    # only the owner: the issue text becomes the prompt of an agent that can push
+    if: github.event.label.name == 'gemini' && github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BRANCH: gemini/issue-${{ github.event.issue.number }}
+      BASE: ${{ github.event.repository.default_branch }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install aider
+        run: pip install --quiet aider-chat
+      - name: Fetch launcher and fallback settings
+        run: |
+          base=https://raw.githubusercontent.com/akosjuhaszme/aider-gemini-free-tier-fix/main
+          curl -fsSL -o /tmp/gemini-common.sh "$base/scripts/gemini-common.sh"
+          curl -fsSL -o /tmp/aider-gemini.sh  "$base/scripts/aider-gemini.sh"
+          curl -fsSL -o /tmp/model-settings.yml "$base/config/.aider.model.settings.yml.example"
+      - name: Run aider on the issue
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          GEMINI_MODELS: gemini-3-flash-preview gemini-3.7-flash gemini-3.5-flash-lite
+        run: |
+          git config user.name  "aider-gemini[bot]"
+          git config user.email "aider-gemini@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          {
+            printf 'Implement GitHub issue #%s: %s\n\n%s\n\n' "$ISSUE_NUMBER" "$ISSUE_TITLE" "$ISSUE_BODY"
+            printf 'Follow the project rules in .github/copilot-instructions.md. Keep the change small and focused on this issue.\n'
+          } > /tmp/task.md
+          read_args=()
+          [ -f .github/copilot-instructions.md ] && read_args=(--read .github/copilot-instructions.md)
+          bash /tmp/aider-gemini.sh --yes-always --no-auto-lint --no-auto-test \
+            --map-tokens 1024 --no-stream --timeout 90 \
+            --edit-format diff --weak-model gemini/gemini-3.1-flash-lite \
+            --model-settings-file /tmp/model-settings.yml \
+            "${read_args[@]}" --message-file /tmp/task.md
+      - name: Open draft pull request and start CI
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          if [ "$(git rev-list --count "origin/$BASE..HEAD")" = "0" ]; then
+            gh issue comment "$ISSUE_NUMBER" --body "Aider + Gemini made no changes for this issue. See the [run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            exit 0
+          fi
+          git push -u origin "$BRANCH"
+          url=$(gh pr create --draft --base "$BASE" --head "$BRANCH" \
+            --title "$ISSUE_TITLE (Gemini draft)" \
+            --body "Draft by Aider + Gemini for #$ISSUE_NUMBER. Needs human review before merging. [Run log]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)")
+          gh issue comment "$ISSUE_NUMBER" --body "Gemini draft PR: $url"
+          # PRs and pushes made with GITHUB_TOKEN don't trigger other workflows; start the build explicitly.
+          gh workflow run build.yml --ref "$BRANCH" || echo "Could not start build.yml"
