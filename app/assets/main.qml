@@ -779,6 +779,76 @@ Page {
                     }
                 }
             }
+            Container {
+                visible: nav.lanes.length > 0
+                topMargin: ui.du(0.5)
+                horizontalAlignment: HorizontalAlignment.Center
+                layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                ImageView {
+                    visible: nav.lanes.length > 0
+                    imageSource: nav.lanes.length > 0 ? nav.lanes[0].icon : ""
+                    opacity: nav.lanes.length > 0 && nav.lanes[0].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                ImageView {
+                    visible: nav.lanes.length > 1
+                    imageSource: nav.lanes.length > 1 ? nav.lanes[1].icon : ""
+                    opacity: nav.lanes.length > 1 && nav.lanes[1].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                ImageView {
+                    visible: nav.lanes.length > 2
+                    imageSource: nav.lanes.length > 2 ? nav.lanes[2].icon : ""
+                    opacity: nav.lanes.length > 2 && nav.lanes[2].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                ImageView {
+                    visible: nav.lanes.length > 3
+                    imageSource: nav.lanes.length > 3 ? nav.lanes[3].icon : ""
+                    opacity: nav.lanes.length > 3 && nav.lanes[3].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                ImageView {
+                    visible: nav.lanes.length > 4
+                    imageSource: nav.lanes.length > 4 ? nav.lanes[4].icon : ""
+                    opacity: nav.lanes.length > 4 && nav.lanes[4].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                ImageView {
+                    visible: nav.lanes.length > 5
+                    imageSource: nav.lanes.length > 5 ? nav.lanes[5].icon : ""
+                    opacity: nav.lanes.length > 5 && nav.lanes[5].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                ImageView {
+                    visible: nav.lanes.length > 6
+                    imageSource: nav.lanes.length > 6 ? nav.lanes[6].icon : ""
+                    opacity: nav.lanes.length > 6 && nav.lanes[6].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                ImageView {
+                    visible: nav.lanes.length > 7
+                    imageSource: nav.lanes.length > 7 ? nav.lanes[7].icon : ""
+                    opacity: nav.lanes.length > 7 && nav.lanes[7].use ? 1.0 : 0.35
+                    preferredWidth: ui.du(5)
+                    preferredHeight: ui.du(5)
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+            }
             // "Then": the manoeuvre right after this one (within 150 m).
             Container {
                 visible: nav.thenIcon != ""
