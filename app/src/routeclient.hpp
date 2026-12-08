@@ -18,8 +18,10 @@ class QNetworkReply;
 // geometry, for the Navigator's "next manoeuvre in N m" guidance.
 struct RouteStep
 {
+    RouteStep() : roundaboutExit(0), startM(0), lengthM(0), transit(false), stops(0) {}
     QString instruction;
     QString maneuver;
+    int roundaboutExit; // 1-based exit for ROUNDABOUT, 0 = unknown
     double startM;      // metres from the route start, along the geometry
     double lengthM;
     // Public transport leg (travelMode TRANSIT), empty otherwise.

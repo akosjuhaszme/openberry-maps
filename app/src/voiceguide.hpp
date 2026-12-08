@@ -5,14 +5,20 @@
 #include <QString>
 #include <QByteArray>
 #include <QPointer>
+#include <QHash>
+#include <QStringList>
 
 class QNetworkAccessManager;
 class QNetworkReply;
 namespace bb { namespace multimedia { class MediaPlayer; } }
 
-// Spoken navigation prompts (PROGETTO.md §23).
+// Spoken navigation prompts (PROGETTO.md §23, issue #41).
 //
-// BB10 has no text-to-speech API, so the text goes to the BerryAssistant
+// BB10 has no text-to-speech API. Two engines:
+// - "clips" (default, offline, no account): short Ogg/Opus phrases recorded
+//   with Piper at build time (tools/voice/), shipped in assets/voice/<lang>/
+//   and chained into one WAV per prompt (see VoicePrompt).
+// - "server": free text goes to the BerryAssistant
 // server (Piper, Italian voice "paola") via POST /v1/tts, which answers with
 // ~10 KB of Ogg/Opus; libopus decodes it to WAV and the system MediaPlayer
 // plays it. Server URL and token are BerryAssistant's own files on the phone:
@@ -25,6 +31,8 @@ class VoiceGuide : public QObject
     Q_OBJECT
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
     Q_PROPERTY(bool available READ available NOTIFY configurationChanged)
+    Q_PROPERTY(QString engine READ engine WRITE setEngine NOTIFY configurationChanged)
+    Q_PROPERTY(bool clipsAvailable READ clipsAvailable CONSTANT)
     Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY configurationChanged)
     Q_PROPERTY(QString token READ token NOTIFY configurationChanged)
 public:
@@ -32,11 +40,20 @@ public:
 
     bool enabled() const { return m_enabled; }
     void setEnabled(bool on);
-    bool available() const { return !m_server.isEmpty() && !m_token.isEmpty(); }
+    bool available() const { return m_engine == "clips" ? m_clipsAvailable : serverConfigured(); }
+    bool serverConfigured() const { return !m_server.isEmpty() && !m_token.isEmpty(); }
+    QString engine() const { return m_engine; }
+    void setEngine(const QString &engine);
+    bool clipsAvailable() const { return m_clipsAvailable; }
     QString serverUrl() const { return m_server; }
     QString token() const { return m_token; }
 
     Q_INVOKABLE void say(const QString &text);
+    // A navigation prompt: the clip chain for the offline engine and the
+    // same prompt as text for the server engine. Empty clips = say nothing
+    // offline.
+    void prompt(const QStringList &clips, const QString &text);
+    Q_INVOKABLE void test();
     Q_INVOKABLE void configure(const QString &serverUrl, const QString &token);
 
 signals:
@@ -50,11 +67,19 @@ private slots:
 private:
     static QString normalize(const QString &text);
     void play(const QString &path);
+    void playWav(const QByteArray &wav);
+    void playClips(const QStringList &clips);
+    QString clipPath(const QString &id) const;
 
     QNetworkAccessManager *m_nam;
     bb::multimedia::MediaPlayer *m_player;
     QPointer<QNetworkReply> m_reply;
     QString m_server, m_token;
+    QString m_engine;          // "clips" | "server"
+    QString m_clipDir;         // assets/voice/<lang>
+    bool m_clipsAvailable;
+    QHash<QString, QByteArray> m_pcm;   // decoded clip PCM (16-bit), by id
+    int m_rate, m_channels;
     bool m_enabled;
     bool m_playing;
     QString m_pendingPath;

@@ -35,6 +35,14 @@ Public services are rate-limited and have no availability guarantees. The app
 respects their usage policies; configure alternative service endpoints in settings
 where supported.
 
+## Voice guidance
+
+Spoken turn-by-turn prompts work offline: short Hungarian and English phrases are recorded at
+build time with [Piper](https://github.com/OHF-Voice/piper1-gpl) (free voices, see
+`THIRD_PARTY.md`) and chained on the phone. To change the wording, edit
+`tools/voice/phrases.json`; the `Voice clips` workflow regenerates `app/assets/voice/` on
+any branch except `dev`. A self-hosted TTS server can be used instead in Settings.
+
 ## Build and install
 
 The GitHub Actions workflow builds an unsigned development `.bar` for every push

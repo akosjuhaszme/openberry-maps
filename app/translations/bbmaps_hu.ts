@@ -3,6 +3,11 @@
 <TS version="2.0" language="hu_HU">
 <context>
     <name>main</name>
+    <message><source>Offline voice</source><translation>Offline hang</translation></message>
+    <message><source>TTS server</source><translation>TTS-kiszolgáló</translation></message>
+    <message><source>Built-in recorded prompts, no internet needed. Street names are not spoken.</source><translation>Beépített, előre felvett utasítások, internet nélkül is. Az utcaneveket nem mondja ki.</translation></message>
+    <message><source>This build has no recorded voice prompts.</source><translation>Ebben a verzióban nincsenek felvett hangutasítások.</translation></message>
+    <message><source>Test voice</source><translation>Hang kipróbálása</translation></message>
     <message><source>My location</source><translation>Saját helyzetem</translation></message>
     <message><source>Home</source><translation>Otthon</translation></message>
     <message><source>Work</source><translation>Munkahely</translation></message>
@@ -109,6 +114,7 @@
 </context>
 <context>
     <name>Navigator</name>
+    <message><source>GPS signal restored.</source><translation>A GPS-jel helyreállt.</translation></message>
     <message><source>%1 m</source><translation>%1 m</translation></message>
     <message><source>%1 km</source><translation>%1 km</translation></message>
     <message><source>%1 min</source><translation>%1 perc</translation></message>
@@ -187,5 +193,9 @@
     <message><source>Favorite</source><translation>Kedvenc</translation></message>
     <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Ehhez a kedvenchez nincsenek mentett koordináták. Válassza ki újra a helyet, és mentse el.</translation></message>
     <message><source>Address not found: %1</source><translation>A cím nem található: %1</translation></message>
+</context>
+<context>
+    <name>VoiceGuide</name>
+    <message><source>In 300 meters, turn right.</source><translation>300 méter múlva forduljon jobbra.</translation></message>
 </context>
 </TS>

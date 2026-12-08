@@ -12,3 +12,15 @@ target_include_directories(polyline_tests PRIVATE
 )
 
 add_test(NAME polyline_tests COMMAND polyline_tests)
+
+add_executable(voiceprompt_tests voiceprompt_tests.cpp ../app/src/voiceprompt.cpp)
+target_compile_features(voiceprompt_tests PRIVATE cxx_std_11)
+target_include_directories(voiceprompt_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+target_compile_definitions(voiceprompt_tests PRIVATE
+    OBM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/.."
+)
+
+add_test(NAME voiceprompt_tests COMMAND voiceprompt_tests)

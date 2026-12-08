@@ -3,6 +3,7 @@
 #include "locationservice.hpp"
 #include "mapcontroller.hpp"
 #include "voiceguide.hpp"
+#include "voiceprompt.hpp"
 #include "bbportlog.hpp"
 
 #include <QDateTime>
@@ -39,6 +40,13 @@ QString spokenDistance(double m)
     return QCoreApplication::translate("Navigator", "%1 kilometers").arg(km, 0, 'f', km == int(km) ? 0 : 1).replace('.', ',');
 }
 
+QStringList toQt(const std::vector<std::string> &ids)
+{
+    QStringList out;
+    for (size_t i = 0; i < ids.size(); ++i) out << QString::fromLatin1(ids[i].c_str());
+    return out;
+}
+
 QString lowerFirst(const QString &s)
 {
     return s.isEmpty() ? s : s.left(1).toLower() + s.mid(1);
@@ -58,7 +66,7 @@ Navigator::Navigator(RouteClient *route, LocationService *loc, MapController *ma
     m_vibra(new bb::device::VibrationController(this)),
     m_active(false), m_arrived(false), m_degraded(false),
     m_segment(0), m_progressM(0), m_offCount(0), m_vibratedStep(-1),
-    m_voice(0), m_wasDegraded(false)
+    m_voice(0), m_wasDegraded(false), m_gpsWarned(false)
 {
     connect(m_loc, SIGNAL(updated()), this, SLOT(onFix()));
     connect(m_route, SIGNAL(routeChanged()), this, SLOT(onRouteChanged()));
@@ -77,6 +85,7 @@ void Navigator::start()
     m_vibratedStep = -1;
     m_spoken.clear();
     m_wasDegraded = false;
+    m_gpsWarned = false;
     m_sinceReroute.start();
     m_map->setNavigating(true);
     // No periodic refresh: Valhalla has no live traffic, so re-requesting the
@@ -85,16 +94,19 @@ void Navigator::start()
     bbportLog("[nav] avviata (" + m_route->mode() + ")");
     emit activeChanged();
     const QVector<RouteStep> &steps = m_route->routeSteps();
-    if (m_route->mode() == "TRANSIT") speakOnce("start", tr("Public transport route started."));
-    else speakOnce("start", tr("Route started.") + (steps.isEmpty() ? QString() : " " + steps.at(0).instruction));
+    if (m_route->mode() == "TRANSIT")
+        speakOnce("start", tr("Public transport route started."), QStringList() << "transit_started");
+    else
+        speakOnce("start", tr("Route started.") + (steps.isEmpty() ? QString() : " " + steps.at(0).instruction),
+                  QStringList() << "route_started");
     update();
 }
 
-void Navigator::speakOnce(const QString &key, const QString &text)
+void Navigator::speakOnce(const QString &key, const QString &text, const QStringList &clips)
 {
     if (!m_voice || m_spoken.contains(key)) return;
     m_spoken.insert(key);
-    m_voice->say(text);
+    m_voice->prompt(clips, text);
 }
 
 void Navigator::stop()
@@ -193,7 +205,8 @@ void Navigator::update()
         m_offCount = off > limit ? m_offCount + 1 : 0;
         if (m_offCount >= kOffRouteFixes && m_route->mode() != "TRANSIT") {
             m_offCount = 0;
-            if (m_sinceReroute.elapsed() >= kMinRerouteGapMs && m_voice) m_voice->say(tr("Recalculating route."));
+            if (m_sinceReroute.elapsed() >= kMinRerouteGapMs && m_voice)
+                m_voice->prompt(QStringList() << "recalculating", tr("Recalculating route."));
             requestReroute("fuori percorso");
         }
     }
@@ -204,7 +217,7 @@ void Navigator::update()
             m_arrived = true;
             m_refresh.stop();
             m_vibra->start(100, 600);
-            speakOnce("arrived", tr("You have arrived at your destination."));
+            speakOnce("arrived", tr("You have arrived at your destination."), QStringList() << "arrived");
             bbportLog("[nav] arrivato");
         }
         m_glyph = QString::fromUtf8("\u25c9");
@@ -224,7 +237,14 @@ void Navigator::update()
     double toNext = next >= 0 ? steps.at(next).startM - m_progressM : remaining;
     int current = next > 0 ? next - 1 : (next < 0 ? steps.size() - 1 : -1);
 
-    if (m_degraded && !m_wasDegraded) speakOnce(QString("gps%1").arg(qRound(m_progressM / 200)), tr("Weak GPS signal."));
+    if (m_degraded && !m_wasDegraded) {
+        const QString key = QString("gps%1").arg(qRound(m_progressM / 200));
+        if (!m_spoken.contains(key)) m_gpsWarned = true;
+        speakOnce(key, tr("Weak GPS signal."), QStringList() << "gps_weak");
+    } else if (!m_degraded && m_wasDegraded && m_gpsWarned) {
+        m_gpsWarned = false;
+        if (m_voice) m_voice->prompt(QStringList() << "gps_back", tr("GPS signal restored."));
+    }
     m_wasDegraded = m_degraded;
     // A step's identity that survives the 15 s reroutes of the same route:
     // its instruction plus its distance from the destination.
@@ -242,7 +262,7 @@ void Navigator::update()
                             .arg(s.vehicle).arg(s.headsign).arg(s.arrStop).arg(s.stops)
                             .arg(s.stops == 1 ? tr("stop") : tr("stops"));
         speakOnce("board:" + s.depStop + s.line, tr("Get off at %1 in %2 %3.")
-                  .arg(s.arrStop).arg(s.stops).arg(s.stops == 1 ? tr("stop") : tr("stops")));
+                  .arg(s.arrStop).arg(s.stops).arg(s.stops == 1 ? tr("stop") : tr("stops")), QStringList());
     } else if (next >= 0 && steps.at(next).transit && !m_degraded) {
         // Walking to the stop: say what to catch and when.
         const RouteStep &s = steps.at(next);
@@ -255,7 +275,7 @@ void Navigator::update()
             number.remove(QRegExp("^(M|Bus |Tram |Treno )"));
             speakOnce("stop:" + s.depStop + s.line, tr("At stop %1, take %2 %3 toward %4%5.")
                       .arg(s.depStop).arg(s.vehicle).arg(number).arg(s.headsign)
-                      .arg(s.depTime.isEmpty() ? QString() : tr(", at %1").arg(s.depTime)));
+                      .arg(s.depTime.isEmpty() ? QString() : tr(", at %1").arg(s.depTime)), QStringList());
         }
     } else if (m_degraded) {
         // Safety: an uncertain position must not drive precise instructions.
@@ -268,10 +288,22 @@ void Navigator::update()
         m_instruction = steps.at(next).instruction;
         // Spoken: once well before the manoeuvre, once right at it.
         const double farAt = driving ? 550 : 170, farMin = driving ? 200 : 60, nearAt = driving ? 120 : 30;
+        // Offline clips: "then" + the following manoeuvre when it comes
+        // right after this one.
+        std::string thenManeuver;
+        int thenExit = 0;
+        if (next + 1 < steps.size() && steps.at(next + 1).startM - steps.at(next).startM < 150) {
+            thenManeuver = steps.at(next + 1).maneuver.toStdString();
+            thenExit = steps.at(next + 1).roundaboutExit;
+        }
+        const std::string maneuver = steps.at(next).maneuver.toStdString();
+        const int exitNo = steps.at(next).roundaboutExit;
         if (toNext <= farAt && toNext >= farMin)
-            speakOnce("far:" + nextKey, tr("In %1, %2").arg(spokenDistance(toNext), lowerFirst(steps.at(next).instruction)));
+            speakOnce("far:" + nextKey, tr("In %1, %2").arg(spokenDistance(toNext), lowerFirst(steps.at(next).instruction)),
+                      toQt(VoicePrompt::manoeuvre(maneuver, exitNo, toNext, thenManeuver, thenExit)));
         else if (toNext <= nearAt)
-            speakOnce("near:" + nextKey, steps.at(next).instruction);
+            speakOnce("near:" + nextKey, steps.at(next).instruction,
+                      toQt(VoicePrompt::manoeuvre(maneuver, exitNo, -1, thenManeuver, thenExit)));
         double warnAt = m_route->mode() == "DRIVE" ? 80 : 25;
         if (toNext < warnAt && m_vibratedStep != next) {
             m_vibratedStep = next;
