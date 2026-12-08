@@ -47,6 +47,8 @@ public:
 
     Q_INVOKABLE void start();
     Q_INVOKABLE void stop();
+    // Recalculate from the current position now (keyboard R).
+    Q_INVOKABLE void reroute();
 
 signals:
     void activeChanged();
