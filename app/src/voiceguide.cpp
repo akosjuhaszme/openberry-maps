@@ -6,6 +6,10 @@
 #endif
 
 #include <QDir>
+#include <QLocale>
+#include <QtEndian>
+
+#include <cstring>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QNetworkAccessManager>
@@ -30,11 +34,32 @@ QString readLine(const QString &path)
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()).trimmed() : QString();
 }
 
+// 44-byte PCM WAV header, as OggOpusDecoder writes it.
+QByteArray wavHeader(int dataSize, int rate, int channels)
+{
+    QByteArray h(44, '\0');
+    uchar *p = reinterpret_cast<uchar *>(h.data());
+    memcpy(p, "RIFF", 4);
+    qToLittleEndian<quint32>(36 + dataSize, p + 4);
+    memcpy(p + 8, "WAVEfmt ", 8);
+    qToLittleEndian<quint32>(16, p + 16);
+    qToLittleEndian<quint16>(1, p + 20);
+    qToLittleEndian<quint16>(channels, p + 22);
+    qToLittleEndian<quint32>(rate, p + 24);
+    qToLittleEndian<quint32>(rate * channels * 2, p + 28);
+    qToLittleEndian<quint16>(channels * 2, p + 32);
+    qToLittleEndian<quint16>(16, p + 34);
+    memcpy(p + 36, "data", 4);
+    qToLittleEndian<quint32>(dataSize, p + 40);
+    return h;
+}
+
 } // namespace
 
 VoiceGuide::VoiceGuide(QObject *parent) :
     QObject(parent), m_nam(0), m_player(new MediaPlayer(this)),
-    m_enabled(false), m_playing(false), m_fileIndex(0)
+    m_enabled(false), m_playing(false), m_fileIndex(0), m_clipsAvailable(false),
+    m_rate(0), m_channels(0)
 {
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
@@ -47,9 +72,18 @@ VoiceGuide::VoiceGuide(QObject *parent) :
     while (m_server.endsWith('/')) m_server.chop(1);
     m_token = settings.value("voice/token",
                              readLine("/accounts/1000/shared/misc/berryassistant_token.txt")).toString().trimmed();
-    m_enabled = settings.value("voice/on", false).toBool();
+    // Clip language follows the UI language (main.cpp): Hungarian or English.
+    const QString lang = QLocale::system().name().left(2) == "hu" ? "hu" : "en";
+    m_clipDir = QDir::currentPath() + "/app/native/assets/voice/" + lang;
+    m_clipsAvailable = QFile::exists(clipPath("arrived"));
+    m_engine = settings.value("voice/engine", "clips").toString() == "server" ? "server" : "clips";
+    if (m_engine == "clips" && !m_clipsAvailable && serverConfigured()) m_engine = "server";
+    // Offline voice works out of the box, so guidance speaks by default.
+    m_enabled = settings.value("voice/on", true).toBool();
     connect(m_player, SIGNAL(playbackCompleted()), this, SLOT(onPlaybackCompleted()));
-    bbportLog(QString("[voice] %1").arg(available() ? "server configurato" : "server BerryAssistant non configurato: voce non disponibile"));
+    bbportLog(QString("[voice] engine %1, clip %2 (%3), server %4")
+                  .arg(m_engine).arg(m_clipsAvailable ? "ok" : "mancanti").arg(m_clipDir)
+                  .arg(serverConfigured() ? "configurato" : "non configurato"));
 }
 
 void VoiceGuide::configure(const QString &serverUrl, const QString &token)
@@ -65,6 +99,76 @@ void VoiceGuide::configure(const QString &serverUrl, const QString &token)
     settings.setValue("voice/serverUrl", m_server);
     settings.setValue("voice/token", m_token);
     emit configurationChanged();
+}
+
+void VoiceGuide::setEngine(const QString &engine)
+{
+    QString e = engine == "server" ? "server" : "clips";
+    if (e == m_engine) return;
+    m_engine = e;
+    QSettings().setValue("voice/engine", m_engine);
+    emit configurationChanged();
+}
+
+QString VoiceGuide::clipPath(const QString &id) const
+{
+    return m_clipDir + "/" + id + ".opus";
+}
+
+void VoiceGuide::prompt(const QStringList &clips, const QString &text)
+{
+    if (!m_enabled) return;
+    if (m_engine == "clips") {
+        if (!clips.isEmpty()) playClips(clips);
+    } else {
+        say(text);
+    }
+}
+
+void VoiceGuide::test()
+{
+    if (m_engine == "clips") {
+        playClips(QStringList() << "dist_300" << "turn_right" << "then" << "keep_left");
+    } else if (serverConfigured()) {
+        bool was = m_enabled;
+        m_enabled = true;
+        say(tr("In 300 meters, turn right."));
+        m_enabled = was;
+    }
+}
+
+void VoiceGuide::playClips(const QStringList &clips)
+{
+    if (!m_clipsAvailable) return;
+    if (m_reply) m_reply->abort();
+    QElapsedTimer t;
+    t.start();
+    QByteArray pcm;
+    for (int i = 0; i < clips.size(); ++i) {
+        const QString &id = clips.at(i);
+        if (!m_pcm.contains(id)) {
+            QFile f(clipPath(id));
+            QByteArray wav;
+            if (!f.open(QIODevice::ReadOnly) || !OggOpusDecoder::decodeToWav(f.readAll(), &wav) ||
+                wav.size() < 44) {
+                bbportLog("[voice] clip mancante o illeggibile: " + id);
+                continue;
+            }
+            const uchar *h = reinterpret_cast<const uchar *>(wav.constData());
+            int channels = qFromLittleEndian<quint16>(h + 22);
+            int rate = qFromLittleEndian<quint32>(h + 24);
+            if (m_rate == 0) { m_rate = rate; m_channels = channels; }
+            if (rate != m_rate || channels != m_channels) {
+                bbportLog(QString("[voice] clip %1: formato %2 Hz/%3 ch diverso").arg(id).arg(rate).arg(channels));
+                continue;
+            }
+            m_pcm.insert(id, wav.mid(44));
+        }
+        pcm += m_pcm.value(id);
+    }
+    if (pcm.isEmpty()) return;
+    bbportLog(QString("[voice] \"%1\" in %2 ms").arg(clips.join(" ")).arg(t.elapsed()));
+    playWav(wavHeader(pcm.size(), m_rate, m_channels) + pcm);
 }
 
 void VoiceGuide::setEnabled(bool on)
@@ -102,7 +206,7 @@ QString VoiceGuide::normalize(const QString &text)
 
 void VoiceGuide::say(const QString &text)
 {
-    if (!m_enabled || !available() || text.trimmed().isEmpty()) return;
+    if (!m_enabled || !serverConfigured() || text.trimmed().isEmpty()) return;
     const QString spoken = normalize(text);
     if (m_reply) m_reply->abort();   // an older prompt still downloading is stale now
 
@@ -144,6 +248,11 @@ void VoiceGuide::onReply()
     } else {
         wav = audio;   // the server's WAV fallback
     }
+    playWav(wav);
+}
+
+void VoiceGuide::playWav(const QByteArray &wav)
+{
     // Two alternating files: one may still be playing while the next is written.
     const QString path = QString("%1/openberrymaps_voice%2.wav").arg(QDir::homePath()).arg(m_fileIndex);
     m_fileIndex = 1 - m_fileIndex;

@@ -1,0 +1,62 @@
+{
+  "voices": {
+    "hu": {
+      "model": "hu/hu_HU/imre/medium/hu_HU-imre-medium",
+      "card": "https://huggingface.co/rhasspy/piper-voices/blob/main/hu/hu_HU/imre/medium/MODEL_CARD",
+      "license": "CC0 (dataset OHF-Voice/voice-datasets)"
+    },
+    "en": {
+      "model": "en/en_US/ljspeech/medium/en_US-ljspeech-medium",
+      "card": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/ljspeech/medium/MODEL_CARD",
+      "license": "Public domain (dataset LJ Speech)"
+    }
+  },
+  "phrases": {
+    "dist_50":    { "hu": "50 méter múlva",      "en": "In 50 metres" },
+    "dist_100":   { "hu": "100 méter múlva",     "en": "In 100 metres" },
+    "dist_150":   { "hu": "150 méter múlva",     "en": "In 150 metres" },
+    "dist_200":   { "hu": "200 méter múlva",     "en": "In 200 metres" },
+    "dist_300":   { "hu": "300 méter múlva",     "en": "In 300 metres" },
+    "dist_400":   { "hu": "400 méter múlva",     "en": "In 400 metres" },
+    "dist_500":   { "hu": "500 méter múlva",     "en": "In 500 metres" },
+    "dist_800":   { "hu": "800 méter múlva",     "en": "In 800 metres" },
+    "dist_1km":   { "hu": "Egy kilométer múlva", "en": "In one kilometre" },
+    "dist_1_5km": { "hu": "Másfél kilométer múlva", "en": "In one and a half kilometres" },
+    "dist_2km":   { "hu": "Két kilométer múlva", "en": "In two kilometres" },
+    "dist_3km":   { "hu": "Három kilométer múlva", "en": "In three kilometres" },
+    "dist_5km":   { "hu": "Öt kilométer múlva",  "en": "In five kilometres" },
+
+    "turn_left":    { "hu": "forduljon balra.",           "en": "turn left." },
+    "turn_right":   { "hu": "forduljon jobbra.",          "en": "turn right." },
+    "slight_left":  { "hu": "kanyarodjon enyhén balra.",  "en": "bear left." },
+    "slight_right": { "hu": "kanyarodjon enyhén jobbra.", "en": "bear right." },
+    "sharp_left":   { "hu": "forduljon élesen balra.",    "en": "turn sharp left." },
+    "sharp_right":  { "hu": "forduljon élesen jobbra.",   "en": "turn sharp right." },
+    "uturn":        { "hu": "forduljon vissza.",          "en": "make a U-turn." },
+    "keep_left":    { "hu": "tartson balra.",             "en": "keep left." },
+    "keep_right":   { "hu": "tartson jobbra.",            "en": "keep right." },
+    "ramp_left":    { "hu": "hajtson fel balra a felhajtóra.",  "en": "take the ramp on the left." },
+    "ramp_right":   { "hu": "hajtson fel jobbra a felhajtóra.", "en": "take the ramp on the right." },
+    "exit_left":    { "hu": "hajtson le balra a kijáraton.",    "en": "take the exit on the left." },
+    "exit_right":   { "hu": "hajtson le jobbra a kijáraton.",   "en": "take the exit on the right." },
+    "merge":        { "hu": "csatlakozzon a forgalomhoz.",      "en": "merge." },
+    "roundabout":   { "hu": "hajtson be a körforgalomba.",      "en": "enter the roundabout." },
+    "roundabout_exit_1": { "hu": "a körforgalomból hajtson ki az első kijáraton.",    "en": "at the roundabout, take the first exit." },
+    "roundabout_exit_2": { "hu": "a körforgalomból hajtson ki a második kijáraton.",  "en": "at the roundabout, take the second exit." },
+    "roundabout_exit_3": { "hu": "a körforgalomból hajtson ki a harmadik kijáraton.", "en": "at the roundabout, take the third exit." },
+    "roundabout_exit_4": { "hu": "a körforgalomból hajtson ki a negyedik kijáraton.", "en": "at the roundabout, take the fourth exit." },
+    "roundabout_exit_5": { "hu": "a körforgalomból hajtson ki az ötödik kijáraton.",  "en": "at the roundabout, take the fifth exit." },
+    "roundabout_exit_6": { "hu": "a körforgalomból hajtson ki a hatodik kijáraton.",  "en": "at the roundabout, take the sixth exit." },
+    "destination":       { "hu": "megérkezik az úti céljához.",         "en": "you will reach your destination." },
+    "destination_left":  { "hu": "az úti cél a bal oldalon lesz.",       "en": "your destination is on the left." },
+    "destination_right": { "hu": "az úti cél a jobb oldalon lesz.",      "en": "your destination is on the right." },
+
+    "then":            { "hu": "Majd",                              "en": "Then" },
+    "route_started":   { "hu": "Útvonal indítva.",                  "en": "Route started." },
+    "transit_started": { "hu": "Tömegközlekedési útvonal indítva.", "en": "Public transport route started." },
+    "recalculating":   { "hu": "Útvonal újratervezése.",            "en": "Recalculating route." },
+    "gps_weak":        { "hu": "Gyenge GPS-jel.",                   "en": "Weak GPS signal." },
+    "gps_back":        { "hu": "A GPS-jel helyreállt.",             "en": "GPS signal restored." },
+    "arrived":         { "hu": "Megérkezett az úti céljához.",      "en": "You have arrived at your destination." }
+  }
+}

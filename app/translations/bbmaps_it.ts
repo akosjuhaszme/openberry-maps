@@ -3,6 +3,11 @@
 <TS version="2.0" language="it_IT">
 <context>
     <name>main</name>
+    <message><source>Offline voice</source><translation>Voce offline</translation></message>
+    <message><source>TTS server</source><translation>Server TTS</translation></message>
+    <message><source>Built-in recorded prompts, no internet needed. Street names are not spoken.</source><translation>Messaggi registrati inclusi, senza internet. I nomi delle vie non vengono pronunciati.</translation></message>
+    <message><source>This build has no recorded voice prompts.</source><translation>Questa versione non contiene messaggi vocali registrati.</translation></message>
+    <message><source>Test voice</source><translation>Prova voce</translation></message>
     <message><source>My location</source><translation>La mia posizione</translation></message>
     <message><source>Home</source><translation>Casa</translation></message>
     <message><source>Work</source><translation>Lavoro</translation></message>
@@ -100,6 +105,7 @@
 </context>
 <context>
     <name>Navigator</name>
+    <message><source>GPS signal restored.</source><translation>Segnale GPS ripristinato.</translation></message>
     <message><source>%1 m</source><translation>%1 m</translation></message>
     <message><source>%1 km</source><translation>%1 km</translation></message>
     <message><source>%1 min</source><translation>%1 min</translation></message>
@@ -171,5 +177,9 @@
     <message><source>Favorite</source><translation>Preferito</translation></message>
     <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Questo preferito non ha coordinate salvate: scegli di nuovo il luogo e salvalo.</translation></message>
     <message><source>Address not found: %1</source><translation>Indirizzo non trovato: %1</translation></message>
+</context>
+<context>
+    <name>VoiceGuide</name>
+    <message><source>In 300 meters, turn right.</source><translation>Tra 300 metri, svolta a destra.</translation></message>
 </context>
 </TS>

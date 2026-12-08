@@ -16,3 +16,4 @@ package.config.ps1
 # Momentics/qmake build output and the packager's asset index
 arm/
 .assets.index
+.voice-models/

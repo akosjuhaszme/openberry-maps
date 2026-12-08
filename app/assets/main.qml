@@ -943,7 +943,6 @@ Page {
                             }
                         }
                         Container {
-                            visible: voice.available
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             topPadding: ui.du(1)
                             Label {
@@ -957,34 +956,62 @@ Page {
                                 onCheckedChanged: voice.enabled = checked
                             }
                         }
+                        SegmentedControl {
+                            Option {
+                                text: qsTr("Offline voice")
+                                value: "clips"
+                                selected: voice.engine == "clips"
+                            }
+                            Option {
+                                text: qsTr("TTS server")
+                                value: "server"
+                                selected: voice.engine == "server"
+                            }
+                            onSelectedValueChanged: voice.engine = selectedValue
+                        }
                         Label {
-                            visible: !voice.available
+                            visible: voice.engine == "clips"
+                            multiline: true
+                            text: voice.clipsAvailable ? qsTr("Built-in recorded prompts, no internet needed. Street names are not spoken.")
+                                                       : qsTr("This build has no recorded voice prompts.")
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
+                        }
+                        Label {
+                            visible: voice.engine == "server" && !voice.available
                             multiline: true
                             text: qsTr("Configure the TTS server URL and token to enable voice guidance.")
                             textStyle.base: SystemDefaults.TextStyles.SmallText
                         }
-                        Label {
-                            text: qsTr("TTS server base URL")
-                        }
-                        TextField {
-                            id: voiceServerUrl
-                            text: voice.serverUrl
-                            hintText: "https://server.example"
-                            input.submitKey: SubmitKey.Done
-                        }
-                        Label {
-                            text: qsTr("TTS server token")
-                        }
-                        TextField {
-                            id: voiceToken
-                            text: voice.token
-                            hintText: qsTr("Token")
-                            inputMode: TextFieldInputMode.Password
-                            input.submitKey: SubmitKey.Done
+                        Container {
+                            visible: voice.engine == "server"
+                            Label {
+                                text: qsTr("TTS server base URL")
+                            }
+                            TextField {
+                                id: voiceServerUrl
+                                text: voice.serverUrl
+                                hintText: "https://server.example"
+                                input.submitKey: SubmitKey.Done
+                            }
+                            Label {
+                                text: qsTr("TTS server token")
+                            }
+                            TextField {
+                                id: voiceToken
+                                text: voice.token
+                                hintText: qsTr("Token")
+                                inputMode: TextFieldInputMode.Password
+                                input.submitKey: SubmitKey.Done
+                            }
+                            Button {
+                                text: qsTr("Save voice settings")
+                                onClicked: voice.configure(voiceServerUrl.text, voiceToken.text)
+                            }
                         }
                         Button {
-                            text: qsTr("Save voice settings")
-                            onClicked: voice.configure(voiceServerUrl.text, voiceToken.text)
+                            text: qsTr("Test voice")
+                            enabled: voice.available
+                            onClicked: voice.test()
                         }
                         Header { title: qsTr("Location") }
                         Container {

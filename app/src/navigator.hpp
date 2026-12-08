@@ -6,6 +6,7 @@
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QSet>
+#include <QStringList>
 
 class RouteClient;
 class LocationService;
@@ -61,7 +62,9 @@ private:
     bool matchPosition(double *offRouteM);
     void requestReroute(const char *why);
     static QString glyphFor(const QString &maneuver);
-    void speakOnce(const QString &key, const QString &text);
+    // Says a prompt once per trip: clip ids for the offline voice, text for
+    // the TTS server.
+    void speakOnce(const QString &key, const QString &text, const QStringList &clips);
 
     RouteClient *m_route;
     LocationService *m_loc;
@@ -77,6 +80,7 @@ private:
     VoiceGuide *m_voice;
     QSet<QString> m_spoken;     // prompts already said on this trip
     bool m_wasDegraded;
+    bool m_gpsWarned;       // "weak GPS" was said; say "restored" once it is back
     QString m_glyph, m_distanceText, m_instruction, m_remainingText;
 };
 

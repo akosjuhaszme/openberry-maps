@@ -77,6 +77,7 @@ add_executable(OpenBerryMaps
     src/tls/tlsnetworkaccessmanager.cpp
     src/tls/tlsnetworkreply.cpp
     src/voiceguide.cpp
+    src/voiceprompt.cpp
     src/wificache.cpp
     ../third_party/qrcodegen/qrcodegen.c
     ${MOC_SOURCES}

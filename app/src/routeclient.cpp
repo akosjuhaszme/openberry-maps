@@ -39,15 +39,27 @@ QString directionsLanguage()
 
 QString maneuverName(int type)
 {
+    // Valhalla maneuver types (docs: turn-by-turn API, "maneuver types").
     switch (type) {
-    case 2: case 10: case 18: case 20: case 23: return "TURN_RIGHT";
-    case 3: case 15: case 19: case 21: case 24: return "TURN_LEFT";
+    case 2: case 10: return "TURN_RIGHT";
+    case 3: case 15: return "TURN_LEFT";
     case 9: return "SLIGHT_RIGHT";
     case 16: return "SLIGHT_LEFT";
     case 11: return "SHARP_RIGHT";
     case 14: return "SHARP_LEFT";
     case 12: case 13: return "UTURN";
-    case 26: case 27: return "ROUNDABOUT";
+    case 4: return "DESTINATION";
+    case 5: return "DESTINATION_RIGHT";
+    case 6: return "DESTINATION_LEFT";
+    case 18: return "RAMP_RIGHT";
+    case 19: return "RAMP_LEFT";
+    case 20: return "EXIT_RIGHT";
+    case 21: return "EXIT_LEFT";
+    case 23: return "KEEP_RIGHT";
+    case 24: return "KEEP_LEFT";
+    case 25: case 37: case 38: return "MERGE";
+    case 26: return "ROUNDABOUT";
+    case 27: return "ROUNDABOUT_EXIT";
     default: return "STRAIGHT";
     }
 }
@@ -285,6 +297,7 @@ void RouteClient::onReply()
         if (step.instruction.isEmpty())
             step.instruction = maneuver.value("verbal_pre_transition_instruction").toString();
         step.maneuver = maneuverName(maneuver.value("type").toInt());
+        step.roundaboutExit = maneuver.value("roundabout_exit_count").toInt();
         step.startM = maneuver.value("begin_shape_index").toInt();
         step.lengthM = maneuver.value("length").toDouble() * 1000.0;
         step.transit = false;

@@ -1,0 +1,47 @@
+name: Voice clips
+
+# Regenerates app/assets/voice/<lang>/*.opus from tools/voice/phrases.json
+# with Piper and commits them to the branch it ran on (issue #41). The normal
+# .bar build only packages the committed clips and needs no network.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [dev]
+    paths:
+      - tools/voice/**
+      - .github/workflows/voice-clips.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voice-clips-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clips:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Piper and ffmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install piper-tts==1.3.0
+      - uses: actions/cache@v4
+        with:
+          path: .voice-models
+          key: piper-${{ hashFiles('tools/voice/phrases.json') }}
+          restore-keys: piper-
+      - name: Generate clips
+        run: python3 tools/voice/generate_clips.py
+      - name: Commit clips
+        run: |
+          git add app/assets/voice
+          if git diff --cached --quiet; then echo "clips unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Regenerate voice clips (tools/voice/generate_clips.py)"
+          git push origin HEAD:${{ github.ref_name }}
