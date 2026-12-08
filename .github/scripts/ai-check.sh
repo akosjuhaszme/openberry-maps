@@ -29,6 +29,7 @@ badsrc=$(grep -nE 'source:\s*"[^"]*\.qml"' app/assets/*.qml 2>/dev/null | grep -
 if [ -n "$badsrc" ]; then
   echo "ERROR: QML sources must use the asset:/// prefix:"; echo "$badsrc"; fail=1
 fi
+bash .github/scripts/qml-lint.sh || fail=1
 [ "$fail" -eq 0 ] && echo "ok"
 
 section "Host tests"
