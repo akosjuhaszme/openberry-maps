@@ -109,6 +109,14 @@ void Navigator::speakOnce(const QString &key, const QString &text, const QString
     m_voice->prompt(clips, text);
 }
 
+void Navigator::reroute()
+{
+    if (!m_active || m_route->mode() == "TRANSIT") return;
+    if (m_sinceReroute.elapsed() < kMinRerouteGapMs || !m_loc->hasFix()) return;
+    if (m_voice) m_voice->prompt(QStringList() << "recalculating", tr("Recalculating route."));
+    requestReroute("manuale");
+}
+
 void Navigator::stop()
 {
     if (!m_active) return;

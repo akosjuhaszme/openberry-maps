@@ -217,10 +217,61 @@ Page {
 
     // Zoom keys suggested by the guidelines; pinch and double tap are the
     // on-screen alternatives.
+    // Passport keyboard: the app can be driven without touching the screen
+    // (car mount). Page shortcuts do not fire while a text field has focus.
     shortcuts: [
         Shortcut { key: "i"; onTriggered: map.zoomIn() },
-        Shortcut { key: "o"; onTriggered: map.zoomOut() }
+        Shortcut { key: "o"; onTriggered: map.zoomOut() },
+        // N: start guidance on the shown route; while guiding, follow my position again.
+        Shortcut {
+            key: "n"
+            onTriggered: {
+                if (nav.active) map.locateMe();
+                else if (routing.hasRoute && !routing.busy && !page.searching) nav.start();
+            }
+        },
+        // E: end guidance.
+        Shortcut {
+            key: "e"
+            onTriggered: {
+                if (!nav.active) return;
+                var arrived = nav.arrived;
+                nav.stop();
+                if (arrived) page.closeRoute();
+            }
+        },
+        Shortcut { key: "v"; onTriggered: if (voice.available) voice.enabled = !voice.enabled },
+        Shortcut { key: "h"; onTriggered: map.headingUp = !map.headingUp },
+        // R: recalculate from here (guiding), or plan the shown route again.
+        Shortcut {
+            key: "r"
+            onTriggered: {
+                if (nav.active) nav.reroute();
+                else if (routing.hasRoute && !page.searching) page.replanRoute();
+            }
+        },
+        // Space: the list of directions.
+        Shortcut {
+            key: "Space"
+            onTriggered: {
+                if (stepsSheet.opened) stepsSheet.close();
+                else if (routing.hasRoute && !page.searching) stepsSheet.open();
+            }
+        },
+        // 1-5: pick a search result (after leaving the text field).
+        Shortcut { key: "1"; onTriggered: page.pickSuggestion(0) },
+        Shortcut { key: "2"; onTriggered: page.pickSuggestion(1) },
+        Shortcut { key: "3"; onTriggered: page.pickSuggestion(2) },
+        Shortcut { key: "4"; onTriggered: page.pickSuggestion(3) },
+        Shortcut { key: "5"; onTriggered: page.pickSuggestion(4) }
     ]
+
+    function pickSuggestion(i) {
+        if (!page.searching || i >= sugModel.size()) return;
+        var item = sugModel.data([i]);
+        if (item.fav) places.openFavorite(item.favId);
+        else places.choose(i);
+    }
 
     onCreationCompleted: {
         Application.themeSupport.setPrimaryColor(Color.create("#1a73e8"));
@@ -1297,7 +1348,7 @@ Page {
                         Header { title: qsTr("Keyboard") }
                         Label {
                             multiline: true
-                            text: qsTr("S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result")
+                            text: qsTr("S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions")
                         }
                         Header {
                             title: qsTr("Support the project")
