@@ -157,6 +157,11 @@
     <message><source>Ferry</source><translation>Komp</translation></message>
     <message><source>Walk</source><translation>Gyalog</translation></message>
     <message><source>Walk to %1</source><translation>Séta ide: %1</translation></message>
+    <message><source>Walk to your destination</source><translation>Gyalog a célig</translation></message>
+    <message><source>Coach</source><translation>Távolsági busz</translation></message>
+    <message><source>Cable car</source><translation>Sikló/Libegő</translation></message>
+    <message><source>Plane</source><translation>Repülő</translation></message>
+    <message><source>Transit</source><translation>Közösségi közlekedés</translation></message>
     <message><source>%1 %2</source><translation>%1 %2</translation></message>
     <message><source>stop</source><translation>megálló</translation></message>
     <message><source>stops</source><translation>megálló</translation></message>
