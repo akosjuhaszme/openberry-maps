@@ -45,6 +45,25 @@ QString normalizedBaseUrl(const QString &setting, const char *defaultUrl)
     return url;
 }
 
+QVariantMap nominatimFeature(const QVariantMap &res)
+{
+    QString displayName = res.value("display_name").toString();
+    QString name = res.value("name").toString();
+    if (name.isEmpty()) name = displayName.section(',', 0, 0).trimmed();
+    QString address = displayName.section(',', 1).trimmed();
+
+    QVariantMap result;
+    result["main"] = name;
+    result["secondary"] = address;
+    result["name"] = name;
+    result["address"] = displayName;
+    result["lat"] = res.value("lat").toDouble();
+    result["lon"] = res.value("lon").toDouble();
+    result["osm_type"] = res.value("osm_type");
+    result["osm_id"] = res.value("osm_id");
+    return result;
+}
+
 QVariantMap photonFeature(const QVariantMap &feature)
 {
     QVariantMap properties = feature.value("properties").toMap();
@@ -96,6 +115,9 @@ PlacesClient::PlacesClient(QObject *parent) :
     m_debounce.setSingleShot(true);
     m_debounce.setInterval(kDebounceMs);
     connect(&m_debounce, SIGNAL(timeout()), this, SLOT(sendAutocomplete()));
+    m_acTimeout.setSingleShot(true);
+    m_acTimeout.setInterval(6000);
+    connect(&m_acTimeout, SIGNAL(timeout()), this, SLOT(onAutocompleteTimeout()));
     m_reverseTimer.setSingleShot(true);
     connect(&m_reverseTimer, SIGNAL(timeout()), this, SLOT(sendReverseGeocode()));
 }
@@ -150,6 +172,7 @@ void PlacesClient::sendAutocomplete()
     req.setRawHeader("User-Agent", kUserAgent);
     m_acReply = m_nam->get(req);
     connect(m_acReply, SIGNAL(finished()), this, SLOT(onAutocompleteReply()));
+    m_acTimeout.start();
     setBusy(true);
 }
 
@@ -160,6 +183,7 @@ void PlacesClient::onAutocompleteReply()
     r->deleteLater();
     if (r != m_acReply) return;          // superseded by a newer query
     m_acReply = 0;
+    m_acTimeout.stop();
     if (r->error() == QNetworkReply::OperationCanceledError) {
         setBusy(false);
         return;
@@ -177,6 +201,70 @@ void PlacesClient::onAutocompleteReply()
     m_suggestions.clear();
     for (int i = 0; i < list.size(); ++i) {
         QVariantMap item = photonFeature(list.at(i).toMap());
+        if (!item.isEmpty()) m_suggestions << item;
+    }
+    emit suggestionsChanged();
+}
+
+void PlacesClient::onAutocompleteTimeout()
+{
+    if (m_acReply && m_acReply->isRunning()) {
+        m_acReply->abort();
+        m_resend = false;
+        setBusy(false);
+        emit error(tr("The search service is slow. Press Enter to search."));
+    }
+}
+
+void PlacesClient::searchNow(const QString &text)
+{
+    QString q = text.trimmed();
+    if (q.isEmpty()) return;
+
+    if (m_lastNominatimRequest.isValid()) {
+        qint64 elapsed = m_lastNominatimRequest.msecsTo(QDateTime::currentDateTime());
+        if (elapsed < 1000) return;
+    }
+
+    m_debounce.stop();
+    if (m_acReply) m_acReply->abort();
+
+    QUrl url(normalizedBaseUrl("services/nominatimBaseUrl", kNominatimUrl) + "/search");
+    url.addQueryItem("q", q);
+    url.addQueryItem("format", "jsonv2");
+    url.addQueryItem("limit", "5");
+    url.addQueryItem("addressdetails", "1");
+    if (m_haveBias) {
+        QString viewbox = QString("%1,%2,%3,%4")
+                .arg(m_biasLon - 0.5).arg(m_biasLat + 0.5)
+                .arg(m_biasLon + 0.5).arg(m_biasLat - 0.5);
+        url.addQueryItem("viewbox", viewbox);
+    }
+
+    QNetworkRequest req(url);
+    req.setRawHeader("User-Agent", kUserAgent);
+    m_lastNominatimRequest = QDateTime::currentDateTime();
+    QNetworkReply *r = m_nam->get(req);
+    connect(r, SIGNAL(finished()), this, SLOT(onSearchReply()));
+    setBusy(true);
+}
+
+void PlacesClient::onSearchReply()
+{
+    QNetworkReply *r = qobject_cast<QNetworkReply *>(sender());
+    if (!r) return;
+    r->deleteLater();
+    setBusy(false);
+    int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status != 200) {
+        emit error(networkMessage(r));
+        return;
+    }
+    bb::data::JsonDataAccess jda;
+    QVariantList list = jda.loadFromBuffer(r->readAll()).toList();
+    m_suggestions.clear();
+    for (int i = 0; i < list.size(); ++i) {
+        QVariantMap item = nominatimFeature(list.at(i).toMap());
         if (!item.isEmpty()) m_suggestions << item;
     }
     emit suggestionsChanged();
