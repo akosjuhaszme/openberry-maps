@@ -77,6 +77,8 @@
     <message><source>Navigation</source><translation>Navigazione</translation></message>
     <message><source>Valhalla service address</source><translation>Indirizzo del servizio Valhalla</translation></message>
     <message><source>Transitous service address</source><translation>Indirizzo del servizio Transitous</translation></message>
+    <message><source>BKK API key (optional, Budapest real-time departures)</source><translation>Chiave API BKK (opzionale, partenze in tempo reale Budapest)</translation></message>
+    <message><source>Key from opendata.bkk.hu</source><translation>Chiave da opendata.bkk.hu</translation></message>
     <message><source>Public transport data:</source><translation>Dati sul trasporto pubblico:</translation></message>
     <message><source>Transitous sources</source><translation>Fonti Transitous</translation></message>
     <message><source>Save</source><translation>Salva</translation></message>

@@ -1187,6 +1187,25 @@ Page {
                             textFormat: TextFormat.Html
                             content.flags: TextContentFlag.ActiveText
                         }
+                        Label {
+                            text: qsTr("BKK API key (optional, Budapest real-time departures)")
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            TextField {
+                                id: bkkApiKeyField
+                                text: routing.bkkApiKey
+                                hintText: qsTr("Key from opendata.bkk.hu")
+                                inputMode: TextFieldInputMode.Password
+                                input.submitKey: SubmitKey.Done
+                                input.onSubmitted: routing.bkkApiKey = text
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            }
+                            Button {
+                                text: qsTr("Save")
+                                onClicked: routing.bkkApiKey = bkkApiKeyField.text
+                            }
+                        }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             topPadding: ui.du(1)

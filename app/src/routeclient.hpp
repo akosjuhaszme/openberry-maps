@@ -102,6 +102,7 @@ private:
     QPointer<QNetworkReply> m_reply;
     QString m_baseUrl;
     QString m_transitBaseUrl;
+    QString m_bkkApiKey;
     bool m_busy;
     QString m_mode;
     double m_toLat, m_toLon;
