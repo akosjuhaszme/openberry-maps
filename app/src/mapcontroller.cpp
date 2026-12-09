@@ -163,6 +163,10 @@ MapController::MapController(QObject *parent) :
     m_loadingTimer.setInterval(3000);
     connect(&m_loadingTimer, SIGNAL(timeout()), this, SLOT(onLoadingTimeout()));
 
+    m_resumeFollowTimer.setSingleShot(true);
+    m_resumeFollowTimer.setInterval(8000);
+    connect(&m_resumeFollowTimer, SIGNAL(timeout()), this, SLOT(onResumeFollow()));
+
     connect(m_loc, SIGNAL(updated()), this, SLOT(onLocationUpdated()));
     connect(m_loc, SIGNAL(statusChanged()), this, SIGNAL(locationStatusChanged()));
     connect(m_loc->networkLocator()->submitter(), SIGNAL(changed()), this, SIGNAL(contributeChanged()));
@@ -217,6 +221,14 @@ void MapController::setStyleMode(const QString &mode)
 bool MapController::contributeData() const { return m_loc->networkLocator()->submitter()->enabled(); }
 void MapController::setContributeData(bool on) { m_loc->networkLocator()->submitter()->setEnabled(on); }
 int MapController::contributedCount() const { return m_loc->networkLocator()->submitter()->sentTotal(); }
+
+void MapController::onResumeFollow()
+{
+    if (m_navigating && !m_following && m_loc->hasFix() && !m_pinching && !m_flinging) {
+        setFollowing(true);
+        centerOnLocation();
+    }
+}
 
 void MapController::updateStyle()
 {
@@ -539,6 +551,7 @@ void MapController::onTileReady(const QString &key, const QString &fileUrl, cons
 void MapController::panStart()
 {
     m_settleTimer.stop();
+    if (m_resumeFollowTimer.isActive()) m_resumeFollowTimer.start();
     setFollowing(false);   // the user takes over the map
 }
 
@@ -607,6 +620,7 @@ void MapController::pinchStart(float x, float y)
     if (m_flinging || !m_zoomLayer) return;
     relayout();               // commit any pending translation first
     m_pinching = true;
+    if (m_resumeFollowTimer.isActive()) m_resumeFollowTimer.start();
     setFollowing(false);
     m_pinchX = x;
     m_pinchY = y;
@@ -755,6 +769,9 @@ void MapController::setFollowing(bool on)
 {
     if (on == m_following) return;
     m_following = on;
+    bbportLog(QString("[map] follow %1").arg(on ? "on" : "off"));
+    if (!on && m_navigating) m_resumeFollowTimer.start();
+    else if (on) m_resumeFollowTimer.stop();
     updateForeground();   // 1 s updates only while the map follows the dot
     emit locationStateChanged();
 }
@@ -979,7 +996,10 @@ void MapController::setNavigating(bool on)
 {
     if (on == m_navigating) return;
     m_navigating = on;
-    if (!on) setRouteProgress(-1, 0, 0);
+    if (!on) {
+        setRouteProgress(-1, 0, 0);
+        m_resumeFollowTimer.stop();
+    }
     // Screen stays on while guiding; normal timeout afterwards.
     Application::instance()->mainWindow()->setScreenIdleMode(
         on ? ScreenIdleMode::KeepAwake : ScreenIdleMode::Normal);
@@ -1248,6 +1268,10 @@ void MapController::setHeadingUp(bool on)
     if (m_navigating) {
         applyCameraTransform();
         relayout();
+    }
+    if (m_navigating && !m_following && m_loc->hasFix()) {
+        setFollowing(true);
+        centerOnLocation();
     }
     emit headingUpChanged();
 }
