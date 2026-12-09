@@ -157,6 +157,11 @@
     <message><source>Ferry</source><translation>Traghetto</translation></message>
     <message><source>Walk</source><translation>A piedi</translation></message>
     <message><source>Walk to %1</source><translation>Cammina fino a %1</translation></message>
+    <message><source>Walk to your destination</source><translation>A piedi fino a destinazione</translation></message>
+    <message><source>Coach</source><translation>Autobus extraurbano</translation></message>
+    <message><source>Cable car</source><translation>Funicolare/Funivia</translation></message>
+    <message><source>Plane</source><translation>Aereo</translation></message>
+    <message><source>Transit</source><translation>Trasporto pubblico</translation></message>
     <message><source>%1 %2</source><translation>%1 %2</translation></message>
     <message><source>stop</source><translation>fermata</translation></message>
     <message><source>stops</source><translation>fermate</translation></message>
