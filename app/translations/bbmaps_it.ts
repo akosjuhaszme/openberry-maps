@@ -207,4 +207,11 @@
     <name>VoiceGuide</name>
     <message><source>In 300 meters, turn right.</source><translation>Tra 300 metri, svolta a destra.</translation></message>
 </context>
+<context>
+    <name>BkkClient</name>
+    <message>
+        <source>BKK real-time data unavailable (HTTP %1).</source>
+        <translation>Dati in tempo reale BKK non disponibili (HTTP %1).</translation>
+    </message>
+</context>
 </TS>

@@ -16,6 +16,7 @@ set_target_properties(mbedtls3 PROPERTIES C_STANDARD 99 C_EXTENSIONS ON)
 
 qt4_wrap_cpp(MOC_SOURCES
     src/beaconsubmitter.hpp
+    src/bkkclient.hpp
     src/invokehandler.hpp
     src/locationservice.hpp
     src/bpscompass.hpp
@@ -62,6 +63,7 @@ add_custom_target(OpenBerryMapsTranslations DEPENDS ${TRANSLATION_QM_FILES})
 
 add_executable(OpenBerryMaps
     src/beaconsubmitter.cpp
+    src/bkkclient.cpp
     src/bpscompass.cpp
     src/invokehandler.cpp
     src/lanes.cpp
