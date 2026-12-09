@@ -5,6 +5,7 @@
 #include "navigator.hpp"
 #include "voiceguide.hpp"
 #include "invokehandler.hpp"
+#include "bkkclient.hpp"
 #include "bbportlog.hpp"
 
 #include <bb/cascades/Application>
@@ -48,6 +49,8 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     MapController map;
     PlacesClient places;
     RouteClient routing;
+    BkkClient bkk;
+    QObject::connect(&routing, SIGNAL(bkkApiKeyChanged()), &bkk, SLOT(onKeyChanged()));
     Navigator nav(&routing, map.locationService(), &map);
     VoiceGuide voice;
     nav.setVoice(&voice);
@@ -58,6 +61,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     qml->setContextProperty("map", &map);
     qml->setContextProperty("places", &places);
     qml->setContextProperty("routing", &routing);
+    qml->setContextProperty("bkk", &bkk);
     qml->setContextProperty("nav", &nav);
     qml->setContextProperty("voice", &voice);
     qml->setContextProperty("invoker", &invoker);

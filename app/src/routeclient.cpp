@@ -164,6 +164,7 @@ bool transitItinerary(const QVariantMap &itinerary, QVector<QPointF> *points,
         step.arrTime = transitTime(leg.value("endTime"));
         step.stops = leg.value("intermediateStops").toList().size();
         step.color = color;
+        step.depPoint = QPointF(from.value("lon").toDouble(), from.value("lat").toDouble());
         step.maneuver = "STRAIGHT";
         step.startM = cumulative->isEmpty() ? 0 : cumulative->last();
         step.lengthM = 0;
@@ -232,6 +233,19 @@ void RouteClient::setBaseUrl(const QString &url)
     m_baseUrl = normalized;
     QSettings().setValue("routing/baseUrl", m_baseUrl);
     emit baseUrlChanged();
+}
+
+QVariantMap RouteClient::firstTransitLeg() const
+{
+    QVariantMap m;
+    for (int i = 0; i < m_steps.size(); ++i) {
+        if (!m_steps.at(i).transit) continue;
+        m["line"] = m_steps.at(i).line;
+        m["lat"] = m_steps.at(i).depPoint.y();
+        m["lon"] = m_steps.at(i).depPoint.x();
+        break;
+    }
+    return m;
 }
 
 void RouteClient::setTransitBaseUrl(const QString &url)
