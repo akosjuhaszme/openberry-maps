@@ -145,6 +145,7 @@ private slots:
     void onLockStateChanged(bb::platform::DeviceLockState::Type state);
     void onLoadingTimeout();
     void updateStyle();
+    void onResumeFollow();
 
 private:
     void relayout();
@@ -243,6 +244,7 @@ private:
     bool m_night;
     QTimer m_styleTimer;
     QTimer m_loadingTimer;
+    QTimer m_resumeFollowTimer;
     bool m_loading;
     qint64 m_lastToastMs;
 };
