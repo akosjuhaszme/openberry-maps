@@ -185,6 +185,7 @@
 <context>
     <name>PlacesClient</name>
     <message><source>Search service unavailable. Check your Wi-Fi or mobile data connection.</source><translation>Servizio di ricerca non disponibile: controlla Wi-Fi o rete dati.</translation></message>
+    <message><source>The search service is slow. Press Enter to search.</source><translation>Il servizio di ricerca è lento. Premi Invio per cercare.</translation></message>
     <message><source>Too many requests. Wait a moment and try again.</source><translation>Troppe richieste: attendi qualche istante e riprova.</translation></message>
     <message><source>Search failed (HTTP %1). Try again.</source><translation>Ricerca non riuscita (HTTP %1), riprova.</translation></message>
     <message><source>No address found here</source><translation>Nessun indirizzo trovato qui</translation></message>

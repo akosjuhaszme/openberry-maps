@@ -684,7 +684,7 @@ Page {
                             text: qsTr("Start")
                             appearance: ControlAppearance.Primary
                             // Guidance follows the GPS: only from "La mia posizione".
-                            enabled: routing.hasRoute && !routing.busy && page.originIsMe && routing.mode != "TRANSIT"
+                            enabled: routing.hasRoute && !routing.busy && page.originIsMe
                             layoutProperties: StackLayoutProperties { spaceQuota: 2 }
                             onClicked: nav.start()
                         }

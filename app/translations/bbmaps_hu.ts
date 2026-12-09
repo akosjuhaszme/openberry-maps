@@ -185,6 +185,7 @@
 <context>
     <name>PlacesClient</name>
     <message><source>Search service unavailable. Check your Wi-Fi or mobile data connection.</source><translation>A keresési szolgáltatás nem érhető el. Ellenőrizze a Wi-Fi- vagy mobiladat-kapcsolatot.</translation></message>
+    <message><source>The search service is slow. Press Enter to search.</source><translation>A keresőszolgáltatás lassú. A kereséshez nyomja meg az Entert.</translation></message>
     <message><source>Too many requests. Wait a moment and try again.</source><translation>Túl sok kérés. Várjon egy kicsit, majd próbálja újra.</translation></message>
     <message><source>Search failed (HTTP %1). Try again.</source><translation>A keresés nem sikerült (HTTP %1). Próbálja újra.</translation></message>
     <message><source>No address found here</source><translation>Itt nem található cím</translation></message>
