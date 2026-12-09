@@ -99,6 +99,8 @@
     <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions</source><translation>S  keresés\nI  nagyítás\nO  kicsinyítés\nM  saját helyzet\nEnter (kereséskor)  első találat\n1-5 (a találati listában, a szövegmezőn kívül)  találat kiválasztása\nN  navigáció indítása; navigáció közben saját helyzet követése\nE  navigáció befejezése\nR  útvonal újratervezése\nV  hang be/ki\nH  menetirány felül / észak felül\nSzóköz  útvonal lépései</translation></message>
     <message><source>Data</source><translation>Adatok</translation></message>
     <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Térkép: %1.\nKeresés és címadatok: Photon és OpenStreetMap. Útvonalak: Valhalla; tömegközlekedés: Transitous.</translation></message>
+    <message><source>Live (BKK): </source><translation>Élő (BKK): </translation></message>
+    <message><source>Data: BKK</source><translation>Adatok: BKK</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
