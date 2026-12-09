@@ -34,6 +34,7 @@ struct RouteStep
     QString depStop, depTime, arrStop, arrTime;   // local times "22:25"
     int stops;
     QColor color;
+    QPointF depPoint;   // boarding stop (lon, lat), transit only
     QVariantList lanes;
 };
 
@@ -63,6 +64,8 @@ public:
 
     QString bkkApiKey() const;
     void setBkkApiKey(const QString &key);
+
+    Q_INVOKABLE QVariantMap firstTransitLeg() const;
 
     // mode: DRIVE | WALK | BICYCLE | TRANSIT
     Q_INVOKABLE void plan(double fromLat, double fromLon, double toLat, double toLon, const QString &mode);

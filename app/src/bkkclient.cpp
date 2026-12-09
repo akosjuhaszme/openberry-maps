@@ -9,11 +9,13 @@
 #include <QNetworkRequest>
 #include <QUrl>
 #include <QDateTime>
+#include <QSettings>
 #include <bb/data/JsonDataAccess>
 
 BkkClient::BkkClient(QObject *parent) :
     QObject(parent), m_nam(0)
 {
+    onKeyChanged();
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
 #else
@@ -24,6 +26,11 @@ BkkClient::BkkClient(QObject *parent) :
 void BkkClient::setApiKey(const QString &key)
 {
     m_apiKey = key;
+}
+
+void BkkClient::onKeyChanged()
+{
+    m_apiKey = QSettings().value("services/bkkApiKey").toString().trimmed();
 }
 
 void BkkClient::departuresAt(double lat, double lon, const QString &routeShortName)

@@ -19,6 +19,9 @@ public:
 
     Q_INVOKABLE void departuresAt(double lat, double lon, const QString &routeShortName);
 
+public slots:
+    void onKeyChanged();
+
 signals:
     void departuresReady(const QVariantList &list);
     void error(const QString &message);
