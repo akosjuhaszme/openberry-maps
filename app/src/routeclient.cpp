@@ -216,6 +216,7 @@ RouteClient::RouteClient(QObject *parent) :
         QString normalized = normalizedBaseUrl(savedBaseUrl);
         if (!normalized.isEmpty()) m_transitBaseUrl = normalized;
     }
+    m_bkkApiKey = QSettings().value("services/bkkApiKey").toString();
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
 #else
@@ -241,6 +242,20 @@ void RouteClient::setTransitBaseUrl(const QString &url)
     m_transitBaseUrl = normalized;
     QSettings().setValue("transit/baseUrl", m_transitBaseUrl);
     emit transitBaseUrlChanged();
+}
+
+QString RouteClient::bkkApiKey() const
+{
+    return m_bkkApiKey;
+}
+
+void RouteClient::setBkkApiKey(const QString &key)
+{
+    QString trimmed = key.trimmed();
+    if (trimmed == m_bkkApiKey) return;
+    m_bkkApiKey = trimmed;
+    QSettings().setValue("services/bkkApiKey", m_bkkApiKey);
+    emit bkkApiKeyChanged();
 }
 
 QString RouteClient::summary() const
