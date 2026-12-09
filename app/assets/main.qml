@@ -669,6 +669,29 @@ Page {
                             textStyle.base: SystemDefaults.TextStyles.TitleText
                             textStyle.color: Color.White
                         }
+                        Label {
+                            id: bkkLabel
+                            visible: text != ""
+                            text: ""
+                            multiline: true
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
+                            onCreationCompleted: {
+                                routing.routeChanged.connect(function () {
+                                    bkkLabel.text = "";
+                                    if (routing.mode != "TRANSIT" || !routing.hasRoute) return;
+                                    var leg = routing.firstTransitLeg();
+                                    if (!leg.line || leg.lat < 47.35 || leg.lat > 47.62 || leg.lon < 18.92 || leg.lon > 19.34) return;
+                                    bkk.departuresAt(leg.lat, leg.lon, leg.line);
+                                });
+                                bkk.departuresReady.connect(function (list) {
+                                    if (list.length == 0) { bkkLabel.text = ""; return; }
+                                    var parts = [];
+                                    for (var i = 0; i < list.length; ++i)
+                                        parts.push(list[i].minutes + " min" + (list[i].delayed ? "!" : ""));
+                                    bkkLabel.text = qsTr("Live (BKK): ") + parts.join(", ") + "  ·  " + qsTr("Data: BKK");
+                                });
+                            }
+                        }
                         ActivityIndicator {
                             running: routing.busy
                             visible: routing.busy

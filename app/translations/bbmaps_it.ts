@@ -99,6 +99,8 @@
     <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions</source><translation>S  cerca\nI  ingrandisci\nO  riduci\nM  la mia posizione\nInvio (nella ricerca)  primo risultato\n1-5 (elenco risultati, fuori dal campo di testo)  scegli un risultato\nN  avvia la navigazione; durante la guida segui la mia posizione\nE  termina la navigazione\nR  ricalcola il percorso\nV  voce sì/no\nH  direzione in alto / nord in alto\nSpazio  elenco delle indicazioni</translation></message>
     <message><source>Data</source><translation>Dati</translation></message>
     <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla; trasporto pubblico: Transitous.</translation></message>
+    <message><source>Live (BKK): </source><translation>Dal vivo (BKK): </translation></message>
+    <message><source>Data: BKK</source><translation>Dati: BKK</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
