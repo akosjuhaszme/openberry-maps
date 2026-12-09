@@ -997,8 +997,9 @@ Page {
                     verticalAlignment: VerticalAlignment.Center
                     input.submitKey: SubmitKey.Search
                     input.onSubmitted: {
-                        // Enter = first (nearest) suggestion.
+                        // Enter = first (nearest) suggestion, or immediate search.
                         if (sugModel.size() > 0) places.choose(0);
+                        else places.searchNow(text);
                     }
                     onTextChanging: {
                         if (text.trim() == "") page.showFavorites();
