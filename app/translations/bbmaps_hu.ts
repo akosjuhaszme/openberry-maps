@@ -208,3 +208,10 @@
     <message><source>In 300 meters, turn right.</source><translation>300 méter múlva forduljon jobbra.</translation></message>
 </context>
 </TS>
+<context>
+    <name>BkkClient</name>
+    <message>
+        <source>BKK real-time data unavailable (HTTP %1).</source>
+        <translation>A BKK valós idejű adatai nem érhetők el (HTTP %1).</translation>
+    </message>
+</context>
