@@ -61,6 +61,15 @@ file(WRITE "${TRANSLATION_QRC}" "${TRANSLATION_QRC_CONTENT}")
 qt4_add_resources(TRANSLATION_RESOURCES "${TRANSLATION_QRC}")
 add_custom_target(OpenBerryMapsTranslations DEPENDS ${TRANSLATION_QM_FILES})
 
+# Built-in BKK FUTAR API key: injected by CI from the BKK_API_KEY repository
+# secret (env OBM_BKK_API_KEY) into a generated header, never committed.
+# Empty when the secret is absent (forks, local builds): users can still
+# enter their own key in Settings.
+set(OBM_BKK_KEY "$ENV{OBM_BKK_API_KEY}")
+string(REGEX REPLACE "[^A-Za-z0-9-]" "" OBM_BKK_KEY "${OBM_BKK_KEY}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/generated/bkk_default_key.h"
+    "#define OBM_BKK_DEFAULT_KEY \"${OBM_BKK_KEY}\"\n")
+
 add_executable(OpenBerryMaps
     src/beaconsubmitter.cpp
     src/bkkclient.cpp
@@ -92,6 +101,7 @@ target_compile_definitions(OpenBerryMaps PRIVATE BBPORT_HAVE_NATIVE_TLS)
 target_compile_options(OpenBerryMaps PRIVATE -fno-use-cxa-atexit)
 target_include_directories(OpenBerryMaps PRIVATE
     src
+    "${CMAKE_CURRENT_BINARY_DIR}/generated"
     src/tls
     "$ENV{QNX_TARGET}/usr/include/qt4/QtGui"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtNetwork"
