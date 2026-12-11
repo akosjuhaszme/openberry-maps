@@ -1312,7 +1312,7 @@ Page {
                             content.flags: TextContentFlag.ActiveText
                         }
                         Label {
-                            text: qsTr("BKK API key (optional, Budapest real-time departures)")
+                            text: qsTr("Own BKK API key (optional; the built-in key is used if empty)")
                         }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
