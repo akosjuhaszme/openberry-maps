@@ -714,6 +714,7 @@ Page {
                     SegmentedControl {
                         id: modeControl
                         visible: false
+                        visible: false
                         Option { text: qsTr("Car"); value: "DRIVE" }
                         Option { text: qsTr("Walk"); value: "WALK" }
                         Option { text: qsTr("Bicycle"); value: "BICYCLE" }
