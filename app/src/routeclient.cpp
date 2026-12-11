@@ -120,6 +120,16 @@ QString transitTime(const QVariant &value)
     return time.toLocalTime().toString("HH:mm");
 }
 
+// Minutes between MOTIS "startTime" and "scheduledStartTime" (both ISO strings
+// in the same zone). Returns 0 when either is missing or invalid.
+int transitDelayMinutes(const QVariant &actual, const QVariant &scheduled)
+{
+    QDateTime a = QDateTime::fromString(actual.toString().left(19), "yyyy-MM-dd'T'HH:mm:ss");
+    QDateTime s = QDateTime::fromString(scheduled.toString().left(19), "yyyy-MM-dd'T'HH:mm:ss");
+    if (!a.isValid() || !s.isValid()) return 0;
+    return static_cast<int>(s.secsTo(a) / 60);
+}
+
 QString coordinates(double lat, double lon)
 {
     return QString::number(lat, 'f', 6) + "," + QString::number(lon, 'f', 6);
@@ -162,6 +172,11 @@ bool transitItinerary(const QVariantMap &itinerary, QVector<QPointF> *points,
         step.depTime = transitTime(leg.value("startTime"));
         step.arrStop = to.value("name").toString();
         step.arrTime = transitTime(leg.value("endTime"));
+        if (!walking && leg.value("realTime").toBool()) {
+            int late = transitDelayMinutes(leg.value("startTime"), leg.value("scheduledStartTime"));
+            if (late > 0)
+                step.depTime += QString::fromLatin1(" (+%1)").arg(late);
+        }
         step.stops = leg.value("intermediateStops").toList().size();
         step.color = color;
         step.depPoint = QPointF(from.value("lon").toDouble(), from.value("lat").toDouble());
