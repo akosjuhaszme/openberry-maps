@@ -23,6 +23,7 @@ qt4_wrap_cpp(MOC_SOURCES
     src/mapcontroller.hpp
     src/navigator.hpp
     src/networklocator.hpp
+    src/osmnoteclient.hpp
     src/placesclient.hpp
     src/routeclient.hpp
     src/tilefetcher.hpp
@@ -82,6 +83,7 @@ add_executable(OpenBerryMaps
     src/navigator.cpp
     src/networklocator.cpp
     src/oggopusdecoder.cpp
+    src/osmnoteclient.cpp
     src/placesclient.cpp
     src/routeclient.cpp
     src/tilefetcher.cpp

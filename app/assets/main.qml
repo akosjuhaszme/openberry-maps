@@ -198,6 +198,12 @@ Page {
             ActionBar.placement: ActionBarPlacement.InOverflow
             onTriggered: saveDialog.show()
         },
+        ActionItem {
+            title: qsTr("Report map error")
+            enabled: page.placeShown
+            ActionBar.placement: ActionBarPlacement.InOverflow
+            onTriggered: notePrompt.show()
+        },
         InvokeActionItem {
             title: qsTr("Share")
             enabled: page.placeShown
@@ -344,6 +350,14 @@ Page {
                 map.showPin(lat, lon, true);
             }
             page.showPlace(name, address, lat, lon);
+        });
+        osmNotes.noteCreated.connect(function (url) {
+            toast.body = qsTr("Thank you, note sent to OpenStreetMap");
+            toast.show();
+        });
+        osmNotes.error.connect(function (text) {
+            toast.body = text;
+            toast.show();
         });
     }
 
@@ -611,8 +625,96 @@ Page {
                 }
                 Container {
                     visible: !page.routeCollapsed
+                    // Travel mode as four big tiles (icon + name). The hidden
+                    // SegmentedControl below keeps the selected mode for the rest of the page.
+                    Container {
+                        layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                        horizontalAlignment: HorizontalAlignment.Fill
+                        bottomMargin: ui.du(1)
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 0 ? Color.White : Color.create("#d8dadd")
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 0 } ]
+                            Label {
+                                text: "🚗"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Car")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 0 ? Color.create("#1a73e8") : Color.Black
+                            }
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            leftMargin: ui.du(1)
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 1 ? Color.White : Color.create("#d8dadd")
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 1 } ]
+                            Label {
+                                text: "🚶"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Walk")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 1 ? Color.create("#1a73e8") : Color.Black
+                            }
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            leftMargin: ui.du(1)
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 2 ? Color.White : Color.create("#d8dadd")
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 2 } ]
+                            Label {
+                                text: "🚲"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Bicycle")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 2 ? Color.create("#1a73e8") : Color.Black
+                            }
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.TopToBottom }
+                            layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            leftMargin: ui.du(1)
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            topPadding: ui.du(1)
+                            bottomPadding: ui.du(1)
+                            background: modeControl.selectedIndex == 3 ? Color.White : Color.create("#d8dadd")
+                            gestureHandlers: [ TapHandler { onTapped: modeControl.selectedIndex = 3 } ]
+                            Label {
+                                text: "🚌"
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.base: SystemDefaults.TextStyles.BigText
+                            }
+                            Label {
+                                text: qsTr("Transit")
+                                horizontalAlignment: HorizontalAlignment.Center
+                                textStyle.color: modeControl.selectedIndex == 3 ? Color.create("#1a73e8") : Color.Black
+                            }
+                        }
+                    }
                     SegmentedControl {
                         id: modeControl
+                        visible: false
+                        visible: false
                         Option { text: qsTr("Car"); value: "DRIVE" }
                         Option { text: qsTr("Walk"); value: "WALK" }
                         Option { text: qsTr("Bicycle"); value: "BICYCLE" }
@@ -1355,6 +1457,18 @@ Page {
                 if (result != SystemUiResult.ConfirmButtonSelection) return;
                 var name = inputFieldTextEntry().trim();
                 places.saveCurrent("fav", name != "" ? name : qsTr("Favorite"), page.placeLat, page.placeLon);
+            }
+        },
+        // Report map error to OSM.
+        SystemPrompt {
+            id: notePrompt
+            title: qsTr("Report a map error")
+            body: qsTr("Describe what is wrong here, e.g. one-way street, no entry, wrong name. The note is public on OpenStreetMap.")
+            confirmButton.label: qsTr("Report")
+            onFinished: {
+                if (result != SystemUiResult.ConfirmButtonSelection) return;
+                var text = inputFieldTextEntry().trim();
+                if (text != "") osmNotes.createNote(page.placeLat, page.placeLon, text);
             }
         },
         // Active Frame during guidance (720x720 devices: 310x211, title footer

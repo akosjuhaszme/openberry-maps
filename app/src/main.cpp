@@ -5,6 +5,7 @@
 #include "navigator.hpp"
 #include "voiceguide.hpp"
 #include "invokehandler.hpp"
+#include "osmnoteclient.hpp"
 #include "bkkclient.hpp"
 #include "bbportlog.hpp"
 
@@ -54,6 +55,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     Navigator nav(&routing, map.locationService(), &map);
     VoiceGuide voice;
     nav.setVoice(&voice);
+    OsmNoteClient osmNotes;
     // Created before the event loop: an invocation that launched the app is delivered to it.
     InvokeHandler invoker(&places);
 
@@ -65,6 +67,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     qml->setContextProperty("nav", &nav);
     qml->setContextProperty("voice", &voice);
     qml->setContextProperty("invoker", &invoker);
+    qml->setContextProperty("osmNotes", &osmNotes);
     logQmlErrors(qml);
     AbstractPane *root = qml->createRootObject<AbstractPane>();
     if (!root) {
