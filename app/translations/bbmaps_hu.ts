@@ -77,6 +77,8 @@
     <message><source>Navigation</source><translation>Navigáció</translation></message>
     <message><source>Valhalla service address</source><translation>Valhalla szolgáltatás címe</translation></message>
     <message><source>Transitous service address</source><translation>Transitous szolgáltatás címe</translation></message>
+    <message><source>BKK API key (optional, Budapest real-time departures)</source><translation>BKK API-kulcs (opcionális, budapesti valós idejű indulások)</translation></message>
+    <message><source>Key from opendata.bkk.hu</source><translation>Kulcs az opendata.bkk.hu oldalról</translation></message>
     <message><source>Public transport data:</source><translation>Tömegközlekedési adatok:</translation></message>
     <message><source>Transitous sources</source><translation>Transitous-adatforrások</translation></message>
     <message><source>Save</source><translation>Mentés</translation></message>
@@ -102,6 +104,8 @@
     <message><source>Describe what is wrong here, e.g. one-way street, no entry, wrong name. The note is public on OpenStreetMap.</source><translation>Írja le, mi a hiba itt, pl. egyirányú utca, behajtani tilos, rossz név. A megjegyzés nyilvános az OpenStreetMapen.</translation></message>
     <message><source>Report</source><translation>Jelentés</translation></message>
     <message><source>Thank you, note sent to OpenStreetMap</source><translation>Köszönjük, a megjegyzés elküldve az OpenStreetMapnek</translation></message>
+    <message><source>Live (BKK): </source><translation>Élő (BKK): </translation></message>
+    <message><source>Data: BKK</source><translation>Adatok: BKK</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
@@ -162,6 +166,11 @@
     <message><source>Ferry</source><translation>Komp</translation></message>
     <message><source>Walk</source><translation>Gyalog</translation></message>
     <message><source>Walk to %1</source><translation>Séta ide: %1</translation></message>
+    <message><source>Walk to your destination</source><translation>Gyalog a célig</translation></message>
+    <message><source>Coach</source><translation>Távolsági busz</translation></message>
+    <message><source>Cable car</source><translation>Sikló/Libegő</translation></message>
+    <message><source>Plane</source><translation>Repülő</translation></message>
+    <message><source>Transit</source><translation>Közösségi közlekedés</translation></message>
     <message><source>%1 %2</source><translation>%1 %2</translation></message>
     <message><source>stop</source><translation>megálló</translation></message>
     <message><source>stops</source><translation>megálló</translation></message>
@@ -190,6 +199,7 @@
 <context>
     <name>PlacesClient</name>
     <message><source>Search service unavailable. Check your Wi-Fi or mobile data connection.</source><translation>A keresési szolgáltatás nem érhető el. Ellenőrizze a Wi-Fi- vagy mobiladat-kapcsolatot.</translation></message>
+    <message><source>The search service is slow. Press Enter to search.</source><translation>A keresőszolgáltatás lassú. A kereséshez nyomja meg az Entert.</translation></message>
     <message><source>Too many requests. Wait a moment and try again.</source><translation>Túl sok kérés. Várjon egy kicsit, majd próbálja újra.</translation></message>
     <message><source>Search failed (HTTP %1). Try again.</source><translation>A keresés nem sikerült (HTTP %1). Próbálja újra.</translation></message>
     <message><source>No address found here</source><translation>Itt nem található cím</translation></message>
@@ -207,5 +217,12 @@
 <context>
     <name>OsmNoteClient</name>
     <message><source>Failed to send note: %1</source><translation>A megjegyzés küldése nem sikerült: %1</translation></message>
+</context>
+<context>
+    <name>BkkClient</name>
+    <message>
+        <source>BKK real-time data unavailable (HTTP %1).</source>
+        <translation>A BKK valós idejű adatai nem érhetők el (HTTP %1).</translation>
+    </message>
 </context>
 </TS>

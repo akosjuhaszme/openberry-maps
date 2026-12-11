@@ -87,12 +87,19 @@ QString formatDuration(int secs)
 QString transitVehicleName(const QString &mode)
 {
     if (mode == "BUS") return QCoreApplication::translate("RouteClient", "Bus");
+    if (mode == "COACH") return QCoreApplication::translate("RouteClient", "Coach");
     if (mode == "TRAM") return QCoreApplication::translate("RouteClient", "Tram");
-    if (mode == "SUBWAY") return QCoreApplication::translate("RouteClient", "Metro");
-    if (mode == "RAIL" || mode == "SUBURBAN") return QCoreApplication::translate("RouteClient", "Train");
+    if (mode == "SUBWAY" || mode == "METRO") return QCoreApplication::translate("RouteClient", "Metro");
+    if (mode == "RAIL" || mode == "SUBURBAN" || mode == "REGIONAL_RAIL" ||
+        mode == "REGIONAL_FAST_RAIL" || mode == "LONG_DISTANCE" ||
+        mode == "HIGHSPEED_RAIL" || mode == "NIGHT_RAIL")
+        return QCoreApplication::translate("RouteClient", "Train");
     if (mode == "FERRY") return QCoreApplication::translate("RouteClient", "Ferry");
+    if (mode == "FUNICULAR" || mode == "AERIAL_LIFT" || mode == "CABLE_CAR")
+        return QCoreApplication::translate("RouteClient", "Cable car");
+    if (mode == "AIRPLANE") return QCoreApplication::translate("RouteClient", "Plane");
     if (mode == "WALK" || mode == "FOOT") return QCoreApplication::translate("RouteClient", "Walk");
-    return mode;
+    return QCoreApplication::translate("RouteClient", "Transit");
 }
 
 QString transitTime(const QVariant &value)
@@ -157,10 +164,16 @@ bool transitItinerary(const QVariantMap &itinerary, QVector<QPointF> *points,
         step.arrTime = transitTime(leg.value("endTime"));
         step.stops = leg.value("intermediateStops").toList().size();
         step.color = color;
+        step.depPoint = QPointF(from.value("lon").toDouble(), from.value("lat").toDouble());
         step.maneuver = "STRAIGHT";
         step.startM = cumulative->isEmpty() ? 0 : cumulative->last();
         step.lengthM = 0;
-        if (walking) step.instruction = QCoreApplication::translate("RouteClient", "Walk to %1").arg(step.arrStop);
+        if (walking) {
+            if (step.arrStop.isEmpty() || step.arrStop.toUpper() == "END")
+                step.instruction = QCoreApplication::translate("RouteClient", "Walk to your destination");
+            else
+                step.instruction = QCoreApplication::translate("RouteClient", "Walk to %1").arg(step.arrStop);
+        }
 
         int first = 0;
         if (!points->isEmpty() && !legPoints.isEmpty() &&
@@ -204,6 +217,7 @@ RouteClient::RouteClient(QObject *parent) :
         QString normalized = normalizedBaseUrl(savedBaseUrl);
         if (!normalized.isEmpty()) m_transitBaseUrl = normalized;
     }
+    m_bkkApiKey = QSettings().value("services/bkkApiKey").toString();
 #ifdef BBPORT_HAVE_NATIVE_TLS
     m_nam = new TlsNetworkAccessManager(this);
 #else
@@ -221,6 +235,19 @@ void RouteClient::setBaseUrl(const QString &url)
     emit baseUrlChanged();
 }
 
+QVariantMap RouteClient::firstTransitLeg() const
+{
+    QVariantMap m;
+    for (int i = 0; i < m_steps.size(); ++i) {
+        if (!m_steps.at(i).transit) continue;
+        m["line"] = m_steps.at(i).line;
+        m["lat"] = m_steps.at(i).depPoint.y();
+        m["lon"] = m_steps.at(i).depPoint.x();
+        break;
+    }
+    return m;
+}
+
 void RouteClient::setTransitBaseUrl(const QString &url)
 {
     QString normalized = url.trimmed().isEmpty() ? QString::fromLatin1(kDefaultTransitBaseUrl) :
@@ -229,6 +256,20 @@ void RouteClient::setTransitBaseUrl(const QString &url)
     m_transitBaseUrl = normalized;
     QSettings().setValue("transit/baseUrl", m_transitBaseUrl);
     emit transitBaseUrlChanged();
+}
+
+QString RouteClient::bkkApiKey() const
+{
+    return m_bkkApiKey;
+}
+
+void RouteClient::setBkkApiKey(const QString &key)
+{
+    QString trimmed = key.trimmed();
+    if (trimmed == m_bkkApiKey) return;
+    m_bkkApiKey = trimmed;
+    QSettings().setValue("services/bkkApiKey", m_bkkApiKey);
+    emit bkkApiKeyChanged();
 }
 
 QString RouteClient::summary() const
@@ -261,11 +302,16 @@ QVariantList RouteClient::stepsForUi() const
             QString line = s.line.isEmpty() ? s.lineName : s.line;
             QString instruction = s.vehicle;
             if (!line.isEmpty()) instruction += " " + line.section(' ', -1);
-            if (!s.lineName.isEmpty() && s.lineName != line)
+            if (!s.lineName.isEmpty() && s.lineName != line && s.lineName.length() <= 24)
                 instruction += QString::fromUtf8(" \u00b7 ") + s.lineName;
             if (!s.headsign.isEmpty()) instruction += QString::fromUtf8(" \u2192 ") + s.headsign;
             m["instruction"] = instruction;
-            m["distance"] = s.depTime + " " + s.depStop + QString::fromUtf8(" \u2192 ") + s.arrTime + " " + s.arrStop +
+
+            QString depStop = s.depStop;
+            if (depStop.toUpper() == "START") depStop = QString();
+
+            m["distance"] = s.depTime + (depStop.isEmpty() ? "" : " " + depStop) +
+                            QString::fromUtf8(" \u2192 ") + s.arrTime + " " + s.arrStop +
                             QString::fromUtf8(" \u00b7 ") + tr("%1 %2").arg(s.stops)
                                 .arg(s.stops == 1 ? tr("stop") : tr("stops"));
         } else {

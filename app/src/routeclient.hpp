@@ -34,6 +34,7 @@ struct RouteStep
     QString depStop, depTime, arrStop, arrTime;   // local times "22:25"
     int stops;
     QColor color;
+    QPointF depPoint;   // boarding stop (lon, lat), transit only
     QVariantList lanes;
 };
 
@@ -47,6 +48,7 @@ class RouteClient : public QObject
     Q_PROPERTY(QString mode READ mode NOTIFY routeChanged)
     Q_PROPERTY(QString baseUrl READ baseUrl WRITE setBaseUrl NOTIFY baseUrlChanged)
     Q_PROPERTY(QString transitBaseUrl READ transitBaseUrl WRITE setTransitBaseUrl NOTIFY transitBaseUrlChanged)
+    Q_PROPERTY(QString bkkApiKey READ bkkApiKey WRITE setBkkApiKey NOTIFY bkkApiKeyChanged)
 public:
     explicit RouteClient(QObject *parent = 0);
 
@@ -59,6 +61,11 @@ public:
     QString transitBaseUrl() const { return m_transitBaseUrl; }
     void setBaseUrl(const QString &url);
     void setTransitBaseUrl(const QString &url);
+
+    QString bkkApiKey() const;
+    void setBkkApiKey(const QString &key);
+
+    Q_INVOKABLE QVariantMap firstTransitLeg() const;
 
     // mode: DRIVE | WALK | BICYCLE | TRANSIT
     Q_INVOKABLE void plan(double fromLat, double fromLon, double toLat, double toLon, const QString &mode);
@@ -88,6 +95,7 @@ signals:
     void routeChanged();
     void baseUrlChanged();
     void transitBaseUrlChanged();
+    void bkkApiKeyChanged();
     void error(const QString &text);
 
 private slots:
@@ -102,6 +110,7 @@ private:
     QPointer<QNetworkReply> m_reply;
     QString m_baseUrl;
     QString m_transitBaseUrl;
+    QString m_bkkApiKey;
     bool m_busy;
     QString m_mode;
     double m_toLat, m_toLon;

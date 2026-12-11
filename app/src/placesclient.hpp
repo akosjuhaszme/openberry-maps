@@ -28,6 +28,7 @@ public:
     // Map center used to bias suggestions towards the visible area.
     Q_INVOKABLE void setBias(double lat, double lon);
     Q_INVOKABLE void autocomplete(const QString &text);   // debounced
+    Q_INVOKABLE void searchNow(const QString &text);      // immediate Nominatim search
     Q_INVOKABLE void choose(int index);                   // -> placeResolved()
     Q_INVOKABLE void cancel();                            // search closed
     Q_INVOKABLE void reverseGeocode(double lat, double lon); // -> placeResolved()
@@ -51,6 +52,8 @@ signals:
 private slots:
     void sendAutocomplete();
     void onAutocompleteReply();
+    void onAutocompleteTimeout();
+    void onSearchReply();
     void sendReverseGeocode();
     void onGeocodeReply();
     void onForwardGeocodeReply();
@@ -63,6 +66,7 @@ private:
     QNetworkAccessManager *m_nam;
     QString m_pendingText;
     QTimer m_debounce;
+    QTimer m_acTimeout;
     QTimer m_reverseTimer;
     QPointer<QNetworkReply> m_acReply;
     QString m_sentText;     // query of the request in flight

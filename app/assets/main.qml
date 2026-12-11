@@ -770,6 +770,29 @@ Page {
                             textStyle.base: SystemDefaults.TextStyles.TitleText
                             textStyle.color: Color.White
                         }
+                        Label {
+                            id: bkkLabel
+                            visible: text != ""
+                            text: ""
+                            multiline: true
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
+                            onCreationCompleted: {
+                                routing.routeChanged.connect(function () {
+                                    bkkLabel.text = "";
+                                    if (routing.mode != "TRANSIT" || !routing.hasRoute) return;
+                                    var leg = routing.firstTransitLeg();
+                                    if (!leg.line || leg.lat < 47.35 || leg.lat > 47.62 || leg.lon < 18.92 || leg.lon > 19.34) return;
+                                    bkk.departuresAt(leg.lat, leg.lon, leg.line);
+                                });
+                                bkk.departuresReady.connect(function (list) {
+                                    if (list.length == 0) { bkkLabel.text = ""; return; }
+                                    var parts = [];
+                                    for (var i = 0; i < list.length; ++i)
+                                        parts.push(list[i].minutes + " min" + (list[i].delayed ? "!" : ""));
+                                    bkkLabel.text = qsTr("Live (BKK): ") + parts.join(", ") + "  ·  " + qsTr("Data: BKK");
+                                });
+                            }
+                        }
                         ActivityIndicator {
                             running: routing.busy
                             visible: routing.busy
@@ -785,7 +808,7 @@ Page {
                             text: qsTr("Start")
                             appearance: ControlAppearance.Primary
                             // Guidance follows the GPS: only from "La mia posizione".
-                            enabled: routing.hasRoute && !routing.busy && page.originIsMe && routing.mode != "TRANSIT"
+                            enabled: routing.hasRoute && !routing.busy && page.originIsMe
                             layoutProperties: StackLayoutProperties { spaceQuota: 2 }
                             onClicked: nav.start()
                         }
@@ -1098,8 +1121,9 @@ Page {
                     verticalAlignment: VerticalAlignment.Center
                     input.submitKey: SubmitKey.Search
                     input.onSubmitted: {
-                        // Enter = first (nearest) suggestion.
+                        // Enter = first (nearest) suggestion, or immediate search.
                         if (sugModel.size() > 0) places.choose(0);
+                        else places.searchNow(text);
                     }
                     onTextChanging: {
                         if (text.trim() == "") page.showFavorites();
@@ -1286,6 +1310,25 @@ Page {
                                   "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
                             textFormat: TextFormat.Html
                             content.flags: TextContentFlag.ActiveText
+                        }
+                        Label {
+                            text: qsTr("BKK API key (optional, Budapest real-time departures)")
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            TextField {
+                                id: bkkApiKeyField
+                                text: routing.bkkApiKey
+                                hintText: qsTr("Key from opendata.bkk.hu")
+                                inputMode: TextFieldInputMode.Password
+                                input.submitKey: SubmitKey.Done
+                                input.onSubmitted: routing.bkkApiKey = text
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                            }
+                            Button {
+                                text: qsTr("Save")
+                                onClicked: routing.bkkApiKey = bkkApiKeyField.text
+                            }
                         }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }

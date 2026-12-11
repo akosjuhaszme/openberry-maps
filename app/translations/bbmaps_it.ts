@@ -77,6 +77,8 @@
     <message><source>Navigation</source><translation>Navigazione</translation></message>
     <message><source>Valhalla service address</source><translation>Indirizzo del servizio Valhalla</translation></message>
     <message><source>Transitous service address</source><translation>Indirizzo del servizio Transitous</translation></message>
+    <message><source>BKK API key (optional, Budapest real-time departures)</source><translation>Chiave API BKK (opzionale, partenze in tempo reale Budapest)</translation></message>
+    <message><source>Key from opendata.bkk.hu</source><translation>Chiave da opendata.bkk.hu</translation></message>
     <message><source>Public transport data:</source><translation>Dati sul trasporto pubblico:</translation></message>
     <message><source>Transitous sources</source><translation>Fonti Transitous</translation></message>
     <message><source>Save</source><translation>Salva</translation></message>
@@ -97,6 +99,8 @@
     <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions</source><translation>S  cerca\nI  ingrandisci\nO  riduci\nM  la mia posizione\nInvio (nella ricerca)  primo risultato\n1-5 (elenco risultati, fuori dal campo di testo)  scegli un risultato\nN  avvia la navigazione; durante la guida segui la mia posizione\nE  termina la navigazione\nR  ricalcola il percorso\nV  voce sì/no\nH  direzione in alto / nord in alto\nSpazio  elenco delle indicazioni</translation></message>
     <message><source>Data</source><translation>Dati</translation></message>
     <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla; trasporto pubblico: Transitous.</translation></message>
+    <message><source>Live (BKK): </source><translation>Dal vivo (BKK): </translation></message>
+    <message><source>Data: BKK</source><translation>Dati: BKK</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
@@ -157,6 +161,11 @@
     <message><source>Ferry</source><translation>Traghetto</translation></message>
     <message><source>Walk</source><translation>A piedi</translation></message>
     <message><source>Walk to %1</source><translation>Cammina fino a %1</translation></message>
+    <message><source>Walk to your destination</source><translation>A piedi fino a destinazione</translation></message>
+    <message><source>Coach</source><translation>Autobus extraurbano</translation></message>
+    <message><source>Cable car</source><translation>Funicolare/Funivia</translation></message>
+    <message><source>Plane</source><translation>Aereo</translation></message>
+    <message><source>Transit</source><translation>Trasporto pubblico</translation></message>
     <message><source>%1 %2</source><translation>%1 %2</translation></message>
     <message><source>stop</source><translation>fermata</translation></message>
     <message><source>stops</source><translation>fermate</translation></message>
@@ -185,6 +194,7 @@
 <context>
     <name>PlacesClient</name>
     <message><source>Search service unavailable. Check your Wi-Fi or mobile data connection.</source><translation>Servizio di ricerca non disponibile: controlla Wi-Fi o rete dati.</translation></message>
+    <message><source>The search service is slow. Press Enter to search.</source><translation>Il servizio di ricerca è lento. Premi Invio per cercare.</translation></message>
     <message><source>Too many requests. Wait a moment and try again.</source><translation>Troppe richieste: attendi qualche istante e riprova.</translation></message>
     <message><source>Search failed (HTTP %1). Try again.</source><translation>Ricerca non riuscita (HTTP %1), riprova.</translation></message>
     <message><source>No address found here</source><translation>Nessun indirizzo trovato qui</translation></message>
@@ -198,5 +208,12 @@
 <context>
     <name>VoiceGuide</name>
     <message><source>In 300 meters, turn right.</source><translation>Tra 300 metri, svolta a destra.</translation></message>
+</context>
+<context>
+    <name>BkkClient</name>
+    <message>
+        <source>BKK real-time data unavailable (HTTP %1).</source>
+        <translation>Dati in tempo reale BKK non disponibili (HTTP %1).</translation>
+    </message>
 </context>
 </TS>
