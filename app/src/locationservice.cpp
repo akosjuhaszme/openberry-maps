@@ -123,6 +123,10 @@ void LocationService::start()
     m_src->setPreferredPositioningMethods(QGeoPositionInfoSource::SatellitePositioningMethods);
     m_src->setProperty("provider", "gnss");
     m_src->setProperty("fixType", "gps_autonomous");
+    // Keep GPS fixes coming while the screen is locked (guidance in a pocket);
+    // needs the run_when_backgrounded permission. Without it BB10 pauses the
+    // source ~15 s after the lock (field log 2026-12-11).
+    m_src->setProperty("canRunInBackground", true);
     // No stationary detection: before the first fix it paused updates for good
     // with the phone lying still (the dot never appeared on the Q5), and
     // switching it on after the first fix (stop, set, start) left the Q10 with

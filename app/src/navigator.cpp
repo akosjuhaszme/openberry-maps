@@ -261,8 +261,10 @@ void Navigator::update()
 
     if (m_degraded && !m_wasDegraded) {
         const QString key = QString("gps%1").arg(qRound(m_progressM / 200));
-        if (!m_spoken.contains(key)) m_gpsWarned = true;
-        speakOnce(key, tr("Weak GPS signal."), QStringList() << "gps_weak");
+        if (m_route->mode() != "TRANSIT") {
+            if (!m_spoken.contains(key)) m_gpsWarned = true;
+            speakOnce(key, tr("Weak GPS signal."), QStringList() << "gps_weak");
+        }
     } else if (!m_degraded && m_wasDegraded && m_gpsWarned) {
         m_gpsWarned = false;
         if (m_voice) m_voice->prompt(QStringList() << "gps_back", tr("GPS signal restored."));
