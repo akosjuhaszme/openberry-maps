@@ -1,5 +1,6 @@
 #include "bkkclient.hpp"
 #include "bbportlog.hpp"
+#include "bkk_default_key.h"
 #ifdef BBPORT_HAVE_NATIVE_TLS
 #include "tlsnetworkaccessmanager.hpp"
 #endif
@@ -30,7 +31,10 @@ void BkkClient::setApiKey(const QString &key)
 
 void BkkClient::onKeyChanged()
 {
+    // The user's own key (Settings) wins; otherwise the key built in by CI.
     m_apiKey = QSettings().value("services/bkkApiKey").toString().trimmed();
+    if (m_apiKey.isEmpty())
+        m_apiKey = QString::fromLatin1(OBM_BKK_DEFAULT_KEY);
 }
 
 void BkkClient::departuresAt(double lat, double lon, const QString &routeShortName)
