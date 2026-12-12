@@ -1,4 +1,4 @@
-# Aider + free Gemini works on an issue unattended and opens/updates a draft PR.
+# Aider + free Gemini (with free Mistral/OpenRouter/Groq/BazaarLink fallbacks) works on an issue unattended and opens/updates a draft PR.
 # Trigger: the repo owner adds the "gemini" label to an issue. To retry, remove
 # and re-add the label: the branch gemini/issue-N is rebuilt from scratch and the
 # existing draft PR is updated. Notes for a retry go into the issue text.
@@ -77,9 +77,29 @@ jobs:
             printf -- '- name: gemini/%s\n  edit_format: diff-fenced\n  use_repo_map: true\n' "$m"; done >> /tmp/model-settings.yml
           for m in gemini-3.5-flash-lite gemini-3.1-flash-lite; do
             printf -- '- name: gemini/%s\n  edit_format: whole\n  use_repo_map: true\n' "$m"; done >> /tmp/model-settings.yml
+      - name: Find free non-Gemini fallback models (Mistral, OpenRouter, Groq, BazaarLink)
+        env:
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          BAZAARLINK_API_KEY: ${{ secrets.BAZAARLINK_API_KEY }}
+        run: |
+          bash .github/scripts/ai-fallbacks.sh /tmp/fallbacks.txt
+          # Append them to litellm's fallback list (after the last Gemini model), so a
+          # request that gets 429/503 from every Gemini model is retried on these.
+          awk 'NR==FNR { fb = fb "      - " $0 "\n"; next }
+               { print } /^      - gemini\/gemini-3\.1-flash-lite$/ && !done { printf "%s", fb; done = 1 }' \
+            /tmp/fallbacks.txt /tmp/model-settings.yml > /tmp/ms.yml && mv /tmp/ms.yml /tmp/model-settings.yml
+          sed -n '1,/^- name: gemini/p' /tmp/model-settings.yml | grep -E '^\s+- ' || true
       - name: Run aider on the issue (with automatic build check)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # BazaarLink is OpenAI-compatible: litellm's openai/<model> goes there
+          OPENAI_API_KEY: ${{ secrets.BAZAARLINK_API_KEY }}
+          OPENAI_API_BASE: https://api.bazaarlink.ai/v1
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
@@ -99,12 +119,21 @@ jobs:
                   --model-settings-file /tmp/model-settings.yml
                   --read .github/AI_CONVENTIONS.md --read .github/copilot-instructions.md
                   --test-cmd "bash .github/scripts/ai-check.sh" --auto-test)
-          bash /tmp/aider-gemini.sh "${common[@]}" --message-file /tmp/task.md || true
+          # Pick the main model once: the first Gemini model that answers, otherwise the
+          # first free fallback model (when Google is overloaded or the quota is gone).
+          if bash /tmp/aider-gemini.sh --dry-run | tee /tmp/pick.txt; then
+            main=$(sed -n 's/^Picked model: //p' /tmp/pick.txt)
+          else
+            main=$(head -n 1 /tmp/fallbacks.txt)
+          fi
+          if [ -z "$main" ]; then echo "::error::No Gemini or fallback model answered."; exit 0; fi
+          echo "Main model: $main"
+          aider "${common[@]}" --model "$main" --message-file /tmp/task.md || true
           # One more round if the check still fails after aider's own retries.
           if ! bash .github/scripts/ai-check.sh > /tmp/check.txt 2>&1; then
             { printf 'The build check still fails. Fix these errors (output of bash .github/scripts/ai-check.sh):\n\n'
               cat /tmp/check.txt; } > /tmp/fix.md
-            bash /tmp/aider-gemini.sh "${common[@]}" --message-file /tmp/fix.md || true
+            aider "${common[@]}" --model "$main" --message-file /tmp/fix.md || true
           fi
           # Safety net: commit edits aider wrote but did not commit itself.
           if [ -n "$(git status --porcelain)" ]; then
