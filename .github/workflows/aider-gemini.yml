@@ -121,11 +121,10 @@ jobs:
                   --test-cmd "bash .github/scripts/ai-check.sh" --auto-test)
           # Pick the main model once: the first Gemini model that answers, otherwise the
           # first free fallback model (when Google is overloaded or the quota is gone).
-          if bash /tmp/aider-gemini.sh --dry-run | tee /tmp/pick.txt; then
-            main=$(sed -n 's/^Picked model: //p' /tmp/pick.txt)
-          else
-            main=$(head -n 1 /tmp/fallbacks.txt)
-          fi
+          bash /tmp/aider-gemini.sh --dry-run > /tmp/pick.txt 2>&1 || true
+          cat /tmp/pick.txt
+          main=$(sed -n 's/^Picked model: //p' /tmp/pick.txt)
+          [ -n "$main" ] || main=$(head -n 1 /tmp/fallbacks.txt)
           if [ -z "$main" ]; then echo "::error::No Gemini or fallback model answered."; exit 0; fi
           echo "Main model: $main"
           aider "${common[@]}" --model "$main" --message-file /tmp/task.md || true
