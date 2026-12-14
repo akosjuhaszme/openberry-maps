@@ -78,3 +78,12 @@ target_include_directories(gpxwriter_tests PRIVATE
 )
 
 add_test(NAME gpxwriter_tests COMMAND gpxwriter_tests)
+
+add_executable(trackfilter_tests trackfilter_tests.cpp ../app/src/trackfilter.cpp ../app/src/gpsutils.cpp)
+target_compile_features(trackfilter_tests PRIVATE cxx_std_11)
+target_include_directories(trackfilter_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME trackfilter_tests COMMAND trackfilter_tests)
