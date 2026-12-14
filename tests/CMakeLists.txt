@@ -60,3 +60,12 @@ target_include_directories(timeformat_tests PRIVATE
 )
 
 add_test(NAME timeformat_tests COMMAND timeformat_tests)
+
+add_executable(gpxwriter_tests gpxwriter_tests.cpp ../app/src/gpxwriter.cpp)
+target_compile_features(gpxwriter_tests PRIVATE cxx_std_11)
+target_include_directories(gpxwriter_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME gpxwriter_tests COMMAND gpxwriter_tests)
