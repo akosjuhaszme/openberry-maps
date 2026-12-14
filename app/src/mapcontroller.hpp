@@ -112,6 +112,7 @@ public:
     // Guidance progress: the route before point (segment, fraction) is drawn
     // grey. metres = distance travelled, only used to throttle redraws.
     // segment < 0 clears it.
+    void setRouteBearing(double deg);   // -1 = unknown
     void setRouteProgress(int segment, double fraction, double metres);
     void setRoute(const QVector<QPointF> &lonLat, const QVector<QColor> &colors = QVector<QColor>(),
                   const QVector<bool> &walk = QVector<bool>());
@@ -235,6 +236,7 @@ private:
     bool m_navigating;
     bool m_headingUp;           // user setting (persisted)
     double m_bearing;           // degrees the map is turned (0 = north up); unbounded, no wrap jumps
+    double m_routeBearing;   // route direction ahead, -1 = unknown
     float m_anchorShift;        // px the map centre sits below the screen centre
     int m_zoomVotes;            // consecutive fixes asking for the same automatic zoom
     int m_zoomVoteLevel;

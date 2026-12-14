@@ -1,10 +1,13 @@
 #include "navigator.hpp"
+#include "routebearing.hpp"
 #include "routeclient.hpp"
 #include "locationservice.hpp"
 #include "mapcontroller.hpp"
 #include "voiceguide.hpp"
 #include "voiceprompt.hpp"
 #include "bbportlog.hpp"
+
+#include <vector>
 
 #include <QDateTime>
 #include <QCoreApplication>
@@ -88,6 +91,7 @@ void Navigator::start()
     m_gpsWarned = false;
     m_sinceReroute.start();
     m_tripTimer.start();
+    pushRouteBearing();
     m_map->setNavigating(true);
     // No periodic refresh: Valhalla has no live traffic, so re-requesting the
     // same route every few seconds would only load the public server.
@@ -141,6 +145,7 @@ void Navigator::onRouteChanged()
     m_segment = 0;
     m_offCount = 0;
     update();
+    pushRouteBearing();
 }
 
 void Navigator::onFix()
@@ -162,6 +167,18 @@ void Navigator::requestReroute(const char *why)
     // Moving: keep going the way we are heading (GPS course is good > 3 m/s).
     const double heading = m_loc->headingValid() && m_loc->speed() > 3.0 ? m_loc->heading() : -1;
     m_route->replan(m_loc->latitude(), m_loc->longitude(), heading);
+}
+
+void Navigator::pushRouteBearing()
+{
+    const QVector<QPointF> &pts = m_route->points();
+    const QVector<double> &cum = m_route->cumulative();
+    const int n = qMin(pts.size(), cum.size());
+    if (n < 2) { m_map->setRouteBearing(-1); return; }
+    std::vector<double> lats(n), lons(n), c(n);
+    for (int i = 0; i < n; ++i) { lats[i] = pts.at(i).y(); lons[i] = pts.at(i).x(); c[i] = cum.at(i); }
+    const double look = m_route->mode() == "DRIVE" ? 50.0 : 30.0;
+    m_map->setRouteBearing(RouteBearing::ahead(&lats[0], &lons[0], &c[0], n, m_progressM, look));
 }
 
 bool Navigator::matchPosition(double *offRouteM)
@@ -215,6 +232,7 @@ void Navigator::update()
             m_map->setRouteProgress(m_segment, len > 0 ? (m_progressM - cum.at(m_segment)) / len : 0, m_progressM);
         }
     }
+    if (matched && !m_degraded) pushRouteBearing();
 
     if (matched && !m_degraded) {
         double limit = qMax(kOffRouteMin, 2.0 * m_loc->accuracy());
