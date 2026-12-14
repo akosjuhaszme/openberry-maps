@@ -3,6 +3,7 @@
 #include "gpsutils.hpp"
 
 #include <cmath>
+#include <vector>
 
 namespace {
 
@@ -46,6 +47,27 @@ void appendUnsigned(unsigned long value, char *out, int outLen, int *pos)
         --count;
         appendChar(out, outLen, pos, digits[count]);
     }
+}
+
+struct Range {
+    int first;
+    int last;
+};
+
+double pointSegmentDistance2(double px, double py, double ax, double ay, double bx, double by)
+{
+    const double dx = bx - ax;
+    const double dy = by - ay;
+    const double len2 = dx * dx + dy * dy;
+    double t = 0.0;
+    if (len2 > 0.0) {
+        t = ((px - ax) * dx + (py - ay) * dy) / len2;
+        if (t < 0.0) t = 0.0;
+        if (t > 1.0) t = 1.0;
+    }
+    const double ex = px - (ax + t * dx);
+    const double ey = py - (ay + t * dy);
+    return ex * ex + ey * ey;
 }
 
 } // namespace
@@ -196,6 +218,78 @@ double distanceToPolylineMeters(double lat, double lon,
     if (outProjLat) *outProjLat = bestLat;
     if (outProjLon) *outProjLon = bestLon;
     return std::sqrt(bestDist2);
+}
+
+int simplifyDouglasPeucker(const double *lats, const double *lons, int n,
+                           double toleranceMeters, unsigned char *keep)
+{
+    if (!lats || !lons || !keep || n <= 0 ||
+        !(toleranceMeters >= 0.0 && toleranceMeters < 1e100))
+        return -1;
+
+    for (int i = 0; i < n; ++i) {
+        if (!validCoord(lats[i], lons[i]))
+            return -1;
+    }
+    for (int i = 0; i < n; ++i)
+        keep[i] = 0;
+
+    keep[0] = 1;
+    if (n == 1)
+        return 1;
+    keep[n - 1] = 1;
+
+    // Ranges on the stack never overlap, so it holds at most n - 1 entries:
+    // no overflow case, unlike a fixed-size array.
+    std::vector<Range> stack;
+    stack.reserve(64);
+    Range whole;
+    whole.first = 0;
+    whole.last = n - 1;
+    stack.push_back(whole);
+
+    int count = 2;
+    const double tolerance2 = toleranceMeters * toleranceMeters;
+    const double scaleY = kEarthRadiusM * kPi / 180.0;
+
+    while (!stack.empty()) {
+        const Range r = stack.back();
+        stack.pop_back();
+        if (r.last - r.first <= 1)
+            continue;
+
+        // Local plane projection around this section.
+        const double refLat = (lats[r.first] + lats[r.last]) * 0.5;
+        const double scaleX = scaleY * std::cos(toRadians(refLat));
+        const double bx = (lons[r.last] - lons[r.first]) * scaleX;
+        const double by = (lats[r.last] - lats[r.first]) * scaleY;
+
+        double maxDist2 = -1.0;
+        int maxIndex = -1;
+        for (int i = r.first + 1; i < r.last; ++i) {
+            const double px = (lons[i] - lons[r.first]) * scaleX;
+            const double py = (lats[i] - lats[r.first]) * scaleY;
+            const double d2 = pointSegmentDistance2(px, py, 0.0, 0.0, bx, by);
+            if (d2 > maxDist2) {
+                maxDist2 = d2;
+                maxIndex = i;
+            }
+        }
+
+        if (maxIndex >= 0 && maxDist2 > tolerance2) {
+            keep[maxIndex] = 1;
+            ++count;
+            Range left;
+            left.first = r.first;
+            left.last = maxIndex;
+            Range right;
+            right.first = maxIndex;
+            right.last = r.last;
+            stack.push_back(left);
+            stack.push_back(right);
+        }
+    }
+    return count;
 }
 
 } // namespace GpsUtils

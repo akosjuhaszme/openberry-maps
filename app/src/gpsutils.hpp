@@ -29,6 +29,13 @@ double distanceToPolylineMeters(double lat, double lon,
                                 const double *lats, const double *lons, int n,
                                 int *outSegIndex, double *outProjLat, double *outProjLon);
 
+// Douglas-Peucker simplification of a polyline (iterative, no recursion).
+// Sets keep[i] = 1 for points to keep, 0 otherwise; endpoints are always kept.
+// Returns the number of kept points, or -1 on NULL arrays, n <= 0, invalid
+// coordinates or a negative/NaN/huge tolerance.
+int simplifyDouglasPeucker(const double *lats, const double *lons, int n,
+                           double toleranceMeters, unsigned char *keep);
+
 } // namespace GpsUtils
 
 #endif /* GPSUTILS_HPP_ */

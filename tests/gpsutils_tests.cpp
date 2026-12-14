@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace {
 std::string fmt(double meters, int len = 32)
@@ -100,4 +101,51 @@ TEST_CASE("distance to polyline rejects bad input")
     CHECK(GpsUtils::distanceToPolylineMeters(90.0, 19.0, lats, lons, 2, 0, 0, 0) == -1.0);
     const double badLats[] = {47.5, 91.0};
     CHECK(GpsUtils::distanceToPolylineMeters(47.5, 19.0, badLats, lons, 2, 0, 0, 0) == -1.0);
+}
+
+TEST_CASE("Douglas-Peucker simplification")
+{
+    const double lats1[] = {47.5, 47.5, 47.5, 47.5};
+    const double lons1[] = {19.0, 19.001, 19.002, 19.003};
+    unsigned char keep[4];
+
+    // Straight line: only the endpoints stay.
+    CHECK(GpsUtils::simplifyDouglasPeucker(lats1, lons1, 4, 5.0, keep) == 2);
+    CHECK(keep[0] == 1);
+    CHECK(keep[1] == 0);
+    CHECK(keep[2] == 0);
+    CHECK(keep[3] == 1);
+
+    // Zigzag: every corner matters.
+    const double lats2[] = {47.5, 47.5, 47.51, 47.51};
+    const double lons2[] = {19.0, 19.01, 19.01, 19.02};
+    CHECK(GpsUtils::simplifyDouglasPeucker(lats2, lons2, 4, 10.0, keep) == 4);
+    CHECK((keep[0] & keep[1] & keep[2] & keep[3]) == 1);
+
+    // A 3 m wobble is dropped at 5 m tolerance, kept at 1 m.
+    const double lats3[] = {47.5, 47.500027, 47.5};
+    const double lons3[] = {19.0, 19.001, 19.002};
+    CHECK(GpsUtils::simplifyDouglasPeucker(lats3, lons3, 3, 5.0, keep) == 2);
+    CHECK(GpsUtils::simplifyDouglasPeucker(lats3, lons3, 3, 1.0, keep) == 3);
+
+    unsigned char single[1];
+    CHECK(GpsUtils::simplifyDouglasPeucker(lats1, lons1, 1, 5.0, single) == 1);
+    CHECK(single[0] == 1);
+    CHECK(GpsUtils::simplifyDouglasPeucker(lats1, lons1, 4, -1.0, keep) == -1);
+    CHECK(GpsUtils::simplifyDouglasPeucker(lats1, lons1, 4, std::sqrt(-1.0), keep) == -1);
+    CHECK(GpsUtils::simplifyDouglasPeucker(0, lons1, 4, 5.0, keep) == -1);
+}
+
+TEST_CASE("Douglas-Peucker on a long noisy route")
+{
+    const int n = 20000;
+    std::vector<double> la(n), lo(n);
+    std::vector<unsigned char> keep(n);
+    for (int i = 0; i < n; ++i) {
+        la[i] = 47.0 + i * 0.0001;
+        lo[i] = 19.0 + ((i % 2) ? 0.0001 : 0.0);  // ~7.5 m sideways sawtooth
+    }
+    const int kept = GpsUtils::simplifyDouglasPeucker(&la[0], &lo[0], n, 1.0, &keep[0]);
+    CHECK(kept == n);  // every tooth is above 1 m
+    CHECK(GpsUtils::simplifyDouglasPeucker(&la[0], &lo[0], n, 50.0, &keep[0]) == 2);
 }
