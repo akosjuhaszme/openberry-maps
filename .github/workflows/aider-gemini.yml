@@ -2,6 +2,10 @@
 # Trigger: the repo owner adds the "gemini" label to an issue. To retry, remove
 # and re-add the label: the branch gemini/issue-N is rebuilt from scratch and the
 # existing draft PR is updated. Notes for a retry go into the issue text.
+# To test one provider on its own, also put a label ai:gemini, ai:mistral,
+# ai:openrouter, ai:groq or ai:bazaarlink on the issue (before the gemini label):
+# that provider's model is then the only one used (no fallbacks), and the run
+# stops with an error if it does not answer.
 # Every edit is checked with .github/scripts/ai-check.sh (lint + host tests +
 # BB10 .bar build); failures are fed back to the model automatically.
 # Setup and background: https://github.com/akosjuhaszme/aider-gemini-free-tier-fix
@@ -103,6 +107,7 @@ jobs:
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
           ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ' ') }}
           GEMINI_MODELS: gemini-3-flash-preview gemini-3.7-flash gemini-3.5-flash-lite
         run: |
           git config user.name  "aider-gemini[bot]"
@@ -113,8 +118,10 @@ jobs:
             printf 'Rules: follow .github/AI_CONVENTIONS.md and .github/copilot-instructions.md exactly.\n'
             printf 'Keep the change small and focused on this issue. The build check runs after every edit; fix every error it reports.\n'
           } > /tmp/task.md
+          force=$(tr ' ' '\n' <<< "$ISSUE_LABELS" | sed -n 's/^ai://p' | head -n 1)
+          weak=gemini/gemini-3.1-flash-lite
           common=(--yes-always --no-gitignore --no-auto-lint --map-tokens 1024 --no-stream --timeout 90
-                  --no-detect-urls --weak-model gemini/gemini-3.1-flash-lite
+                  --no-detect-urls
                   --llm-history-file /tmp/llm-history.txt
                   --model-settings-file /tmp/model-settings.yml
                   --read .github/AI_CONVENTIONS.md --read .github/copilot-instructions.md
@@ -124,9 +131,26 @@ jobs:
           bash /tmp/aider-gemini.sh --dry-run > /tmp/pick.txt 2>&1 || true
           cat /tmp/pick.txt
           main=$(sed -n 's/^Picked model: //p' /tmp/pick.txt)
+          if [ -n "$force" ]; then
+            # Provider test: only this provider's model, no litellm fallbacks.
+            case "$force" in
+              gemini) ;;
+              mistral) main=$(grep -m1 '^mistral/' /tmp/fallbacks.txt || true) ;;
+              openrouter) main=$(grep -m1 '^openrouter/' /tmp/fallbacks.txt || true) ;;
+              groq) main=$(grep -m1 '^groq/' /tmp/fallbacks.txt || true) ;;
+              bazaarlink) main=$(grep -m1 '^openai/' /tmp/fallbacks.txt || true) ;;
+              *) main="" ;;
+            esac
+            if [ -z "$main" ]; then echo "::error::Provider ai:$force has no model that answers."; exit 1; fi
+            awk '/^    fallbacks:/ { skip = 1; next } skip && /^      - / { next } { skip = 0; print }' \
+              /tmp/model-settings.yml > /tmp/ms.yml && mv /tmp/ms.yml /tmp/model-settings.yml
+            weak="$main"
+          fi
           [ -n "$main" ] || main=$(head -n 1 /tmp/fallbacks.txt)
           if [ -z "$main" ]; then echo "::error::No Gemini or fallback model answered."; exit 0; fi
-          echo "Main model: $main"
+          echo "Main model: $main (forced provider: ${force:-none})"
+          echo "$main" > /tmp/main-model.txt
+          common+=(--weak-model "$weak")
           aider "${common[@]}" --model "$main" --message-file /tmp/task.md || true
           # One more round if the check still fails after aider's own retries.
           if ! bash .github/scripts/ai-check.sh > /tmp/check.txt 2>&1; then
@@ -159,6 +183,7 @@ jobs:
           git push --force -u origin "$BRANCH"
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           { printf 'Draft by Aider + Gemini for #%s. Needs human review and a device test before merging.\n\n' "$ISSUE_NUMBER"
+            printf 'Main model: `%s`\n\n' "$(cat /tmp/main-model.txt 2>/dev/null || echo unknown)"
             printf 'Build check (lint, host tests, BB10 .bar): **%s** ([run log](%s))\n\n' "$status" "$run"
             printf '<details><summary>Check output</summary>\n\n```\n'; tail -n 60 /tmp/check.txt; printf '```\n</details>\n'; } > /tmp/body.md
           pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
