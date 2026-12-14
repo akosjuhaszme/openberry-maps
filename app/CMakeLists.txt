@@ -77,6 +77,7 @@ add_executable(OpenBerryMaps
     src/bpscompass.cpp
     src/invokehandler.cpp
     src/gpsutils.cpp
+    src/speedlimits.cpp
     src/lanes.cpp
     src/locationservice.cpp
     src/main.cpp
