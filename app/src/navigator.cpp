@@ -87,6 +87,7 @@ void Navigator::start()
     m_wasDegraded = false;
     m_gpsWarned = false;
     m_sinceReroute.start();
+    m_tripTimer.start();
     m_map->setNavigating(true);
     // No periodic refresh: Valhalla has no live traffic, so re-requesting the
     // same route every few seconds would only load the public server.
@@ -244,7 +245,10 @@ void Navigator::update()
         m_icon = iconFor("DESTINATION");
         m_distanceText = QString();
         m_instruction = tr("You have arrived at your destination");
-        m_remainingText = QString();
+        const int tripMin = qMax(1, qRound(m_tripTimer.elapsed() / 60000.0));
+        const QString tripDur = tripMin < 60 ? tr("%1 min").arg(tripMin)
+                                             : tr("%1 h %2 min").arg(tripMin / 60).arg(tripMin % 60);
+        m_remainingText = tr("Trip: %1 · %2").arg(formatDistance(total)).arg(tripDur);
         emit guidanceChanged();
         return;
     }
