@@ -88,6 +88,7 @@ private:
     bb::device::VibrationController *m_vibra;
     QTimer m_refresh;
     QElapsedTimer m_sinceReroute;
+    QElapsedTimer m_tripTimer;
     bool m_active, m_arrived, m_degraded;
     int m_segment;          // index of the route segment last matched
     double m_progressM;     // metres travelled along the route
