@@ -12,6 +12,18 @@ const double kEarthRadiusM = 6371000.0;
 double toRadians(double degrees) { return degrees * kPi / 180.0; }
 double toDegrees(double radians) { return radians * 180.0 / kPi; }
 
+bool validCoord(double lat, double lon)
+{
+    return lat >= -90.0 && lat <= 90.0 && lon >= -180.0 && lon <= 180.0;  // false for NaN
+}
+
+double wrapLon(double lon)
+{
+    while (lon > 180.0) lon -= 360.0;
+    while (lon < -180.0) lon += 360.0;
+    return lon;
+}
+
 // Appends one character; never writes past outLen.
 void appendChar(char *out, int outLen, int *pos, char c)
 {
@@ -115,6 +127,75 @@ void formatDistanceHu(double meters, char *out, int outLen)
     appendChar(out, outLen, &pos, ' ');
     appendChar(out, outLen, &pos, 'k');
     appendChar(out, outLen, &pos, 'm');
+}
+
+double distanceToPolylineMeters(double lat, double lon,
+                                const double *lats, const double *lons, int n,
+                                int *outSegIndex, double *outProjLat, double *outProjLon)
+{
+    if (outSegIndex) *outSegIndex = -1;
+    if (outProjLat) *outProjLat = 0.0;
+    if (outProjLon) *outProjLon = 0.0;
+
+    if (!lats || !lons || n < 1 || !validCoord(lat, lon))
+        return -1.0;
+    for (int i = 0; i < n; ++i) {
+        if (!validCoord(lats[i], lons[i]))
+            return -1.0;
+    }
+
+    const double cosLat = std::cos(toRadians(lat));
+    if (std::fabs(cosLat) < 1e-12)
+        return -1.0;
+
+    double bestDist2 = 1e300;
+    int bestIndex = -1;
+    double bestLat = 0.0;
+    double bestLon = 0.0;
+
+    // A single point is treated as a zero-length segment.
+    const int segments = n > 1 ? n - 1 : 1;
+    for (int i = 0; i < segments; ++i) {
+        const int j = n > 1 ? i + 1 : i;
+
+        // Longitudes relative to the query point; keep both ends on the same
+        // side of the dateline.
+        const double lonA = wrapLon(lons[i] - lon);
+        double lonB = wrapLon(lons[j] - lon);
+        while (lonB - lonA > 180.0) lonB -= 360.0;
+        while (lonB - lonA < -180.0) lonB += 360.0;
+
+        const double ax = kEarthRadiusM * toRadians(lonA) * cosLat;
+        const double ay = kEarthRadiusM * toRadians(lats[i] - lat);
+        const double bx = kEarthRadiusM * toRadians(lonB) * cosLat;
+        const double by = kEarthRadiusM * toRadians(lats[j] - lat);
+
+        const double dx = bx - ax;
+        const double dy = by - ay;
+        const double len2 = dx * dx + dy * dy;
+
+        double t = 0.0;
+        if (len2 > 0.0) {
+            t = -(ax * dx + ay * dy) / len2;
+            if (t < 0.0) t = 0.0;
+            if (t > 1.0) t = 1.0;
+        }
+
+        const double px = ax + t * dx;
+        const double py = ay + t * dy;
+        const double dist2 = px * px + py * py;
+        if (dist2 < bestDist2) {
+            bestDist2 = dist2;
+            bestIndex = i;
+            bestLat = lat + toDegrees(py / kEarthRadiusM);
+            bestLon = wrapLon(lon + toDegrees(px / (kEarthRadiusM * cosLat)));
+        }
+    }
+
+    if (outSegIndex) *outSegIndex = bestIndex;
+    if (outProjLat) *outProjLat = bestLat;
+    if (outProjLon) *outProjLon = bestLon;
+    return std::sqrt(bestDist2);
 }
 
 } // namespace GpsUtils
