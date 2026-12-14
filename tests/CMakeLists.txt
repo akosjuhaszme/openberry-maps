@@ -51,3 +51,12 @@ target_include_directories(polyline6_tests PRIVATE
 )
 
 add_test(NAME polyline6_tests COMMAND polyline6_tests)
+
+add_executable(timeformat_tests timeformat_tests.cpp ../app/src/timeformat.cpp)
+target_compile_features(timeformat_tests PRIVATE cxx_std_11)
+target_include_directories(timeformat_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME timeformat_tests COMMAND timeformat_tests)
