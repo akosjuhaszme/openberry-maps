@@ -43,6 +43,21 @@ build time with [Piper](https://github.com/OHF-Voice/piper1-gpl) (free voices, s
 `tools/voice/phrases.json`; the `Voice clips` workflow regenerates `app/assets/voice/` on
 any branch except `dev`. A self-hosted TTS server can be used instead in Settings.
 
+## Keyboard shortcuts (Passport)
+
+The app can be used without touching the screen, e.g. in a car mount. Shortcuts do not work while a text field has focus.
+
+| Key | Action |
+| --- | --- |
+| I / O | Zoom in / out |
+| N | Start guidance on the shown route; while guiding, follow my position again |
+| E | End guidance |
+| R | Recalculate the route from here (or plan the shown route again) |
+| V | Voice guidance on / off |
+| H | Heading up / north up |
+| Space | Show or hide the list of directions |
+| 1–5 | Pick a search result |
+
 ## Build and install
 
 The GitHub Actions workflow builds an unsigned development `.bar` for every push
