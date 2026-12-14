@@ -146,6 +146,7 @@
     <message><source>In %1, %2</source><translation>Tra %1, %2</translation></message>
     <message><source>Destination</source><translation>Destinazione</translation></message>
     <message><source>Arrival %1</source><translation>arrivo %1</translation></message>
+    <message><source>Trip: %1 · %2</source><translation>Viaggio: %1 · %2</translation></message>
 </context>
 <context>
     <name>RouteClient</name>

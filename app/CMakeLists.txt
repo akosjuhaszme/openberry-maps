@@ -78,6 +78,7 @@ add_executable(OpenBerryMaps
     src/invokehandler.cpp
     src/gpsutils.cpp
     src/trackfilter.cpp
+    src/routebearing.cpp
     src/lanes.cpp
     src/locationservice.cpp
     src/main.cpp
