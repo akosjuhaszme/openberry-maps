@@ -1,0 +1,120 @@
+// OpenBerry Maps - GPS helper functions.
+// Original version by Akos (written with M365 Copilot). This file is UTF-8.
+#include "gpsutils.hpp"
+
+#include <cmath>
+
+namespace {
+
+const double kPi = 3.14159265358979323846;
+const double kEarthRadiusM = 6371000.0;
+
+double toRadians(double degrees) { return degrees * kPi / 180.0; }
+double toDegrees(double radians) { return radians * 180.0 / kPi; }
+
+// Appends one character; never writes past outLen.
+void appendChar(char *out, int outLen, int *pos, char c)
+{
+    if (*pos < outLen - 1) {
+        out[*pos] = c;
+        ++(*pos);
+        out[*pos] = '\0';
+    }
+}
+
+void appendUnsigned(unsigned long value, char *out, int outLen, int *pos)
+{
+    char digits[32];
+    int count = 0;
+    do {
+        digits[count++] = static_cast<char>('0' + value % 10);
+        value /= 10;
+    } while (value > 0);
+    while (count > 0) {
+        --count;
+        appendChar(out, outLen, pos, digits[count]);
+    }
+}
+
+} // namespace
+
+namespace GpsUtils {
+
+double haversineMeters(double lat1, double lon1, double lat2, double lon2)
+{
+    const double phi1 = toRadians(lat1);
+    const double phi2 = toRadians(lat2);
+    const double sinPhi = std::sin(toRadians(lat2 - lat1) / 2.0);
+    const double sinLambda = std::sin(toRadians(lon2 - lon1) / 2.0);
+
+    double a = sinPhi * sinPhi + std::cos(phi1) * std::cos(phi2) * sinLambda * sinLambda;
+    // Guard against floating-point rounding.
+    if (a < 0.0) a = 0.0;
+    if (a > 1.0) a = 1.0;
+
+    return kEarthRadiusM * 2.0 * std::atan2(std::sqrt(a), std::sqrt(1.0 - a));
+}
+
+double bearingDegrees(double lat1, double lon1, double lat2, double lon2)
+{
+    const double phi1 = toRadians(lat1);
+    const double phi2 = toRadians(lat2);
+    const double dLambda = toRadians(lon2 - lon1);
+
+    const double y = std::sin(dLambda) * std::cos(phi2);
+    const double x = std::cos(phi1) * std::sin(phi2) - std::sin(phi1) * std::cos(phi2) * std::cos(dLambda);
+
+    double bearing = toDegrees(std::atan2(y, x));
+    if (bearing < 0.0) bearing += 360.0;
+    if (bearing >= 360.0) bearing -= 360.0;
+    return bearing;
+}
+
+const char *bearingToHungarian(double deg)
+{
+    static const char *const directions[8] = {
+        "észak", "északkelet", "kelet", "délkelet",
+        "dél", "délnyugat", "nyugat", "északnyugat"
+    };
+
+    if (!(deg >= 0.0 && deg < 360.0)) {
+        if (deg != deg || deg > 1.0e300 || deg < -1.0e300)
+            return "ismeretlen";
+        deg = std::fmod(deg, 360.0);
+        if (deg < 0.0) deg += 360.0;
+    }
+    return directions[static_cast<int>((deg + 22.5) / 45.0) % 8];
+}
+
+void formatDistanceHu(double meters, char *out, int outLen)
+{
+    if (out == 0 || outLen <= 0)
+        return;
+    out[0] = '\0';
+    int pos = 0;
+
+    if (!(meters >= 0.0) || meters > 1.0e15) {
+        appendChar(out, outLen, &pos, '?');
+        return;
+    }
+
+    // Decide on the rounded value, so 999.6 m becomes "1,0 km", not "1000 m".
+    const unsigned long roundedM = static_cast<unsigned long>(meters + 0.5);
+    if (roundedM < 1000) {
+        appendUnsigned(roundedM, out, outLen, &pos);
+        appendChar(out, outLen, &pos, ' ');
+        appendChar(out, outLen, &pos, 'm');
+        return;
+    }
+
+    // Kilometres with one decimal (Hungarian decimal comma).
+    const unsigned long tenths = static_cast<unsigned long>(meters / 100.0 + 0.5);
+    appendUnsigned(tenths / 10, out, outLen, &pos);
+    appendChar(out, outLen, &pos, ',');
+    appendChar(out, outLen, &pos, static_cast<char>('0' + tenths % 10));
+    appendChar(out, outLen, &pos, ' ');
+    appendChar(out, outLen, &pos, 'k');
+    appendChar(out, outLen, &pos, 'm');
+}
+
+} // namespace GpsUtils
