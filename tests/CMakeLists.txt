@@ -42,3 +42,12 @@ target_include_directories(gpsutils_tests PRIVATE
 )
 
 add_test(NAME gpsutils_tests COMMAND gpsutils_tests)
+
+add_executable(polyline6_tests polyline6_tests.cpp ../app/src/polyline6.cpp)
+target_compile_features(polyline6_tests PRIVATE cxx_std_11)
+target_include_directories(polyline6_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME polyline6_tests COMMAND polyline6_tests)

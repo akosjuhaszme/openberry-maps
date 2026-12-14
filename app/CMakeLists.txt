@@ -86,6 +86,7 @@ add_executable(OpenBerryMaps
     src/oggopusdecoder.cpp
     src/osmnoteclient.cpp
     src/placesclient.cpp
+    src/polyline6.cpp
     src/routeclient.cpp
     src/tilefetcher.cpp
     src/tilestore.cpp
