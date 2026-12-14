@@ -1,0 +1,24 @@
+#ifndef GPSUTILS_HPP_
+#define GPSUTILS_HPP_
+
+// GPS helper functions (C++03, no Qt, no exceptions).
+namespace GpsUtils {
+
+// Great-circle (haversine) distance between two WGS84 points, in metres.
+double haversineMeters(double lat1, double lon1, double lat2, double lon2);
+
+// Initial bearing from point 1 to point 2 in degrees, [0, 360).
+// 0 = north, 90 = east, 180 = south, 270 = west.
+double bearingDegrees(double lat1, double lon1, double lat2, double lon2);
+
+// One of the 8 Hungarian compass points ("észak", "északkelet", ...), UTF-8.
+// Returns "ismeretlen" for NaN or infinite input.
+const char *bearingToHungarian(double deg);
+
+// Hungarian distance text into out (always NUL-terminated if outLen > 0):
+// 350 -> "350 m", 999.6 -> "1,0 km", 1200 -> "1,2 km", invalid -> "?".
+void formatDistanceHu(double meters, char *out, int outLen);
+
+} // namespace GpsUtils
+
+#endif /* GPSUTILS_HPP_ */

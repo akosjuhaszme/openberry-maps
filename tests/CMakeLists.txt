@@ -33,3 +33,12 @@ target_include_directories(lanes_tests PRIVATE
 )
 
 add_test(NAME lanes_tests COMMAND lanes_tests)
+
+add_executable(gpsutils_tests gpsutils_tests.cpp ../app/src/gpsutils.cpp)
+target_compile_features(gpsutils_tests PRIVATE cxx_std_11)
+target_include_directories(gpsutils_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME gpsutils_tests COMMAND gpsutils_tests)
