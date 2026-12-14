@@ -90,6 +90,7 @@ add_executable(OpenBerryMaps
     src/routeclient.cpp
     src/tilefetcher.cpp
     src/tilestore.cpp
+    src/timeformat.cpp
     src/tls/tlsnetworkaccessmanager.cpp
     src/tls/tlsnetworkreply.cpp
     src/voiceguide.cpp
