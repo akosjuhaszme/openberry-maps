@@ -151,12 +151,19 @@ jobs:
           echo "Main model: $main (forced provider: ${force:-none})"
           echo "$main" > /tmp/main-model.txt
           common+=(--weak-model "$weak")
-          aider "${common[@]}" --model "$main" --message-file /tmp/task.md || true
+          # Put every existing repo file the issue names into the chat up front: otherwise
+          # models often just answer "please add <file> to the chat" and edit nothing.
+          files=()
+          while IFS= read -r f; do
+            if [ -f "$f" ]; then files+=(--file "$f"); fi
+          done < <(grep -oE '[A-Za-z0-9_./-]+\.(cpp|hpp|h|qml|ts|txt|md|yml|json|xml|py|sh)' <<< "$ISSUE_BODY" | sed 's#^\./##' | sort -u | head -n 12)
+          echo "Files in chat: ${files[*]:-none}"
+          aider "${common[@]}" --model "$main" "${files[@]}" --message-file /tmp/task.md || true
           # One more round if the check still fails after aider's own retries.
           if ! bash .github/scripts/ai-check.sh > /tmp/check.txt 2>&1; then
             { printf 'The build check still fails. Fix these errors (output of bash .github/scripts/ai-check.sh):\n\n'
               cat /tmp/check.txt; } > /tmp/fix.md
-            aider "${common[@]}" --model "$main" --message-file /tmp/fix.md || true
+            aider "${common[@]}" --model "$main" "${files[@]}" --message-file /tmp/fix.md || true
           fi
           # Safety net: commit edits aider wrote but did not commit itself.
           if [ -n "$(git status --porcelain)" ]; then
