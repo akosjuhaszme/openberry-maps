@@ -87,3 +87,12 @@ target_include_directories(trackfilter_tests PRIVATE
 )
 
 add_test(NAME trackfilter_tests COMMAND trackfilter_tests)
+
+add_executable(speedlimits_tests speedlimits_tests.cpp ../app/src/speedlimits.cpp)
+target_compile_features(speedlimits_tests PRIVATE cxx_std_11)
+target_include_directories(speedlimits_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME speedlimits_tests COMMAND speedlimits_tests)
