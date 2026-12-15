@@ -1005,6 +1005,11 @@ Page {
             }
         }
         Container {
+            id: navBottomBar
+            property real barHeight: 0
+            attachedObjects: [
+                LayoutUpdateHandler { onLayoutFrameChanged: navBottomBar.barHeight = layoutFrame.height }
+            ]
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Bottom
             visible: nav.active
@@ -1032,39 +1037,6 @@ Page {
                     textStyle.color: nav.street != "" ? Color.create("#d2e3fc") : Color.White
                 }
             }
-            // Speed limit sign (OSM maxspeed): red frame, white inside, black number.
-            Container {
-                visible: nav.speedLimit > 0
-                verticalAlignment: VerticalAlignment.Center
-                rightMargin: ui.du(1)
-                background: Color.create("#d93025")
-                leftPadding: ui.du(0.6)
-                rightPadding: ui.du(0.6)
-                topPadding: ui.du(0.6)
-                bottomPadding: ui.du(0.6)
-                Container {
-                    background: Color.White
-                    minWidth: ui.du(7)
-                    minHeight: ui.du(7)
-                    layout: DockLayout {}
-                    Label {
-                        text: nav.speedLimit
-                        horizontalAlignment: HorizontalAlignment.Center
-                        verticalAlignment: VerticalAlignment.Center
-                        textStyle.base: SystemDefaults.TextStyles.TitleText
-                        textStyle.fontWeight: FontWeight.Bold
-                        textStyle.color: Color.Black
-                    }
-                }
-            }
-            Label {
-                visible: nav.speedText != ""
-                text: nav.speedText
-                verticalAlignment: VerticalAlignment.Center
-                textStyle.base: SystemDefaults.TextStyles.TitleText
-                textStyle.fontWeight: FontWeight.Bold
-                textStyle.color: Color.White
-            }
             // Map orientation while guiding: direction of travel up, or north up.
             Button {
                 text: map.headingUp ? qsTr("North up") : qsTr("Heading up")
@@ -1084,6 +1056,74 @@ Page {
                 onClicked: {
                     nav.stop();
                     if (nav.arrived) page.closeRoute();
+                }
+            }
+        }
+
+        // Current speed + speed limit: a bubble on the map, bottom left, right
+        // above the bottom bar (as in Google Maps and Waze), so it stays near
+        // the car marker and out of the street name's way. The number turns red
+        // when the chime would also warn (SpeedLimits::isOver).
+        Container {
+            horizontalAlignment: HorizontalAlignment.Left
+            verticalAlignment: VerticalAlignment.Bottom
+            visible: nav.active && (nav.speedKmh >= 0 || nav.speedLimit > 0)
+            translationX: ui.du(1.5)
+            translationY: -(navBottomBar.barHeight + ui.du(1.5))
+            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+            Container {
+                visible: nav.speedKmh >= 0
+                preferredWidth: ui.du(13)
+                preferredHeight: ui.du(13)
+                layout: DockLayout {}
+                ImageView {
+                    imageSource: "asset:///speed_bubble.png"
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    verticalAlignment: VerticalAlignment.Fill
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                Container {
+                    horizontalAlignment: HorizontalAlignment.Center
+                    verticalAlignment: VerticalAlignment.Center
+                    Label {
+                        text: nav.speedKmh
+                        horizontalAlignment: HorizontalAlignment.Center
+                        bottomMargin: 0
+                        textStyle.fontSize: FontSize.PointValue
+                        textStyle.fontSizeValue: 13
+                        textStyle.fontWeight: FontWeight.Bold
+                        textStyle.color: nav.overSpeed ? Color.create("#d93025") : Color.create("#202124")
+                    }
+                    Label {
+                        text: "km/h"
+                        horizontalAlignment: HorizontalAlignment.Center
+                        topMargin: 0
+                        textStyle.base: SystemDefaults.TextStyles.SmallText
+                        textStyle.color: Color.create("#5f6368")
+                    }
+                }
+            }
+            // Speed limit sign (OSM maxspeed): red ring, white inside, black number.
+            Container {
+                visible: nav.speedLimit > 0
+                leftMargin: ui.du(1)
+                preferredWidth: ui.du(13)
+                preferredHeight: ui.du(13)
+                layout: DockLayout {}
+                ImageView {
+                    imageSource: "asset:///speed_limit.png"
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    verticalAlignment: VerticalAlignment.Fill
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                Label {
+                    text: nav.speedLimit
+                    horizontalAlignment: HorizontalAlignment.Center
+                    verticalAlignment: VerticalAlignment.Center
+                    textStyle.fontSize: FontSize.PointValue
+                    textStyle.fontSizeValue: 12
+                    textStyle.fontWeight: FontWeight.Bold
+                    textStyle.color: Color.Black
                 }
             }
         }
