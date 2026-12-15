@@ -10,6 +10,7 @@
 #include <QPointer>
 #include <QDateTime>
 #include <QtGui/QColor>
+#include "speedlimits.hpp"
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -83,6 +84,7 @@ public:
     const QVector<QPointF> &points() const { return m_points; }      // (lon, lat)
     const QVector<double> &cumulative() const { return m_cum; }      // metres at each point
     const QVector<RouteStep> &routeSteps() const { return m_steps; }
+    const SpeedLimits &speedLimits() const { return m_limits; }
     // Per segment (point i -> i+1): line colour for transit legs (invalid
     // otherwise) and whether it is a walking leg of a transit route.
     const QVector<QColor> &segmentColors() const { return m_segColor; }
@@ -96,18 +98,22 @@ signals:
     void baseUrlChanged();
     void transitBaseUrlChanged();
     void bkkApiKeyChanged();
+    void speedLimitsChanged();
     void error(const QString &text);
 
 private slots:
     void onReply();
+    void onLimitsReply();
 
 private:
     bool allow();
     void request(double fromLat, double fromLon, bool quiet, double headingDeg = -1);
+    void requestLimits();
     void setBusy(bool busy);
 
     QNetworkAccessManager *m_nam;
     QPointer<QNetworkReply> m_reply;
+    QPointer<QNetworkReply> m_limitsReply;
     QString m_baseUrl;
     QString m_transitBaseUrl;
     QString m_bkkApiKey;
@@ -123,6 +129,8 @@ private:
     QVector<QColor> m_segColor;
     QVector<bool> m_segWalk;
     int m_durationS;
+    SpeedLimits m_limits;
+    QByteArray m_shape;
 };
 
 #endif /* ROUTECLIENT_HPP_ */
