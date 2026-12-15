@@ -720,20 +720,18 @@ Page {
                             }
                         }
                     }
-                    SegmentedControl {
+                    // Selected travel mode, shown only by the tiles above. Not a SegmentedControl:
+                    // the hidden one still showed up as an extra Car/Walk row on the Passport.
+                    Container {
                         id: modeControl
-                        // Hidden: the mode tiles above replace it (Akos); it only keeps the selected mode.
-                        // A property may be set only once in QML: a second "visible: false" made the
-                        // assignment fail, so the old Car/Walk row stayed on screen.
                         visible: false
-                        Option { text: qsTr("Car"); value: "DRIVE" }
-                        Option { text: qsTr("Walk"); value: "WALK" }
-                        Option { text: qsTr("Bicycle"); value: "BICYCLE" }
-                        Option { text: qsTr("Transit"); value: "TRANSIT" }
+                        property int selectedIndex: 0
+                        property string selectedValue: ["DRIVE", "WALK", "BICYCLE", "TRANSIT"][selectedIndex]
                         onSelectedIndexChanged: {
-                            if (!routing.hasRoute || routing.mode == selectedValue) return;
+                            var value = ["DRIVE", "WALK", "BICYCLE", "TRANSIT"][selectedIndex];
+                            if (!routing.hasRoute || routing.mode == value) return;
                             var o = page.originPoint();
-                            if (o) routing.changeMode(o.lat, o.lon, selectedValue);
+                            if (o) routing.changeMode(o.lat, o.lon, value);
                         }
                     }
                     SegmentedControl {
