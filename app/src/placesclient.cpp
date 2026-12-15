@@ -1,4 +1,5 @@
 #include "placesclient.hpp"
+#include "gpsutils.hpp"
 #include "bbportlog.hpp"
 #ifdef BBPORT_HAVE_NATIVE_TLS
 #include "tlsnetworkaccessmanager.hpp"
@@ -101,6 +102,18 @@ QVariantMap photonFeature(const QVariantMap &feature)
     return result;
 }
 
+// "1,2 km · ÉK" from the search bias point to the result; "" when the bias is unknown (0,0).
+QString distancePrefix(double fromLat, double fromLon, double lat, double lon)
+{
+    if (fromLat == 0 && fromLon == 0) return QString();
+    double m = GpsUtils::haversineMeters(fromLat, fromLon, lat, lon);
+    char buf[32];
+    GpsUtils::formatDistanceHu(m, buf, sizeof(buf));
+    double b = GpsUtils::bearingDegrees(fromLat, fromLon, lat, lon);
+    return QString::fromUtf8(buf) + QString::fromUtf8(" · ") +
+           QString::fromUtf8(GpsUtils::bearingToHungarian(b));
+}
+
 } // namespace
 
 PlacesClient::PlacesClient(QObject *parent) :
@@ -201,7 +214,14 @@ void PlacesClient::onAutocompleteReply()
     m_suggestions.clear();
     for (int i = 0; i < list.size(); ++i) {
         QVariantMap item = photonFeature(list.at(i).toMap());
-        if (!item.isEmpty()) m_suggestions << item;
+        if (!item.isEmpty()) {
+            QString pre = distancePrefix(m_biasLat, m_biasLon, item.value("lat").toDouble(), item.value("lon").toDouble());
+            if (!pre.isEmpty()) {
+                QString sec = item.value("secondary").toString();
+                item["secondary"] = sec.isEmpty() ? pre : pre + QString::fromUtf8(" · ") + sec;
+            }
+            m_suggestions << item;
+        }
     }
     emit suggestionsChanged();
 }
@@ -265,7 +285,14 @@ void PlacesClient::onSearchReply()
     m_suggestions.clear();
     for (int i = 0; i < list.size(); ++i) {
         QVariantMap item = nominatimFeature(list.at(i).toMap());
-        if (!item.isEmpty()) m_suggestions << item;
+        if (!item.isEmpty()) {
+            QString pre = distancePrefix(m_biasLat, m_biasLon, item.value("lat").toDouble(), item.value("lon").toDouble());
+            if (!pre.isEmpty()) {
+                QString sec = item.value("secondary").toString();
+                item["secondary"] = sec.isEmpty() ? pre : pre + QString::fromUtf8(" · ") + sec;
+            }
+            m_suggestions << item;
+        }
     }
     emit suggestionsChanged();
 }
