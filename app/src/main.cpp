@@ -3,6 +3,7 @@
 #include "placesclient.hpp"
 #include "routeclient.hpp"
 #include "navigator.hpp"
+#include "trackrecorder.hpp"
 #include "voiceguide.hpp"
 #include "invokehandler.hpp"
 #include "osmnoteclient.hpp"
@@ -53,6 +54,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     BkkClient bkk;
     QObject::connect(&routing, SIGNAL(bkkApiKeyChanged()), &bkk, SLOT(onKeyChanged()));
     Navigator nav(&routing, map.locationService(), &map);
+    TrackRecorder track(&nav, map.locationService());
     VoiceGuide voice;
     nav.setVoice(&voice);
     OsmNoteClient osmNotes;
@@ -65,6 +67,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     qml->setContextProperty("routing", &routing);
     qml->setContextProperty("bkk", &bkk);
     qml->setContextProperty("nav", &nav);
+    qml->setContextProperty("track", &track);
     qml->setContextProperty("voice", &voice);
     qml->setContextProperty("invoker", &invoker);
     qml->setContextProperty("osmNotes", &osmNotes);

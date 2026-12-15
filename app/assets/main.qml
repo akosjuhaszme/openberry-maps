@@ -330,6 +330,10 @@ Page {
         });
         // Guidance: no action bar (glanceable screen, no complex input).
         routing.routeChanged.connect(page.fitRoute);
+        track.saved.connect(function (fileName) {
+            toast.body = qsTr("Track saved: %1").arg(fileName);
+            toast.show();
+        });
         nav.activeChanged.connect(function () {
             page.actionBarVisibility = nav.active ? ChromeVisibility.Hidden : ChromeVisibility.Overlay;
             // Active Frame: next manoeuvre while guiding, the normal snapshot otherwise.
@@ -1414,6 +1418,25 @@ Page {
                             text: qsTr("Test voice")
                             enabled: voice.available
                             onClicked: voice.test()
+                        }
+                        Header { title: qsTr("Trips") }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Record trips as GPX")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: track.enabled
+                                onCheckedChanged: track.enabled = checked
+                            }
+                        }
+                        Label {
+                            multiline: true
+                            text: qsTr("While guiding, your route is saved to Documents/OpenBerryMaps as a GPX file.")
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
                         }
                         Header { title: qsTr("Location") }
                         Container {

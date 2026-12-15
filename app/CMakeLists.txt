@@ -22,6 +22,7 @@ qt4_wrap_cpp(MOC_SOURCES
     src/bpscompass.hpp
     src/mapcontroller.hpp
     src/navigator.hpp
+    src/trackrecorder.hpp
     src/networklocator.hpp
     src/osmnoteclient.hpp
     src/placesclient.hpp
@@ -85,6 +86,7 @@ add_executable(OpenBerryMaps
     src/main.cpp
     src/mapcontroller.cpp
     src/navigator.cpp
+    src/trackrecorder.cpp
     src/networklocator.cpp
     src/oggopusdecoder.cpp
     src/osmnoteclient.cpp
