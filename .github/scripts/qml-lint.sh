@@ -18,5 +18,26 @@ check '\bonLinkActivated\s*:' 'Cascades Label has no onLinkActivated. Use conten
 check '^\s*(MouseArea|Rectangle|Text|Row|Column|Item|Flickable|Repeater|Loader)\s*\{' 'QtQuick element. Cascades uses Container, Label, ImageView, ScrollView, ComponentDefinition.'
 check '\banchors\.' 'Cascades has no anchors. Use layouts (StackLayout, DockLayout) and alignment.'
 check 'inputField\.inputMode\s*:\s*TextFieldInputMode' 'SystemPrompt inputField takes SystemUiInputMode, not TextFieldInputMode.'
+# The same property set twice in one object ("Property value set multiple times").
+dups=$(awk '
+  FNR==1 { depth=0; delete seen }
+  /^[ \t]*\/\// { next }
+  {
+    if (match($0, /^[ \t]*[A-Za-z_][A-Za-z0-9_.]*[ \t]*:/)) {
+      name=substr($0, RSTART, RLENGTH); gsub(/[ \t:]/, "", name)
+      key=depth SUBSEP name
+      if (key in seen) print FILENAME ":" FNR ": " name " (also line " seen[key] ")"
+      else seen[key]=FNR
+    }
+    line=$0; gsub(/"[^"]*"/, "", line)
+    n=split(line, ch, "")
+    for (i=1; i<=n; i++) {
+      if (ch[i]=="{") depth++
+      else if (ch[i]=="}") { for (k in seen) { split(k, a, SUBSEP); if (a[1]+0 >= depth) delete seen[k] } depth-- }
+    }
+  }' $files)
+if [ -n "$dups" ]; then
+  echo "ERROR: Property set twice in the same QML object. Cascades refuses to load the page."; echo "$dups"; fail=1
+fi
 [ "$fail" -eq 0 ] && echo "ok"
 exit "$fail"
