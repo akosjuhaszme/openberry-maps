@@ -248,6 +248,11 @@ Page {
         },
         Shortcut { key: "v"; onTriggered: if (voice.available) voice.enabled = !voice.enabled },
         Shortcut { key: "h"; onTriggered: map.headingUp = !map.headingUp },
+        // Z: show the whole route.
+        Shortcut {
+            key: "z"
+            onTriggered: if (routing.hasRoute && !nav.active && !page.searching) page.fitRoute()
+        },
         // R: recalculate from here (guiding), or plan the shown route again.
         Shortcut {
             key: "r"
