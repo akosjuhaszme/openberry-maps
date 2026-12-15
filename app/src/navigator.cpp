@@ -71,7 +71,7 @@ Navigator::Navigator(RouteClient *route, LocationService *loc, MapController *ma
     m_active(false), m_arrived(false), m_degraded(false),
     m_segment(0), m_progressM(0), m_offCount(0), m_vibratedStep(-1),
     m_voice(0), m_wasDegraded(false), m_gpsWarned(false), m_exitNo(0),
-    m_speedLimit(0), m_overCount(0), m_overWarned(false)
+    m_speedLimit(0), m_speedKmh(-1), m_overSpeed(false), m_overCount(0), m_overWarned(false)
 {
     connect(m_loc, SIGNAL(updated()), this, SLOT(onFix()));
     connect(m_route, SIGNAL(routeChanged()), this, SLOT(onRouteChanged()));
@@ -92,6 +92,8 @@ void Navigator::start()
     m_wasDegraded = false;
     m_gpsWarned = false;
     m_speedLimit = 0;
+    m_speedKmh = -1;
+    m_overSpeed = false;
     m_overCount = 0;
     m_overWarned = false;
     m_sinceReroute.start();
@@ -252,9 +254,13 @@ void Navigator::update()
 
     m_street.clear();
     m_speedText.clear();
+    m_speedKmh = -1;
+    m_overSpeed = false;
     if (m_loc->hasFix() && !m_degraded && m_loc->speed() >= 0 &&
-        (m_route->mode() == "DRIVE" || m_route->mode() == "BICYCLE"))
-        m_speedText = tr("%1 km/h").arg(qRound(m_loc->speed() * 3.6));
+        (m_route->mode() == "DRIVE" || m_route->mode() == "BICYCLE")) {
+        m_speedKmh = qRound(m_loc->speed() * 3.6);
+        m_speedText = tr("%1 km/h").arg(m_speedKmh);
+    }
 
     const int newLimit = (m_route->mode() == "DRIVE" && !m_degraded) ? m_route->speedLimits().limitAt(m_progressM) : 0;
     if (newLimit != m_speedLimit) {
@@ -264,7 +270,8 @@ void Navigator::update()
     }
     if (m_speedLimit > 0 && m_loc->hasFix() && m_loc->speed() >= 0) {
         const double kmh = m_loc->speed() * 3.6;
-        if (SpeedLimits::isOver(kmh, m_speedLimit)) {
+        m_overSpeed = SpeedLimits::isOver(kmh, m_speedLimit);
+        if (m_overSpeed) {
             if (++m_overCount >= 3 && !m_overWarned) {
                 m_overWarned = true;
                 if (QSettings().value("nav/speedWarn", true).toBool()) {
