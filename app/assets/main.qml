@@ -722,7 +722,9 @@ Page {
                     }
                     SegmentedControl {
                         id: modeControl
-                        visible: false
+                        // Hidden: the mode tiles above replace it (Akos); it only keeps the selected mode.
+                        // A property may be set only once in QML: a second "visible: false" made the
+                        // assignment fail, so the old Car/Walk row stayed on screen.
                         visible: false
                         Option { text: qsTr("Car"); value: "DRIVE" }
                         Option { text: qsTr("Walk"); value: "WALK" }
