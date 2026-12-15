@@ -27,6 +27,8 @@ namespace {
 
 const int kIdleCloseMs = 30000;     // close an unused connection (radio can sleep)
 const int kRequestDeadlineMs = 20000;
+const int kHandshakeTimeoutMs = 8000;  // a normal handshake takes ~0.3 s
+const int kMaxBackoffMs = 30000;       // longest pause after repeated network failures
 
 QByteArray headerValue(const QList<QPair<QByteArray, QByteArray> > &headers, const char *name)
 {
@@ -294,7 +296,7 @@ bool openConn(Conn &c, QString *error)
     if (c.haveSaved) mbedtls_ssl_set_session(&c.ssl, &c.saved);
     while ((ret = mbedtls_ssl_handshake(&c.ssl)) != 0) {
         if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE || ret == MBEDTLS_ERR_SSL_TIMEOUT) {
-            if (c.owner->stopping() || t.elapsed() > 15000) { *error = "handshake timeout"; mbedtls_net_free(&c.net); mbedtls_net_init(&c.net); return false; }
+            if (c.owner->stopping() || t.elapsed() > kHandshakeTimeoutMs) { *error = "handshake timeout"; mbedtls_net_free(&c.net); mbedtls_net_init(&c.net); return false; }
             continue;
         }
         *error = "handshake: " + mbedErr(ret);
@@ -504,6 +506,7 @@ void TileConnection::run()
     }
     if (!ready) bbportLog(QString("[tiles] conn#%1 ERRORE inizializzazione TLS").arg(m_index));
 
+    int failStreak = 0;
     QElapsedTimer idle;
     idle.start();
     while (ready && !m_owner->stopping()) {
@@ -553,9 +556,17 @@ void TileConnection::run()
                           .arg(m_index).arg(job.key).arg(r.status).arg(r.body.size() / 1024.0, 0, 'f', 1)
                           .arg(t.elapsed()).arg(c.requestsOnConn));
             m_owner->deliver(job.key, r.status, r.body, r.etag, r.maxAge, QString());
+            failStreak = 0;
         } else {
             bbportLog(QString("[tiles] conn#%1 %2 FALLITA: %3").arg(m_index).arg(job.key).arg(error));
             m_owner->deliver(job.key, 0, QByteArray(), QByteArray(), 0, error);
+            // No network (coverage gap): wait before this worker tries again,
+            // 1 s, 2 s, 4 s ... up to 30 s, waking early when the app stops.
+            ++failStreak;
+            int waitMs = qMin(kMaxBackoffMs, 1000 << qMin(failStreak - 1, 5));
+            if (failStreak == 4) bbportLog(QString("[tiles] conn#%1 network down? backing off %2 ms").arg(m_index).arg(waitMs));
+            for (int slept = 0; slept < waitMs && !m_owner->stopping(); slept += 250)
+                QThread::msleep(250);
         }
         idle.restart();
     }
