@@ -1028,6 +1028,14 @@ Page {
                     textStyle.color: nav.street != "" ? Color.create("#d2e3fc") : Color.White
                 }
             }
+            Label {
+                visible: nav.speedText != ""
+                text: nav.speedText
+                verticalAlignment: VerticalAlignment.Center
+                textStyle.base: SystemDefaults.TextStyles.TitleText
+                textStyle.fontWeight: FontWeight.Bold
+                textStyle.color: Color.White
+            }
             // Map orientation while guiding: direction of travel up, or north up.
             Button {
                 text: map.headingUp ? qsTr("North up") : qsTr("Heading up")

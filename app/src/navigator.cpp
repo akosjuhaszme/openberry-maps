@@ -246,6 +246,11 @@ void Navigator::update()
     }
 
     m_street.clear();
+    m_speedText.clear();
+    if (m_loc->hasFix() && !m_degraded && m_loc->speed() >= 0 &&
+        (m_route->mode() == "DRIVE" || m_route->mode() == "BICYCLE"))
+        m_speedText = tr("%1 km/h").arg(qRound(m_loc->speed() * 3.6));
+
     m_icon.clear();
     m_thenIcon.clear();
     m_lanes.clear();
