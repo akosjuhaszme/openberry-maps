@@ -74,6 +74,7 @@ private slots:
 
 private:
     void update();
+    void pushRouteBearing();
     bool matchPosition(double *offRouteM);
     void requestReroute(const char *why);
     static QString glyphFor(const QString &maneuver);

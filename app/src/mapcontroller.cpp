@@ -140,7 +140,7 @@ MapController::MapController(QObject *parent) :
     m_cx(0), m_cy(0), m_originX(0), m_originY(0), m_z(kDefaultZoom), m_vw(720), m_vh(720), m_tx(0), m_ty(0),
     m_flinging(false), m_pinching(false), m_pinchX(0), m_pinchY(0), m_pinchScale(1),
     m_loc(new LocationService(this)), m_locating(false), m_following(false),
-    m_fullscreen(true), m_awake(true), m_routeZoom(-1), m_navigating(false), m_headingUp(true), m_bearing(0), m_anchorShift(0),
+    m_fullscreen(true), m_awake(true), m_routeZoom(-1), m_navigating(false), m_headingUp(true), m_bearing(0), m_routeBearing(-1), m_anchorShift(0),
     m_zoomVotes(0), m_zoomVoteLevel(-1), m_manualZoomMs(0), m_night(false),
     m_loading(false), m_lastToastMs(0), m_doneSeg(-1), m_doneFrac(0), m_doneMetres(0)
 {
@@ -1006,8 +1006,19 @@ void MapController::setNavigating(bool on)
     m_anchorShift = on ? (kNavAnchor - 0.5f) * m_vh : 0.0f;
     m_zoomVotes = 0;
     m_zoomVoteLevel = -1;
-    if (!on) m_bearing = 0;   // overview and browsing are north up
-    else if (m_headingUp && m_loc->headingValid() && m_loc->speed() >= kHeadingMinSpeed) m_bearing = m_loc->heading();
+    if (!on) {
+        m_bearing = 0;   // overview and browsing are north up
+        m_routeBearing = -1;
+    } else {
+        // Every trip starts heading-up (Akos 2026-12-14), oriented along the
+        // start of the route so an immediate turn shows as left/right.
+        if (!m_headingUp) {
+            m_headingUp = true;
+            emit headingUpChanged();
+        }
+        if (m_loc->headingValid() && m_loc->speed() >= kHeadingMinSpeed) m_bearing = m_loc->heading();
+        else if (m_routeBearing >= 0) m_bearing = m_routeBearing;
+    }
     applyCameraTransform();
     if (on) {
         m_locating = true;
@@ -1258,11 +1269,15 @@ ImageView *MapController::renderRouteTile(int z, int tx, int ty)
 
 // ------------------------------------------------------------------ navigation camera
 
+void MapController::setRouteBearing(double deg)
+{
+    m_routeBearing = deg;
+}
+
 void MapController::setHeadingUp(bool on)
 {
     if (on == m_headingUp) return;
     m_headingUp = on;
-    QSettings().setValue("nav/headingUp", on);
     if (!on) m_bearing = 0;
     else if (m_navigating && m_loc->headingValid()) m_bearing = m_loc->heading();
     if (m_navigating) {
@@ -1311,8 +1326,13 @@ void MapController::updateNavCamera()
     const double speed = m_loc->speed();
     // Heading up: follow the GPS course while moving; standing still, keep the
     // last bearing (the compass jitters and points wherever the phone points).
-    if (m_headingUp && m_loc->headingValid() && speed >= kHeadingMinSpeed) {
-        double d = angleDelta(m_bearing, m_loc->heading());
+    double target = -1;
+    if (m_headingUp) {
+        if (m_loc->headingValid() && speed >= kHeadingMinSpeed) target = m_loc->heading();
+        else if (m_routeBearing >= 0) target = m_routeBearing;   // standing or walking: follow the route
+    }
+    if (target >= 0) {
+        double d = angleDelta(m_bearing, target);
         if (qAbs(d) >= kBearingDeadband) {
             m_bearing += d * 0.6;   // ease into the turn over a few fixes
             m_bearing = std::fmod(m_bearing, 360.0);
