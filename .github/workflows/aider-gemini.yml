@@ -94,6 +94,11 @@ jobs:
           awk 'NR==FNR { fb = fb "      - " $0 "\n"; next }
                { print } /^      - gemini\/gemini-3\.1-flash-lite$/ && !done { printf "%s", fb; done = 1 }' \
             /tmp/fallbacks.txt /tmp/model-settings.yml > /tmp/ms.yml && mv /tmp/ms.yml /tmp/model-settings.yml
+          # Unknown models default to the "whole" edit format, which cannot rewrite big files
+          # like main.qml within the output limit (#111): use search/replace blocks instead.
+          while IFS= read -r m; do
+            printf -- '- name: %s\n  edit_format: diff-fenced\n  use_repo_map: true\n' "$m"
+          done < /tmp/fallbacks.txt >> /tmp/model-settings.yml
           sed -n '1,/^- name: gemini/p' /tmp/model-settings.yml | grep -E '^\s+- ' || true
       - name: Run aider on the issue (with automatic build check)
         env:
