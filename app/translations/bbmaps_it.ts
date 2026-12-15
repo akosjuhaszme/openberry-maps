@@ -105,6 +105,12 @@
     <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla; trasporto pubblico: Transitous.</translation></message>
     <message><source>Live (BKK): </source><translation>Dal vivo (BKK): </translation></message>
     <message><source>Data: BKK</source><translation>Dati: BKK</translation></message>
+    <message><source>Car routes</source><translation>Percorsi in auto</translation></message>
+    <message><source>Avoid toll roads</source><translation>Evita strade a pedaggio</translation></message>
+    <message><source>Avoid motorways</source><translation>Evita autostrade</translation></message>
+    <message><source>Avoid ferries</source><translation>Evita traghetti</translation></message>
+    <message><source>Avoid unpaved roads</source><translation>Evita strade sterrate</translation></message>
+    <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>Le autostrade ungheresi richiedono la vignetta elettronica: per evitarle attiva Evita autostrade.</translation></message>
     <message><source>Speed limit warning sound</source><translation>Avviso sonoro limite di velocità</translation></message>
 </context>
 <context>

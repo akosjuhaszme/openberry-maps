@@ -72,6 +72,11 @@ public:
     Q_INVOKABLE void plan(double fromLat, double fromLon, double toLat, double toLon, const QString &mode);
     Q_INVOKABLE void changeMode(double fromLat, double fromLon, const QString &mode);
     Q_INVOKABLE void clear();
+    // Car route preferences, kind = "tolls" | "highways" | "ferries" | "unpaved".
+    // Stored in QSettings "routing/avoid_<kind>" (default false).
+    Q_INVOKABLE bool avoid(const QString &kind) const;
+    // Returns true if the value changed.
+    Q_INVOKABLE bool setAvoid(const QString &kind, bool on);
     // Public transport only: kind = "now" | "depart" | "arrive". Replans the
     // current route if there is one. (Driving uses TRAFFIC_UNAWARE, which
     // ignores times, so the time is not sent for the other modes.)

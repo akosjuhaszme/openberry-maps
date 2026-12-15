@@ -287,6 +287,18 @@ void RouteClient::setBkkApiKey(const QString &key)
     emit bkkApiKeyChanged();
 }
 
+bool RouteClient::avoid(const QString &kind) const
+{
+    return QSettings().value("routing/avoid_" + kind, false).toBool();
+}
+
+bool RouteClient::setAvoid(const QString &kind, bool on)
+{
+    if (avoid(kind) == on) return false;
+    QSettings().setValue("routing/avoid_" + kind, on);
+    return true;
+}
+
 QString RouteClient::summary() const
 {
     if (m_points.isEmpty()) return QString();
