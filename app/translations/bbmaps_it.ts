@@ -105,6 +105,7 @@
     <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla; trasporto pubblico: Transitous.</translation></message>
     <message><source>Live (BKK): </source><translation>Dal vivo (BKK): </translation></message>
     <message><source>Data: BKK</source><translation>Dati: BKK</translation></message>
+    <message><source>Speed limit warning sound</source><translation>Avviso sonoro limite di velocità</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>

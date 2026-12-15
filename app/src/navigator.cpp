@@ -12,6 +12,7 @@
 #include <QDateTime>
 #include <QCoreApplication>
 #include <QRegExp>
+#include <QSettings>
 #include <QtCore/qmath.h>
 
 #include <bb/device/VibrationController>
@@ -69,7 +70,8 @@ Navigator::Navigator(RouteClient *route, LocationService *loc, MapController *ma
     m_vibra(new bb::device::VibrationController(this)),
     m_active(false), m_arrived(false), m_degraded(false),
     m_segment(0), m_progressM(0), m_offCount(0), m_vibratedStep(-1),
-    m_voice(0), m_wasDegraded(false), m_gpsWarned(false), m_exitNo(0)
+    m_voice(0), m_wasDegraded(false), m_gpsWarned(false), m_exitNo(0),
+    m_speedLimit(0), m_overCount(0), m_overWarned(false)
 {
     connect(m_loc, SIGNAL(updated()), this, SLOT(onFix()));
     connect(m_route, SIGNAL(routeChanged()), this, SLOT(onRouteChanged()));
@@ -89,6 +91,9 @@ void Navigator::start()
     m_spoken.clear();
     m_wasDegraded = false;
     m_gpsWarned = false;
+    m_speedLimit = 0;
+    m_overCount = 0;
+    m_overWarned = false;
     m_sinceReroute.start();
     m_tripTimer.start();
     pushRouteBearing();
@@ -251,6 +256,28 @@ void Navigator::update()
         (m_route->mode() == "DRIVE" || m_route->mode() == "BICYCLE"))
         m_speedText = tr("%1 km/h").arg(qRound(m_loc->speed() * 3.6));
 
+    const int newLimit = (m_route->mode() == "DRIVE" && !m_degraded) ? m_route->speedLimits().limitAt(m_progressM) : 0;
+    if (newLimit != m_speedLimit) {
+        m_speedLimit = newLimit;
+        m_overCount = 0;
+        m_overWarned = false;   // re-arm when the limit changes
+    }
+    if (m_speedLimit > 0 && m_loc->hasFix() && m_loc->speed() >= 0) {
+        const double kmh = m_loc->speed() * 3.6;
+        if (SpeedLimits::isOver(kmh, m_speedLimit)) {
+            if (++m_overCount >= 3 && !m_overWarned) {
+                m_overWarned = true;
+                if (QSettings().value("nav/speedWarn", true).toBool()) {
+                    bb::multimedia::SystemSound::play(bb::multimedia::SystemSound::GeneralNotification);
+                    bbportLog(QString("[speed] over limit: %1 km/h in %2").arg(qRound(kmh)).arg(m_speedLimit));
+                }
+            }
+        } else {
+            m_overCount = 0;
+            if (kmh <= m_speedLimit) m_overWarned = false;   // back under the limit: re-arm
+        }
+    }
+
     m_icon.clear();
     m_thenIcon.clear();
     m_lanes.clear();
@@ -399,4 +426,12 @@ QString Navigator::glyphFor(const QString &m)
     if (m.contains("LEFT")) return QString::fromUtf8("\u2196");
     if (m.contains("RIGHT")) return QString::fromUtf8("\u2197");
     return QString::fromUtf8("\u2191");
+}
+
+bool Navigator::speedWarn() const { return QSettings().value("nav/speedWarn", true).toBool(); }
+void Navigator::setSpeedWarn(bool on)
+{
+    if (on == speedWarn()) return;
+    QSettings().setValue("nav/speedWarn", on);
+    emit speedWarnChanged();
 }

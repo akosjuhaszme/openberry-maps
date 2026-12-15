@@ -110,6 +110,7 @@
     <message><source>Thank you, note sent to OpenStreetMap</source><translation>Köszönjük, a megjegyzés elküldve az OpenStreetMapnek</translation></message>
     <message><source>Live (BKK): </source><translation>Élő (BKK): </translation></message>
     <message><source>Data: BKK</source><translation>Adatok: BKK</translation></message>
+    <message><source>Speed limit warning sound</source><translation>Figyelmeztető hang sebességtúllépéskor</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>

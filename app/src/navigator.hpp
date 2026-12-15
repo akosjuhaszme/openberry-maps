@@ -35,6 +35,8 @@ class Navigator : public QObject
     Q_PROPERTY(QString remainingText READ remainingText NOTIFY guidanceChanged)
     Q_PROPERTY(QString street READ street NOTIFY guidanceChanged)   // street we are on now
     Q_PROPERTY(QString speedText READ speedText NOTIFY guidanceChanged)
+    Q_PROPERTY(int speedLimit READ speedLimit NOTIFY guidanceChanged)
+    Q_PROPERTY(bool speedWarn READ speedWarn WRITE setSpeedWarn NOTIFY speedWarnChanged)
     // Maneuver icon (asset URL, "" = show the glyph text instead), roundabout
     // exit number (0 = none) and the icon of a manoeuvre right after it.
     Q_PROPERTY(QString maneuverIcon READ maneuverIcon NOTIFY guidanceChanged)
@@ -53,6 +55,9 @@ public:
     QString remainingText() const { return m_remainingText; }
     QString street() const { return m_street; }
     QString speedText() const { return m_speedText; }
+    int speedLimit() const { return m_speedLimit; }
+    bool speedWarn() const;
+    void setSpeedWarn(bool on);
     QString maneuverIcon() const { return m_icon; }
     int roundaboutExit() const { return m_exitNo; }
     QString thenIcon() const { return m_thenIcon; }
@@ -68,6 +73,7 @@ public:
 signals:
     void activeChanged();
     void guidanceChanged();
+    void speedWarnChanged();
 
 private slots:
     void onFix();
@@ -102,6 +108,9 @@ private:
     bool m_wasDegraded;
     bool m_gpsWarned;       // "weak GPS" was said; say "restored" once it is back
     QString m_glyph, m_distanceText, m_instruction, m_remainingText, m_street, m_speedText;
+    int m_speedLimit;
+    int m_overCount;
+    bool m_overWarned;
     QString m_icon, m_thenIcon;
     QVariantList m_lanes;
     int m_exitNo;
