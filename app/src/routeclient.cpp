@@ -390,14 +390,18 @@ void RouteClient::replan(double fromLat, double fromLon, double headingDeg)
 void RouteClient::clear()
 {
     if (m_reply) m_reply->abort();
+    if (m_limitsReply) m_limitsReply->abort();
     m_points.clear();
     m_cum.clear();
     m_steps.clear();
     m_segColor.clear();
     m_segWalk.clear();
     m_durationS = 0;
+    m_limits.clear();
+    m_shape.clear();
     setBusy(false);
     emit routeChanged();
+    emit speedLimitsChanged();
 }
 
 void RouteClient::request(double fromLat, double fromLon, bool quiet, double headingDeg)
@@ -528,6 +532,7 @@ void RouteClient::onReply()
         return;
     }
     QVariantMap leg = legs.first().toMap();
+    m_shape = m_mode == "DRIVE" ? leg.value("shape").toByteArray() : QByteArray();
     QVector<QPointF> pts = polyline::decode(leg.value("shape").toByteArray(), 6);
     QVector<RouteStep> steps;
     QVariantList maneuvers = leg.value("maneuvers").toList();
@@ -585,4 +590,58 @@ void RouteClient::onReply()
                   .arg(m_mode).arg(totalMetres(), 0, 'f', 0).arg(m_durationS)
                   .arg(m_steps.size()).arg(m_points.size()).arg(quiet ? " (ricalcolo)" : ""));
     emit routeChanged();
+    requestLimits();
+}
+
+void RouteClient::requestLimits()
+{
+    if (m_limitsReply) m_limitsReply->abort();
+    m_limits.clear();
+    emit speedLimitsChanged();
+    if (m_mode != "DRIVE" || m_shape.isEmpty()) return;
+    QVariantMap body, filters;
+    body["encoded_polyline"] = QString::fromLatin1(m_shape);
+    body["shape_format"] = "polyline6";
+    body["shape_match"] = "map_snap";
+    body["costing"] = "auto";
+    QVariantList attrs;
+    attrs << "edge.speed_limit" << "edge.length";
+    filters["attributes"] = attrs;
+    filters["action"] = "include";
+    body["filters"] = filters;
+    QByteArray json;
+    bb::data::JsonDataAccess jda;
+    jda.saveToBuffer(body, &json);
+    QUrl url(m_baseUrl);
+    url.setPath(url.path() + "/trace_attributes");
+    QNetworkRequest req(url);
+    req.setRawHeader("Content-Type", "application/json");
+    req.setRawHeader("User-Agent", "OpenBerryMaps/0.1 (BlackBerry 10; open-source navigation)");
+    m_limitsReply = m_nam->post(req, json);
+    connect(m_limitsReply, SIGNAL(finished()), this, SLOT(onLimitsReply()));
+}
+
+void RouteClient::onLimitsReply()
+{
+    QNetworkReply *r = qobject_cast<QNetworkReply *>(sender());
+    if (!r) return;
+    r->deleteLater();
+    if (r != m_limitsReply) return;
+    const int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (r->error() != QNetworkReply::NoError || status != 200) {
+        bbportLog(QString("[speed] trace_attributes failed: HTTP %1").arg(status));
+        return;
+    }
+    bb::data::JsonDataAccess jda;
+    QVariantList edges = jda.loadFromBuffer(r->readAll()).toMap().value("edges").toList();
+    m_limits.clear();
+    int known = 0;
+    for (int i = 0; i < edges.size(); ++i) {
+        QVariantMap e = edges.at(i).toMap();
+        const int limit = e.value("speed_limit").toInt();   // km/h; missing -> 0
+        if (limit > 0) ++known;
+        m_limits.addEdge(e.value("length").toDouble() * 1000.0, limit);   // length is in km
+    }
+    bbportLog(QString("[speed] %1 edges, %2 with a limit").arg(edges.size()).arg(known));
+    emit speedLimitsChanged();
 }
