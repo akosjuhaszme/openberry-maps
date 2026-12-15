@@ -1032,6 +1032,31 @@ Page {
                     textStyle.color: nav.street != "" ? Color.create("#d2e3fc") : Color.White
                 }
             }
+            // Speed limit sign (OSM maxspeed): red frame, white inside, black number.
+            Container {
+                visible: nav.speedLimit > 0
+                verticalAlignment: VerticalAlignment.Center
+                rightMargin: ui.du(1)
+                background: Color.create("#d93025")
+                leftPadding: ui.du(0.6)
+                rightPadding: ui.du(0.6)
+                topPadding: ui.du(0.6)
+                bottomPadding: ui.du(0.6)
+                Container {
+                    background: Color.White
+                    minWidth: ui.du(7)
+                    minHeight: ui.du(7)
+                    layout: DockLayout {}
+                    Label {
+                        text: nav.speedLimit
+                        horizontalAlignment: HorizontalAlignment.Center
+                        verticalAlignment: VerticalAlignment.Center
+                        textStyle.base: SystemDefaults.TextStyles.TitleText
+                        textStyle.fontWeight: FontWeight.Bold
+                        textStyle.color: Color.Black
+                    }
+                }
+            }
             Label {
                 visible: nav.speedText != ""
                 text: nav.speedText
@@ -1418,6 +1443,19 @@ Page {
                             text: qsTr("Test voice")
                             enabled: voice.available
                             onClicked: voice.test()
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Speed limit warning sound")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: nav.speedWarn
+                                onCheckedChanged: nav.speedWarn = checked
+                            }
                         }
                         Header { title: qsTr("Trips") }
                         Container {
