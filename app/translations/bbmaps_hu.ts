@@ -110,6 +110,12 @@
     <message><source>Thank you, note sent to OpenStreetMap</source><translation>Köszönjük, a megjegyzés elküldve az OpenStreetMapnek</translation></message>
     <message><source>Live (BKK): </source><translation>Élő (BKK): </translation></message>
     <message><source>Data: BKK</source><translation>Adatok: BKK</translation></message>
+    <message><source>Car routes</source><translation>Autós útvonalak</translation></message>
+    <message><source>Avoid toll roads</source><translation>Fizetős utak elkerülése</translation></message>
+    <message><source>Avoid motorways</source><translation>Autópályák elkerülése</translation></message>
+    <message><source>Avoid ferries</source><translation>Kompok elkerülése</translation></message>
+    <message><source>Avoid unpaved roads</source><translation>Burkolatlan utak elkerülése</translation></message>
+    <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>A magyar autópályákhoz e-matrica kell: ha el akarod kerülni őket, kapcsold be az Autópályák elkerülése opciót.</translation></message>
     <message><source>Speed limit warning sound</source><translation>Figyelmeztető hang sebességtúllépéskor</translation></message>
 </context>
 <context>

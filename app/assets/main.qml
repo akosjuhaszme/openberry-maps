@@ -1444,6 +1444,64 @@ Page {
                             enabled: voice.available
                             onClicked: voice.test()
                         }
+                        Header { title: qsTr("Car routes") }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Avoid toll roads")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: routing.avoid("tolls")
+                                onCheckedChanged: if (routing.setAvoid("tolls", checked) && routing.hasRoute && routing.mode == "DRIVE") page.replanRoute()
+                            }
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Avoid motorways")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: routing.avoid("highways")
+                                onCheckedChanged: if (routing.setAvoid("highways", checked) && routing.hasRoute && routing.mode == "DRIVE") page.replanRoute()
+                            }
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Avoid ferries")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: routing.avoid("ferries")
+                                onCheckedChanged: if (routing.setAvoid("ferries", checked) && routing.hasRoute && routing.mode == "DRIVE") page.replanRoute()
+                            }
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Avoid unpaved roads")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: routing.avoid("unpaved")
+                                onCheckedChanged: if (routing.setAvoid("unpaved", checked) && routing.hasRoute && routing.mode == "DRIVE") page.replanRoute()
+                            }
+                        }
+                        Label {
+                            multiline: true
+                            text: qsTr("Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.")
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
+                        }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             topPadding: ui.du(1)

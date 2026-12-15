@@ -287,6 +287,18 @@ void RouteClient::setBkkApiKey(const QString &key)
     emit bkkApiKeyChanged();
 }
 
+bool RouteClient::avoid(const QString &kind) const
+{
+    return QSettings().value("routing/avoid_" + kind, false).toBool();
+}
+
+bool RouteClient::setAvoid(const QString &kind, bool on)
+{
+    if (avoid(kind) == on) return false;
+    QSettings().setValue("routing/avoid_" + kind, on);
+    return true;
+}
+
 QString RouteClient::summary() const
 {
     if (m_points.isEmpty()) return QString();
@@ -442,7 +454,19 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet, double hea
         body["locations"] = locations;
         body["costing"] = m_mode == "WALK" ? "pedestrian" :
                           (m_mode == "BICYCLE" ? "bicycle" : "auto");
-        if (m_mode == "DRIVE") body["turn_lanes"] = true;
+        if (m_mode == "DRIVE") {
+            body["turn_lanes"] = true;
+            QVariantMap autoOpts;
+            if (avoid("tolls")) autoOpts["use_tolls"] = 0.0;
+            if (avoid("highways")) autoOpts["use_highways"] = 0.0;
+            if (avoid("ferries")) autoOpts["use_ferry"] = 0.0;
+            if (avoid("unpaved")) autoOpts["exclude_unpaved"] = true;
+            if (!autoOpts.isEmpty()) {
+                QVariantMap costingOptions;
+                costingOptions["auto"] = autoOpts;
+                body["costing_options"] = costingOptions;
+            }
+        }
         body["alternates"] = 2;
         body["shape_format"] = "polyline6";
         directions["language"] = directionsLanguage();
