@@ -152,6 +152,7 @@
     <message><source>Destination</source><translation>Úti cél</translation></message>
     <message><source>Arrival %1</source><translation>Érkezés: %1</translation></message>
     <message><source>Trip: %1 · %2</source><translation>Út: %1 · %2</translation></message>
+    <message><source>%1 km/h</source><translation>%1 km/h</translation></message>
 </context>
 <context>
     <name>RouteClient</name>
