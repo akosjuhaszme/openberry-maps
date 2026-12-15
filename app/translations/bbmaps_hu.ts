@@ -90,6 +90,10 @@
     <message><source>Contribute data to beaconDB</source><translation>Adatok küldése a beaconDB-nek</translation></message>
     <message><source>With a good GPS signal, OpenBerry Maps can send nearby Wi-Fi networks and cell towers with your location to beaconDB, a public database used to find your position. beaconDB stores measurements for lookup without sharing them with third parties, and publishes only aggregated data.</source><translation>Jó GPS-jel esetén az OpenBerry Maps elküldheti a környező Wi-Fi-hálózatokat és mobilcellákat az Ön helyzetével együtt a beaconDB nyilvános adatbázisába, amely segít meghatározni a helyzetét. A beaconDB a méréseket kereséshez tárolja, harmadik felekkel nem osztja meg, és csak összesített adatokat tesz közzé.</translation></message>
     <message><source>Measurements sent so far: %1.</source><translation>Eddig elküldött mérések: %1.</translation></message>
+    <message><source>Trips</source><translation>Utak</translation></message>
+    <message><source>Record trips as GPX</source><translation>Utak rögzítése GPX-be</translation></message>
+    <message><source>While guiding, your route is saved to Documents/OpenBerryMaps as a GPX file.</source><translation>Navigáció közben az utat GPX-fájlba menti a Dokumentumok/OpenBerryMaps mappába.</translation></message>
+    <message><source>Track saved: %1</source><translation>Nyomvonal mentve: %1</translation></message>
     <message><source>Saved as Home</source><translation>Otthonként mentve</translation></message>
     <message><source>Saved as Work</source><translation>Munkahelyként mentve</translation></message>
     <message><source>Favorite name</source><translation>Kedvenc neve</translation></message>

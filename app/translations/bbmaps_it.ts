@@ -90,6 +90,10 @@
     <message><source>Contribute data to beaconDB</source><translation>Invia dati a beaconDB</translation></message>
     <message><source>With a good GPS signal, OpenBerry Maps can send nearby Wi-Fi networks and cell towers with your location to beaconDB, a public database used to find your position. beaconDB stores measurements for lookup without sharing them with third parties, and publishes only aggregated data.</source><translation>Con un buon segnale GPS, BerryMaps invia a beaconDB le reti Wi-Fi e le celle vicine insieme alla tua posizione. beaconDB è un database pubblico che aiuta a determinare la posizione: conserva le misurazioni per la ricerca senza condividerle con terzi e pubblica solo dati aggregati.</translation></message>
     <message><source>Measurements sent so far: %1.</source><translation>Misurazioni inviate finora: %1.</translation></message>
+    <message><source>Trips</source><translation>Viaggi</translation></message>
+    <message><source>Record trips as GPX</source><translation>Registra i viaggi in GPX</translation></message>
+    <message><source>While guiding, your route is saved to Documents/OpenBerryMaps as a GPX file.</source><translation>Durante la navigazione il percorso viene salvato in Documenti/OpenBerryMaps come file GPX.</translation></message>
+    <message><source>Track saved: %1</source><translation>Traccia salvata: %1</translation></message>
     <message><source>Saved as Home</source><translation>Salvato come Casa</translation></message>
     <message><source>Saved as Work</source><translation>Salvato come Lavoro</translation></message>
     <message><source>Favorite name</source><translation>Nome del preferito</translation></message>
