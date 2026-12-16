@@ -216,6 +216,7 @@
     <message><source>Work</source><translation>Lavoro</translation></message>
     <message><source>Favorite</source><translation>Preferito</translation></message>
     <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Questo preferito non ha coordinate salvate: scegli di nuovo il luogo e salvalo.</translation></message>
+    <message><source>Recent</source><translation>Recenti</translation></message>
     <message><source>Address not found: %1</source><translation>Indirizzo non trovato: %1</translation></message>
 </context>
 <context>

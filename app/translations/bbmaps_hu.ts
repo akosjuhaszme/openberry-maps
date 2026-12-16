@@ -221,6 +221,7 @@
     <message><source>Work</source><translation>Munkahely</translation></message>
     <message><source>Favorite</source><translation>Kedvenc</translation></message>
     <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Ehhez a kedvenchez nincsenek mentett koordináták. Válassza ki újra a helyet, és mentse el.</translation></message>
+    <message><source>Recent</source><translation>Legutóbbi</translation></message>
     <message><source>Address not found: %1</source><translation>A cím nem található: %1</translation></message>
 </context>
 <context>
