@@ -62,6 +62,8 @@ private:
     void setBusy(bool busy);
     QVariantList loadFavorites() const;
     void storeFavorites(const QVariantList &list);
+    QVariantList loadRecent() const;
+    void addRecent(const QString &name, const QString &address, double lat, double lon);
 
     QNetworkAccessManager *m_nam;
     QString m_pendingText;

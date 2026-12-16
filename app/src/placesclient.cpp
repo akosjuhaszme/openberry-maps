@@ -306,6 +306,8 @@ void PlacesClient::choose(int index)
     m_suggestions.clear();
     emit suggestionsChanged();
     setBusy(false);
+    addRecent(item.value("name").toString(), item.value("address").toString(),
+              item.value("lat").toDouble(), item.value("lon").toDouble());
     emit placeResolved(item.value("name").toString(), item.value("address").toString(),
                        item.value("lat").toDouble(), item.value("lon").toDouble());
 }
@@ -414,6 +416,55 @@ void PlacesClient::storeFavorites(const QVariantList &list)
     emit favoritesChanged();
 }
 
+// Last places chosen in search, newest first, at most 6 (QSettings array "recent").
+QVariantList PlacesClient::loadRecent() const
+{
+    QSettings s;
+    QVariantList list;
+    int n = s.beginReadArray("recent");
+    for (int i = 0; i < n; ++i) {
+        s.setArrayIndex(i);
+        QVariantMap f;
+        f["name"] = s.value("name");
+        f["address"] = s.value("address");
+        f["lat"] = s.value("lat");
+        f["lon"] = s.value("lon");
+        list << f;
+    }
+    s.endArray();
+    return list;
+}
+
+void PlacesClient::addRecent(const QString &name, const QString &address, double lat, double lon)
+{
+    QVariantList list = loadRecent();
+    for (int i = list.size() - 1; i >= 0; --i) {
+        QVariantMap f = list.at(i).toMap();
+        if (qAbs(f.value("lat").toDouble() - lat) < 0.0002 && qAbs(f.value("lon").toDouble() - lon) < 0.0002)
+            list.removeAt(i);
+    }
+    QVariantMap f;
+    f["name"] = name;
+    f["address"] = address;
+    f["lat"] = lat;
+    f["lon"] = lon;
+    list.prepend(f);
+    while (list.size() > 6) list.removeLast();
+    QSettings s;
+    s.remove("recent");
+    s.beginWriteArray("recent", list.size());
+    for (int i = 0; i < list.size(); ++i) {
+        s.setArrayIndex(i);
+        QVariantMap g = list.at(i).toMap();
+        s.setValue("name", g.value("name"));
+        s.setValue("address", g.value("address"));
+        s.setValue("lat", g.value("lat"));
+        s.setValue("lon", g.value("lon"));
+    }
+    s.endArray();
+    emit favoritesChanged();
+}
+
 // For the list: Casa, Lavoro, then the others, with a display label.
 QVariantList PlacesClient::favorites() const
 {
@@ -427,6 +478,19 @@ QVariantList PlacesClient::favorites() const
             f["detail"] = k < 2 ? QString() : tr("Favorite");
             out << f;
         }
+    }
+    QVariantList recent = loadRecent();
+    for (int i = 0; i < recent.size(); ++i) {
+        QVariantMap r = recent.at(i).toMap();
+        QVariantMap f;
+        f["id"] = QString("recent%1").arg(i);
+        f["kind"] = QString("recent");
+        f["label"] = r.value("name").toString();
+        QString addr = r.value("address").toString();
+        f["detail"] = addr.isEmpty() ? tr("Recent") : tr("Recent") + QString::fromUtf8(" · ") + addr;
+        f["lat"] = r.value("lat");
+        f["lon"] = r.value("lon");
+        out << f;
     }
     return out;
 }
@@ -451,6 +515,27 @@ void PlacesClient::saveCurrent(const QString &kind, const QString &name, double 
 
 void PlacesClient::removeFavorite(const QString &id)
 {
+    if (id.startsWith("recent")) {
+        int idx = id.mid(6).toInt();
+        QVariantList list = loadRecent();
+        if (idx >= 0 && idx < list.size()) {
+            QSettings().remove("recent");
+            list.removeAt(idx);
+            QSettings s;
+            s.beginWriteArray("recent", list.size());
+            for (int i = 0; i < list.size(); ++i) {
+                s.setArrayIndex(i);
+                QVariantMap g = list.at(i).toMap();
+                s.setValue("name", g.value("name"));
+                s.setValue("address", g.value("address"));
+                s.setValue("lat", g.value("lat"));
+                s.setValue("lon", g.value("lon"));
+            }
+            s.endArray();
+        }
+        emit favoritesChanged();
+        return;
+    }
     QVariantList list = loadFavorites();
     for (int i = list.size() - 1; i >= 0; --i)
         if (list.at(i).toMap().value("id").toString() == id) list.removeAt(i);
