@@ -1157,6 +1157,7 @@ Page {
                         StandardListItem {
                             title: ListItemData.main
                             description: ListItemData.secondary
+                            status: ListItemData.contact ? qsTr("Contact") : ""
                         }
                     },
                     // Favourite: press and hold to remove it from the context menu.
@@ -1205,7 +1206,9 @@ Page {
                     input.submitKey: SubmitKey.Search
                     input.onSubmitted: {
                         // Enter = first (nearest) suggestion, or immediate search.
-                        if (sugModel.size() > 0) places.choose(0);
+                        // The favourites of an empty field are not suggestions.
+                        var first = places.firstPlaceIndex();
+                        if (first >= 0) places.choose(first);
                         else places.searchNow(text);
                     }
                     onTextChanging: {
