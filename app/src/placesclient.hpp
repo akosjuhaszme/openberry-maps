@@ -32,6 +32,8 @@ public:
     Q_INVOKABLE void choose(int index);                   // -> placeResolved()
     Q_INVOKABLE void cancel();                            // search closed
     Q_INVOKABLE void reverseGeocode(double lat, double lon); // -> placeResolved()
+    // Row the Enter key picks: the first place found; -1 = none yet (contacts need a tap).
+    Q_INVOKABLE int firstPlaceIndex() const;
     // Address text -> coordinates (Photon) -> addressResolved().
     void geocodeAddress(const QString &address);
 
@@ -50,6 +52,7 @@ signals:
     void addressResolved(const QString &name, const QString &address, double lat, double lon);
 
 private slots:
+    void onTypingPaused();
     void sendAutocomplete();
     void onAutocompleteReply();
     void onAutocompleteTimeout();
@@ -60,6 +63,7 @@ private slots:
 
 private:
     void setBusy(bool busy);
+    QNetworkReply *startGeocode(const QString &address);
     QVariantList loadFavorites() const;
     void storeFavorites(const QVariantList &list);
     QVariantList loadRecent() const;
@@ -71,6 +75,8 @@ private:
     QTimer m_acTimeout;
     QTimer m_reverseTimer;
     QPointer<QNetworkReply> m_acReply;
+    QPointer<QNetworkReply> m_contactReply;   // geocoding a chosen contact's address
+    QVariantList m_contacts;    // matching contacts, always the first suggestions
     QString m_sentText;     // query of the request in flight
     bool m_resend;          // newer text typed while it was running
     QVariantList m_suggestions;

@@ -76,6 +76,7 @@ add_executable(OpenBerryMaps
     src/beaconsubmitter.cpp
     src/bkkclient.cpp
     src/bpscompass.cpp
+    src/contactplaces.cpp
     src/invokehandler.cpp
     src/gpsutils.cpp
     src/speedlimits.cpp
@@ -128,6 +129,7 @@ target_link_libraries(OpenBerryMaps PRIVATE
     bbdevice
     bbsystem
     bbmultimedia
+    bbpim
     QtDeclarative
     QtLocationSubset
     QtNetwork

@@ -12,7 +12,7 @@
        <asset path="arm/o.le-v7/OpenBerryMaps.so" entry="true" type="Qnx/Elf">OpenBerryMaps.so</asset>
     </configuration>
     <name>OpenBerry Maps</name>
-    <versionNumber>0.1.1</versionNumber>
+    <versionNumber>0.1.2</versionNumber>
     <buildId>42</buildId>
     <description>Open-source maps and navigation for BlackBerry 10.</description>
     <author>OpenBerry Maps</author>
@@ -72,5 +72,7 @@
     <permission>run_when_backgrounded</permission>
     <!-- openberrymaps.log copy lives in shared/misc -->
     <permission>access_shared</permission>
+    <!-- contacts with an address show up in search -->
+    <permission>access_pimdomain_contacts</permission>
     <env var="LD_LIBRARY_PATH" value="app/native/lib:/usr/lib/qt4/lib"/>
 </qnx>
