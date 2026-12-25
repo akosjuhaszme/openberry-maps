@@ -9,6 +9,7 @@
 #include <QVector>
 #include <QPointer>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QtGui/QColor>
 #include "speedlimits.hpp"
 
@@ -84,7 +85,9 @@ public:
     // Same destination and mode from a new position (rerouting); no UI noise.
     // headingDeg >= 0: direction of travel, so the new route continues ahead
     // instead of starting with a U-turn the driver won't make.
-    void replan(double fromLat, double fromLon, double headingDeg = -1);
+    // New route from here to the same destination, without a busy state or messages.
+    // False = not sent (another request is still waiting for its answer).
+    bool replan(double fromLat, double fromLon, double headingDeg = -1);
 
     const QVector<QPointF> &points() const { return m_points; }      // (lon, lat)
     const QVector<double> &cumulative() const { return m_cum; }      // metres at each point
@@ -100,6 +103,7 @@ public:
 signals:
     void busyChanged();
     void routeChanged();
+    void replanFailed();
     void baseUrlChanged();
     void transitBaseUrlChanged();
     void bkkApiKeyChanged();
@@ -122,6 +126,7 @@ private:
     QString m_baseUrl;
     QString m_transitBaseUrl;
     QString m_bkkApiKey;
+    QElapsedTimer m_sinceRequest;
     bool m_busy;
     QString m_mode;
     double m_toLat, m_toLon;

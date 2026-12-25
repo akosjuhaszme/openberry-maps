@@ -21,6 +21,7 @@ namespace {
 
 // Cap route requests to keep use of the public routing service reasonable.
 const int kRoutesPerDay = 600;
+const int kReplanPatienceMs = 30000;    // give up on an unanswered request after this
 const char kDefaultBaseUrl[] = "https://valhalla1.openstreetmap.de";
 const char kDefaultTransitBaseUrl[] = "https://api.transitous.org";
 
@@ -393,10 +394,14 @@ void RouteClient::setTime(const QString &kind, const QDateTime &when)
     if (m_mode == "TRANSIT" && (!m_points.isEmpty() || m_busy)) request(m_fromLat, m_fromLon, false);
 }
 
-void RouteClient::replan(double fromLat, double fromLon, double headingDeg)
+bool RouteClient::replan(double fromLat, double fromLon, double headingDeg)
 {
-    if (m_points.isEmpty()) return;
+    if (m_points.isEmpty()) return false;
+    // On a weak connection an answer can take longer than the time between two
+    // attempts: replacing the request each time would mean it never arrives.
+    if (m_reply && m_reply->isRunning() && m_sinceRequest.elapsed() < kReplanPatienceMs) return false;
     request(fromLat, fromLon, true, headingDeg);
+    return true;
 }
 
 void RouteClient::clear()
@@ -419,6 +424,7 @@ void RouteClient::clear()
 void RouteClient::request(double fromLat, double fromLon, bool quiet, double headingDeg)
 {
     if (!allow()) return;
+    m_sinceRequest.start();
     if (m_reply) m_reply->abort();
     m_fromLat = fromLat;
     m_fromLon = fromLon;
@@ -467,7 +473,6 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet, double hea
                 body["costing_options"] = costingOptions;
             }
         }
-        body["alternates"] = 2;
         body["shape_format"] = "polyline6";
         directions["language"] = directionsLanguage();
         directions["units"] = "kilometers";
@@ -541,7 +546,9 @@ void RouteClient::onReply()
     if (status != 200 || trip.isEmpty()) {
         bbportLog(QString("[route] HTTP %1, Valhalla trip missing (%2: %3)")
                       .arg(status).arg(int(r->error())).arg(r->errorString()));
-        if (!quiet) {
+        if (quiet) {
+            emit replanFailed();
+        } else {
             if (r->error() == QNetworkReply::SslHandshakeFailedError)
                 emit error(tr("The routing server refused the secure connection (%1).").arg(r->errorString()));
             else if (status == 0) emit error(tr("Route unavailable. Check your Wi-Fi or mobile data connection."));
@@ -613,6 +620,7 @@ void RouteClient::onReply()
     bbportLog(QString("[route] %1 %2 m, %3 s, %4 passi, %5 punti%6")
                   .arg(m_mode).arg(totalMetres(), 0, 'f', 0).arg(m_durationS)
                   .arg(m_steps.size()).arg(m_points.size()).arg(quiet ? " (ricalcolo)" : ""));
+    m_limits.clear();       // they belong to the old geometry
     emit routeChanged();
     requestLimits();
 }
