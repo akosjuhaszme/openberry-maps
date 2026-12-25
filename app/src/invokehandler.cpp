@@ -8,6 +8,7 @@
 #include <QVariantMap>
 
 #include <bb/data/JsonDataAccess>
+#include <bb/system/Clipboard>
 #include <bb/system/InvokeManager>
 #include <bb/system/InvokeRequest>
 
@@ -80,20 +81,43 @@ void InvokeHandler::onInvoked(const bb::system::InvokeRequest &request)
         return;
     }
     if (request.action() == "bb.action.SHARE" && mime == "text/plain") {
-        // A message or a note: a map link somewhere in it, or an address.
-        const QString text = QString::fromUtf8(data).simplified();
-        QRegExp link("(geo:|https?://)\\S+", Qt::CaseInsensitive);
-        if (link.indexIn(text) >= 0) {
-            if (!handleLink(link.cap(0))) emit message(tr("Unable to read this location."));
-        } else if (!text.isEmpty() && text.size() <= 200) {
-            geocode(text);
-        } else {
-            emit message(tr("Unable to read this location."));
-        }
+        openText(QString::fromUtf8(data));   // a message or a note
         return;
     }
     if (uri.isEmpty()) uri = QString::fromUtf8(data).split('\n').value(0).trimmed();
     if (!handleLink(uri)) emit message(tr("Unable to read this location."));
+}
+
+void InvokeHandler::openText(const QString &shared)
+{
+    const QString text = shared.split('\n', QString::SkipEmptyParts).join(", ").simplified();
+    QRegExp link("(geo:|https?://)[^\\s,]+(,[^\\s,]+)*", Qt::CaseInsensitive);
+    if (link.indexIn(text) >= 0) {
+        if (!handleLink(link.cap(0))) emit message(tr("Unable to read this location."));
+    } else if (!text.isEmpty() && text.size() <= 200) {
+        geocode(text);
+    } else {
+        emit message(tr("Unable to read this location."));
+    }
+}
+
+QString InvokeHandler::copiedPlace() const
+{
+    bb::system::Clipboard clipboard;
+    const QString text = QString::fromUtf8(clipboard.value("text/plain")).split('\n', QString::SkipEmptyParts).join(", ").simplified();
+    if (text.size() < 6 || text.size() > 200) return QString();
+    const QString lower = text.toLower();
+    if (lower.startsWith("geo:")) return text;
+    if (lower.startsWith("http"))
+        return lower.contains("maps.google.") || (lower.contains("google.") && lower.contains("/maps")) ? text : QString();
+    // An address has several words and a number; no e-mails, links or phone numbers.
+    if (text.contains('@') || lower.contains("://") || !text.contains(' ')) return QString();
+    int digits = 0, letters = 0;
+    for (int i = 0; i < text.size(); ++i) {
+        if (text.at(i).isDigit()) ++digits;
+        else if (text.at(i).isLetter()) ++letters;
+    }
+    return digits > 0 && letters >= 4 ? text : QString();
 }
 
 bool InvokeHandler::handleLink(const QString &link)

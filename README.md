@@ -49,9 +49,13 @@ any branch except `dev`. A self-hosted TTS server can be used instead in Setting
 
 ## Opening places from other apps
 
-OpenBerry Maps opens `geo:` links, full Google Maps links and addresses from Contacts and
-Calendar, and it is in the *Share* menu for a text that is an address or contains a map link.
-A shared address is sent to Photon to find it.
+OpenBerry Maps opens `geo:` links and full Google Maps links, and it is in the *Share* menu for
+a text that is an address or contains a map link.
+
+Contacts and Calendar open addresses only in BlackBerry Maps, and no other app can take that
+over. Copy the address there instead, then open the search in OpenBerry Maps: the copied address
+is the first entry. The clipboard is read only when the search opens. The address is sent to
+Photon to find it only when you pick it.
 
 ## Keyboard shortcuts (Passport)
 

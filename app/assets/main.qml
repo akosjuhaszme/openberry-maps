@@ -66,6 +66,9 @@ Page {
     // Empty search field: Casa / Lavoro / favourites instead of suggestions.
     function showFavorites() {
         sugModel.clear();
+        // Contacts and Calendar can only copy an address: offer it first.
+        var copied = page.searchTarget == "origin" ? "" : invoker.copiedPlace();
+        if (copied != "") sugModel.append({ copied: true, main: copied, secondary: qsTr("Copied address") });
         var favs = places.favorites;
         for (var i = 0; i < favs.length; ++i) {
             var f = favs[i];
@@ -280,7 +283,8 @@ Page {
     function pickSuggestion(i) {
         if (!page.searching || i >= sugModel.size()) return;
         var item = sugModel.data([i]);
-        if (item.fav) places.openFavorite(item.favId);
+        if (item.copied) invoker.openText(item.main);
+        else if (item.fav) places.openFavorite(item.favId);
         else places.choose(i);
     }
 
@@ -1180,7 +1184,8 @@ Page {
                 ]
                 onTriggered: {
                     var item = sugModel.data(indexPath);
-                    if (item.fav) places.openFavorite(item.favId);
+                    if (item.copied) invoker.openText(item.main);
+                    else if (item.fav) places.openFavorite(item.favId);
                     else places.choose(indexPath[0]);
                 }
             }

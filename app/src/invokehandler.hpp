@@ -21,6 +21,13 @@ class InvokeHandler : public QObject
 public:
     InvokeHandler(PlacesClient *places, QObject *parent = 0);
 
+    // The address or map link on the clipboard, or "" when it holds anything else.
+    // Contacts and Calendar only let an address be copied. Read on the phone, sent
+    // nowhere until the user picks it (openText).
+    Q_INVOKABLE QString copiedPlace() const;
+    // A map link somewhere in the text, or an address.
+    Q_INVOKABLE void openText(const QString &text);
+
 signals:
     void openPlace(const QString &name, const QString &address, double lat, double lon);
     void message(const QString &text);

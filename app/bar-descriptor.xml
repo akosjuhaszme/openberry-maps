@@ -11,10 +11,10 @@
        <asset path="arm/o.le-v7/OpenBerryMaps.so" entry="true" type="Qnx/Elf">OpenBerryMaps.so</asset>
     </configuration>
     <name>OpenBerry Maps</name>
-    <versionNumber>0.1.5</versionNumber>
+    <versionNumber>0.1.6</versionNumber>
     <!-- Without this the packager silently drops entryPoint and invoke-target. -->
     <platformVersion>10.3.0</platformVersion>
-    <buildId>42</buildId>
+    <buildId>43</buildId>
     <description>Open-source maps and navigation for BlackBerry 10.</description>
     <author>OpenBerry Maps</author>
     <!-- No cascadesTheme: the app has always run with the phone's own theme (the old
@@ -31,8 +31,9 @@
     <entryPoint id="OpenBerryMapsUi">
         <name>OpenBerry Maps</name>
     </entryPoint>
-    <!-- Places from other apps (PROGETTO.md §24). Contacts/Calendar invoke it by
-         name, so OpenBerry Maps takes what is
+    <!-- Places from other apps (PROGETTO.md §24). Contacts and Calendar open
+         addresses in BlackBerry Maps by its name, which other apps cannot take over
+         (the search offers a copied address instead), so OpenBerry Maps takes what is
          sent without a fixed target: shared addresses, geo: URIs, full Google
          Maps links and BB10 map requests. -->
     <invoke-target id="io.github.akosjuhaszme.openberrymaps.open">
@@ -66,7 +67,7 @@
         <filter>
             <action>bb.action.SHARE</action>
             <mime-type>*</mime-type>
-            <property var="uris" value="geo:"/>
+            <property var="uris" value="geo:,https://maps.google.,http://maps.google.,https://www.google.com/maps,https://google.com/maps"/>
         </filter>
         <!-- A text with an address or a map link, from a message or the browser. -->
         <filter>
