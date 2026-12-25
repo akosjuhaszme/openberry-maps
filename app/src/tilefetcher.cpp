@@ -1,4 +1,5 @@
 #include "tilefetcher.hpp"
+#include "socketconnect.hpp"
 #include "bbportlog.hpp"
 
 #include <QElapsedTimer>
@@ -27,6 +28,7 @@ namespace {
 
 const int kIdleCloseMs = 30000;     // close an unused connection (radio can sleep)
 const int kRequestDeadlineMs = 20000;
+const int kConnectTimeoutMs = 10000;
 const int kHandshakeTimeoutMs = 8000;  // a normal handshake takes ~0.3 s
 const int kMaxBackoffMs = 30000;       // longest pause after repeated network failures
 
@@ -283,14 +285,21 @@ void closeConn(Conn &c)
     c.pending.clear();
 }
 
+bool fetcherStopping(void *owner)
+{
+    return static_cast<TileFetcher *>(owner)->stopping();
+}
+
 bool openConn(Conn &c, QString *error)
 {
     QElapsedTimer t;
     t.start();
     mbedtls_net_free(&c.net);
     mbedtls_net_init(&c.net);
-    int ret = mbedtls_net_connect(&c.net, c.host.constData(), "443", MBEDTLS_NET_PROTO_TCP);
-    if (ret != 0) { *error = "connect: " + mbedErr(ret); return false; }
+    SocketConnect::Error connectError = SocketConnect::Failed;
+    c.net.fd = SocketConnect::open(c.host.constData(), "443", kConnectTimeoutMs, fetcherStopping, c.owner, &connectError);
+    if (c.net.fd < 0) { *error = QString("connect: ") + SocketConnect::errorText(connectError); return false; }
+    int ret;
     mbedtls_ssl_session_reset(&c.ssl);
     mbedtls_ssl_set_bio(&c.ssl, &c.net, mbedtls_net_send, mbedtls_net_recv, mbedtls_net_recv_timeout);
     if (c.haveSaved) mbedtls_ssl_set_session(&c.ssl, &c.saved);

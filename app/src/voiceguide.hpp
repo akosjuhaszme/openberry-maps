@@ -7,6 +7,7 @@
 #include <QPointer>
 #include <QHash>
 #include <QStringList>
+#include <QTimer>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -82,8 +83,11 @@ private:
     int m_rate, m_channels;
     bool m_enabled;
     bool m_playing;
+    // playbackCompleted() does not always come (a call, another app taking the sound):
+    // without this limit the voice then stayed silent for the rest of the trip.
+    QTimer m_playLimit;
+    QString m_playingPath;
     QString m_pendingPath;
-    int m_fileIndex;
 };
 
 #endif /* VOICEGUIDE_HPP_ */

@@ -11,7 +11,7 @@ namespace {
 std::string fmt(double meters, int len = 32)
 {
     char buf[32];
-    GpsUtils::formatDistanceHu(meters, buf, len);
+    GpsUtils::formatDistance(meters, ',', buf, len);
     return std::string(buf);
 }
 }
@@ -23,26 +23,26 @@ TEST_CASE("haversine Budapest - Debrecen")
     CHECK(GpsUtils::haversineMeters(47.5, 19.0, 47.5, 19.0) == 0.0);
 }
 
-TEST_CASE("bearing and Hungarian compass points")
+TEST_CASE("bearing and compass points")
 {
     const double b = GpsUtils::bearingDegrees(47.4979, 19.0402, 47.5316, 21.6273);
     CHECK(b >= 0.0);
     CHECK(b < 360.0);
-    CHECK(std::string(GpsUtils::bearingToHungarian(b)) == "kelet");
+    CHECK(GpsUtils::compassPoint(b) == 2);
     CHECK(std::fabs(GpsUtils::bearingDegrees(47.0, 19.0, 48.0, 19.0)) < 1e-9);
     CHECK(std::fabs(GpsUtils::bearingDegrees(48.0, 19.0, 47.0, 19.0) - 180.0) < 1e-9);
 
-    CHECK(std::string(GpsUtils::bearingToHungarian(0.0)) == "észak");
-    CHECK(std::string(GpsUtils::bearingToHungarian(350.0)) == "észak");
-    CHECK(std::string(GpsUtils::bearingToHungarian(45.0)) == "északkelet");
-    CHECK(std::string(GpsUtils::bearingToHungarian(225.0)) == "délnyugat");
-    CHECK(std::string(GpsUtils::bearingToHungarian(-90.0)) == "nyugat");
-    CHECK(std::string(GpsUtils::bearingToHungarian(720.0 + 180.0)) == "dél");
+    CHECK(GpsUtils::compassPoint(0.0) == 0);
+    CHECK(GpsUtils::compassPoint(350.0) == 0);
+    CHECK(GpsUtils::compassPoint(45.0) == 1);
+    CHECK(GpsUtils::compassPoint(225.0) == 5);
+    CHECK(GpsUtils::compassPoint(-90.0) == 6);
+    CHECK(GpsUtils::compassPoint(720.0 + 180.0) == 4);
     const double nan = std::sqrt(-1.0);
-    CHECK(std::string(GpsUtils::bearingToHungarian(nan)) == "ismeretlen");
+    CHECK(GpsUtils::compassPoint(nan) == -1);
 }
 
-TEST_CASE("Hungarian distance format")
+TEST_CASE("distance format")
 {
     CHECK(fmt(0.0) == "0 m");
     CHECK(fmt(350.0) == "350 m");

@@ -34,7 +34,7 @@ struct RouteStep
     QString vehicle;    // "Metropolitana"
     QString headsign;   // direction
     QString depStop, depTime, arrStop, arrTime;   // local times "22:25"
-    int stops;
+    int stops;          // to ride, the one to get off at included
     QColor color;
     QPointF depPoint;   // boarding stop (lon, lat), transit only
     QVariantList lanes;
@@ -99,6 +99,8 @@ public:
     const QVector<bool> &segmentWalk() const { return m_segWalk; }
     double totalMetres() const { return m_cum.isEmpty() ? 0 : m_cum.last(); }
     int durationSecs() const { return m_durationS; }
+    // Planned arrival of a public transport route, invalid otherwise.
+    QDateTime arrival() const { return m_arrival; }
 
 signals:
     void busyChanged();
@@ -139,6 +141,7 @@ private:
     QVector<QColor> m_segColor;
     QVector<bool> m_segWalk;
     int m_durationS;
+    QDateTime m_arrival;
     SpeedLimits m_limits;
     QByteArray m_shape;
 };

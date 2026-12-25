@@ -11,6 +11,7 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QCoreApplication>
+#include <QLocale>
 #include <QSettings>
 #include <QStringList>
 #include <QUrl>
@@ -104,16 +105,31 @@ QVariantMap photonFeature(const QVariantMap &feature)
     return result;
 }
 
-// "1,2 km · ÉK" from the search bias point to the result; "" when the bias is unknown (0,0).
+QString compassText(double deg)
+{
+    switch (GpsUtils::compassPoint(deg)) {
+    case 0: return QCoreApplication::translate("PlacesClient", "north");
+    case 1: return QCoreApplication::translate("PlacesClient", "north-east");
+    case 2: return QCoreApplication::translate("PlacesClient", "east");
+    case 3: return QCoreApplication::translate("PlacesClient", "south-east");
+    case 4: return QCoreApplication::translate("PlacesClient", "south");
+    case 5: return QCoreApplication::translate("PlacesClient", "south-west");
+    case 6: return QCoreApplication::translate("PlacesClient", "west");
+    case 7: return QCoreApplication::translate("PlacesClient", "north-west");
+    default: return QString();
+    }
+}
+
+// "1.2 km · north-east" from the search bias point to the result; "" when the bias is unknown (0,0).
 QString distancePrefix(double fromLat, double fromLon, double lat, double lon)
 {
     if (fromLat == 0 && fromLon == 0) return QString();
     double m = GpsUtils::haversineMeters(fromLat, fromLon, lat, lon);
     char buf[32];
-    GpsUtils::formatDistanceHu(m, buf, sizeof(buf));
+    GpsUtils::formatDistance(m, QLocale::system().decimalPoint().toLatin1(), buf, sizeof(buf));
     double b = GpsUtils::bearingDegrees(fromLat, fromLon, lat, lon);
     return QString::fromUtf8(buf) + QString::fromUtf8(" · ") +
-           QString::fromUtf8(GpsUtils::bearingToHungarian(b));
+           compassText(b);
 }
 
 } // namespace
@@ -144,6 +160,25 @@ void PlacesClient::setBusy(bool busy)
     emit busyChanged();
 }
 
+// An aborted reply still finishes later (its worker has to notice first), so the
+// pointer is cleared here: that late answer is then ignored, and it no longer
+// holds up the next query.
+void PlacesClient::dropAutocomplete()
+{
+    m_acTimeout.stop();
+    m_resend = false;
+    QNetworkReply *r = m_acReply;
+    m_acReply = 0;
+    if (r) r->abort();
+}
+
+void PlacesClient::dropSearch()
+{
+    QNetworkReply *r = m_searchReply;
+    m_searchReply = 0;
+    if (r) r->abort();
+}
+
 void PlacesClient::setBias(double lat, double lon)
 {
     m_biasLat = lat;
@@ -155,8 +190,10 @@ void PlacesClient::autocomplete(const QString &text)
 {
     m_pendingText = text.trimmed();
     if (m_pendingText.size() < kMinChars) {
-        if (m_acReply) m_acReply->abort();
+        dropAutocomplete();
+        dropSearch();
         m_debounce.stop();
+        setBusy(false);
         m_onPhone.clear();
         m_suggestions.clear();
         emit suggestionsChanged();
@@ -183,6 +220,8 @@ void PlacesClient::onTypingPaused()
 
 int PlacesClient::firstPlaceIndex() const
 {
+    // Typed on since: Enter must not open a place found for the shorter text.
+    if (m_placesFor != m_pendingText) return -1;
     for (int i = 0; i < m_suggestions.size(); ++i)
         if (!m_suggestions.at(i).toMap().value("onPhone").toBool()) return i;
     return -1;
@@ -199,6 +238,7 @@ void PlacesClient::sendAutocomplete()
     }
     m_resend = false;
     m_sentText = m_pendingText;
+    dropSearch();
 
     QUrl url(normalizedBaseUrl("services/photonBaseUrl", kPhotonUrl));
     url.addQueryItem("q", m_pendingText);
@@ -227,6 +267,7 @@ void PlacesClient::onAutocompleteReply()
         setBusy(false);
         return;
     }
+    const QString answered = m_sentText;
     const bool again = m_resend && m_pendingText != m_sentText && m_pendingText.size() >= kMinChars;
     if (again) sendAutocomplete();       // the user typed on meanwhile
     else setBusy(false);
@@ -237,6 +278,7 @@ void PlacesClient::onAutocompleteReply()
     }
     if (m_pendingText.size() < kMinChars) return;   // field cleared meanwhile
     QVariantList list = parseJson(r->readAll()).value("features").toList();
+    m_placesFor = answered;
     m_suggestions = m_onPhone;
     for (int i = 0; i < list.size(); ++i) {
         QVariantMap item = photonFeature(list.at(i).toMap());
@@ -255,8 +297,7 @@ void PlacesClient::onAutocompleteReply()
 void PlacesClient::onAutocompleteTimeout()
 {
     if (m_acReply && m_acReply->isRunning()) {
-        m_acReply->abort();
-        m_resend = false;
+        dropAutocomplete();
         setBusy(false);
         emit error(tr("The search service is slow. Press Enter to search."));
     }
@@ -273,7 +314,10 @@ void PlacesClient::searchNow(const QString &text)
     }
 
     m_debounce.stop();
-    if (m_acReply) m_acReply->abort();
+    dropAutocomplete();
+    dropSearch();
+    m_pendingText = q;
+    m_onPhone = findContactPlaces(q) + findCalendarPlaces(q);   // Enter can come before the pause in typing
 
     QUrl url(normalizedBaseUrl("services/nominatimBaseUrl", kNominatimUrl) + "/search");
     url.addQueryItem("q", q);
@@ -290,8 +334,9 @@ void PlacesClient::searchNow(const QString &text)
     QNetworkRequest req(url);
     req.setRawHeader("User-Agent", kUserAgent);
     m_lastNominatimRequest = QDateTime::currentDateTime();
-    QNetworkReply *r = m_nam->get(req);
-    connect(r, SIGNAL(finished()), this, SLOT(onSearchReply()));
+    m_searchReply = m_nam->get(req);
+    m_searchReply->setProperty("query", q);
+    connect(m_searchReply, SIGNAL(finished()), this, SLOT(onSearchReply()));
     setBusy(true);
 }
 
@@ -300,6 +345,8 @@ void PlacesClient::onSearchReply()
     QNetworkReply *r = qobject_cast<QNetworkReply *>(sender());
     if (!r) return;
     r->deleteLater();
+    if (r != m_searchReply) return;      // search closed, or the text changed
+    m_searchReply = 0;
     setBusy(false);
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status != 200) {
@@ -308,6 +355,8 @@ void PlacesClient::onSearchReply()
     }
     bb::data::JsonDataAccess jda;
     QVariantList list = jda.loadFromBuffer(r->readAll()).toList();
+    m_placesFor = r->property("query").toString();
+    if (list.isEmpty()) emit error(tr("Nothing found for \"%1\"").arg(m_placesFor));
     m_suggestions = m_onPhone;
     for (int i = 0; i < list.size(); ++i) {
         QVariantMap item = nominatimFeature(list.at(i).toMap());
@@ -327,7 +376,9 @@ void PlacesClient::choose(int index)
 {
     if (index < 0 || index >= m_suggestions.size()) return;
     m_debounce.stop();
-    if (m_acReply) m_acReply->abort();
+    dropAutocomplete();
+    dropSearch();
+    setBusy(false);
     QVariantMap item = m_suggestions.at(index).toMap();
     if (item.value("onPhone").toBool()) {
         // The list stays until the address is found, so a failure is not a dead end.
@@ -349,16 +400,32 @@ void PlacesClient::choose(int index)
 void PlacesClient::cancel()
 {
     m_debounce.stop();
-    if (m_acReply) m_acReply->abort();
-    if (m_onPhoneReply) m_onPhoneReply->abort();
+    dropAutocomplete();
+    dropSearch();
+    if (m_onPhoneReply) {
+        QNetworkReply *r = m_onPhoneReply;
+        m_onPhoneReply = 0;
+        r->abort();
+    }
     m_onPhone.clear();
     m_suggestions.clear();
     emit suggestionsChanged();
     setBusy(false);
 }
 
+void PlacesClient::cancelReverseGeocode()
+{
+    const bool waiting = m_reverseTimer.isActive() || m_reverseReply;
+    m_reverseTimer.stop();
+    QNetworkReply *r = m_reverseReply;
+    m_reverseReply = 0;
+    if (r) r->abort();
+    if (waiting) setBusy(false);
+}
+
 void PlacesClient::reverseGeocode(double lat, double lon)
 {
+    cancelReverseGeocode();   // only the newest point counts
     m_pendingReverseLat = lat;
     m_pendingReverseLon = lon;
     qint64 elapsed = m_lastNominatimRequest.isValid()
@@ -389,6 +456,7 @@ void PlacesClient::sendReverseGeocode()
     req.setRawHeader("User-Agent", kUserAgent);
     m_lastNominatimRequest = QDateTime::currentDateTime();
     QNetworkReply *r = m_nam->get(req);
+    m_reverseReply = r;
     r->setProperty("lat", m_pendingReverseLat);
     r->setProperty("lon", m_pendingReverseLon);
     connect(r, SIGNAL(finished()), this, SLOT(onGeocodeReply()));
@@ -400,17 +468,21 @@ void PlacesClient::onGeocodeReply()
     QNetworkReply *r = qobject_cast<QNetworkReply *>(sender());
     if (!r) return;
     r->deleteLater();
+    if (r != m_reverseReply) return;     // no longer wanted
+    m_reverseReply = 0;
     setBusy(false);
+    const double lat = r->property("lat").toDouble(), lon = r->property("lon").toDouble();
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-    if (status != 200) {
+    QString address;
+    if (status == 200) {
+        address = parseJson(r->readAll()).value("display_name").toString();
+        if (address.isEmpty()) address = tr("No address found here");
+    } else {
+        // The point is usable without its address: show the coordinates.
         emit error(networkMessage(r));
-        return;
+        address = QString::number(lat, 'f', 5) + ", " + QString::number(lon, 'f', 5);
     }
-    QVariantMap res = parseJson(r->readAll());
-    QString address = res.value("display_name").toString();
-    if (address.isEmpty()) address = tr("No address found here");
-    emit placeResolved(tr("Selected place"), address,
-                       r->property("lat").toDouble(), r->property("lon").toDouble());
+    emit placeResolved(tr("Selected place"), address, lat, lon);
 }
 
 // ------------------------------------------------------------------ favourites
@@ -624,10 +696,10 @@ void PlacesClient::onForwardGeocodeReply()
     QNetworkReply *r = qobject_cast<QNetworkReply *>(sender());
     if (!r) return;
     r->deleteLater();
-    setBusy(false);
     const QString onPhoneName = r->property("onPhoneName").toString();
+    if (!onPhoneName.isEmpty() && r != m_onPhoneReply) return;   // search closed
     if (r == m_onPhoneReply) m_onPhoneReply = 0;
-    if (!onPhoneName.isEmpty() && r->error() == QNetworkReply::OperationCanceledError) return;   // search closed
+    setBusy(false);
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status != 200) {
         emit error(networkMessage(r));

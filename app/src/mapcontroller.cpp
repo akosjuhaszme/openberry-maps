@@ -56,6 +56,8 @@ const float kNavAnchor = 0.72f;          // the position sits at 72% of the heig
 const double kHeadingMinSpeed = 2.0;     // m/s; below this the GPS course is noise, keep the bearing
 const double kBearingDeadband = 4.0;     // degrees not worth turning the map for
 const int kZoomVotesNeeded = 4;          // fixes in a row before the automatic zoom changes
+const int kTileRetryMs = 6000;            // first retry of failed tiles, doubled up to the next one
+const int kTileRetryMaxMs = 60000;
 const qint64 kManualZoomHoldMs = 20000;  // after the user zooms, leave the zoom alone this long
 
 // Street level while slow, wider while fast (512 px tiles: z17 is street level).
@@ -142,7 +144,7 @@ MapController::MapController(QObject *parent) :
     m_loc(new LocationService(this)), m_locating(false), m_following(false),
     m_fullscreen(true), m_awake(true), m_routeZoom(-1), m_navigating(false), m_headingUp(true), m_bearing(0), m_routeBearing(-1), m_anchorShift(0),
     m_zoomVotes(0), m_zoomVoteLevel(-1), m_manualZoomMs(0), m_night(false),
-    m_loading(false), m_lastToastMs(0), m_doneSeg(-1), m_doneFrac(0), m_doneMetres(0)
+    m_tileRetryMs(kTileRetryMs), m_loading(false), m_lastToastMs(0), m_doneSeg(-1), m_doneFrac(0), m_doneMetres(0)
 {
     QSettings s;
     double lat = s.value("map/lat", kDefaultLat).toDouble();
@@ -155,6 +157,9 @@ MapController::MapController(QObject *parent) :
             this, SLOT(onTileReady(QString,QString,QByteArray)));
     connect(m_store, SIGNAL(statusChanged(QString)), this, SLOT(onStoreStatus(QString)));
     connect(m_store, SIGNAL(sourceChanged()), this, SLOT(onTileSourceChanged()));
+    connect(m_store, SIGNAL(retryNeeded()), this, SLOT(onTileRetryNeeded()));
+    m_tileRetryTimer.setSingleShot(true);
+    connect(&m_tileRetryTimer, SIGNAL(timeout()), this, SLOT(onTileRetry()));
     m_status = m_store->status();
     m_settleTimer.setSingleShot(true);
     m_settleTimer.setInterval(1500);
@@ -529,6 +534,7 @@ void MapController::relayout()
 
 void MapController::onTileReady(const QString &key, const QString &fileUrl, const QByteArray &imageData)
 {
+    m_tileRetryMs = kTileRetryMs;   // the connection is back
     ImageView *iv = m_active.value(key, 0);
     if (!iv || m_shown.contains(key)) return;
     if (!imageData.isEmpty()) {
@@ -546,6 +552,28 @@ void MapController::onTileReady(const QString &key, const QString &fileUrl, cons
     m_shown.insert(key);
     m_staleShown.remove(key);
     updateLoading();
+}
+
+// Tiles are asked for when the map moves. One that failed while the map stands still
+// (no signal for a moment) stayed blank until the next touch.
+void MapController::onTileRetryNeeded()
+{
+    if (!m_tileRetryTimer.isActive()) m_tileRetryTimer.start(m_tileRetryMs);
+}
+
+void MapController::onTileRetry()
+{
+    if (!m_awake || !m_fullscreen) {       // nobody is looking: no traffic
+        m_tileRetryTimer.start(kTileRetryMaxMs);
+        return;
+    }
+    m_tileRetryMs = qMin(kTileRetryMaxMs, m_tileRetryMs * 2);
+    const QList<QString> keys = m_active.keys();
+    foreach (const QString &k, keys) {
+        if (m_shown.contains(k)) continue;
+        const QStringList p = k.split('/');
+        m_store->request(p.at(0).toInt(), p.at(1).toInt(), p.at(2).toInt(), m_visible.contains(k) ? 0 : 1);
+    }
 }
 
 void MapController::panStart()
@@ -1121,9 +1149,9 @@ void MapController::invalidateRouteTiles(int fromSeg, int toSeg)
     toSeg = qMin(m_routePx.size() - 2, toSeg);
     QSet<QString> keys;
     for (int i = fromSeg; i <= toSeg; ++i) {
-        const QPointF &a = m_routePx.at(i), &b = m_routePx.at(i + 1);
-        int tx0 = int(qFloor((qMin(a.x(), b.x()) - margin) / T)), tx1 = int(qFloor((qMax(a.x(), b.x()) + margin) / T));
-        int ty0 = int(qFloor((qMin(a.y(), b.y()) - margin) / T)), ty1 = int(qFloor((qMax(a.y(), b.y()) + margin) / T));
+        const WorldPx &a = m_routePx.at(i), &b = m_routePx.at(i + 1);
+        int tx0 = int(qFloor((qMin(a.x, b.x) - margin) / T)), tx1 = int(qFloor((qMax(a.x, b.x) + margin) / T));
+        int ty0 = int(qFloor((qMin(a.y, b.y) - margin) / T)), ty1 = int(qFloor((qMax(a.y, b.y) + margin) / T));
         if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 64) continue;   // absurd segment, skip
         for (int tx = tx0; tx <= tx1; ++tx)
             for (int ty = ty0; ty <= ty1; ++ty)
@@ -1158,8 +1186,10 @@ void MapController::updateRouteOverlay(const QHash<QString, QPair<int, int> > &n
         // Project the route to world pixels once per zoom level.
         clearRouteViews();
         m_routePx.resize(m_route.size());
-        for (int i = 0; i < m_route.size(); ++i)
-            m_routePx[i] = QPointF(geo::lonToX(m_route.at(i).x(), m_z), geo::latToY(m_route.at(i).y(), m_z));
+        for (int i = 0; i < m_route.size(); ++i) {
+            m_routePx[i].x = geo::lonToX(m_route.at(i).x(), m_z);
+            m_routePx[i].y = geo::latToY(m_route.at(i).y(), m_z);
+        }
         m_routeZoom = m_z;
     }
     const int T = geo::kTileSize;
@@ -1199,9 +1229,9 @@ ImageView *MapController::renderRouteTile(int z, int tx, int ty)
     // Segments whose bounding box touches this tile (with the pen margin).
     QVector<int> segs;
     for (int i = 0; i + 1 < m_routePx.size(); ++i) {
-        const QPointF &a = m_routePx.at(i), &b = m_routePx.at(i + 1);
-        if (qMax(a.x(), b.x()) >= x0 - margin && qMin(a.x(), b.x()) <= x0 + T + margin &&
-            qMax(a.y(), b.y()) >= y0 - margin && qMin(a.y(), b.y()) <= y0 + T + margin)
+        const WorldPx &a = m_routePx.at(i), &b = m_routePx.at(i + 1);
+        if (qMax(a.x, b.x) >= x0 - margin && qMin(a.x, b.x) <= x0 + T + margin &&
+            qMax(a.y, b.y) >= y0 - margin && qMin(a.y, b.y) <= y0 + T + margin)
             segs.append(i);
     }
     if (segs.isEmpty()) return 0;
@@ -1218,8 +1248,8 @@ ImageView *MapController::renderRouteTile(int z, int tx, int ty)
         for (int pass = 0; pass < 2; ++pass) {
             for (int s = 0; s < segs.size(); ++s) {
                 int i = segs.at(s);
-                QPointF a(m_routePx.at(i).x() - x0, m_routePx.at(i).y() - y0);
-                QPointF b(m_routePx.at(i + 1).x() - x0, m_routePx.at(i + 1).y() - y0);
+                QPointF a(m_routePx.at(i).x - x0, m_routePx.at(i).y - y0);
+                QPointF b(m_routePx.at(i + 1).x - x0, m_routePx.at(i + 1).y - y0);
                 bool walk = i < m_routeWalk.size() && m_routeWalk.at(i);
                 QColor color = i < m_routeColors.size() ? m_routeColors.at(i) : QColor();
                 // Travelled part (guidance): grey, the segment we are on is split.

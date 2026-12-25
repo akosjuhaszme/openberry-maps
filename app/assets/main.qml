@@ -53,7 +53,15 @@ Page {
         page.openSearch();
     }
 
+    // The address of a long-pressed point is still being looked up: not needed any more.
+    function dropPointLookup() {
+        places.cancelReverseGeocode();
+        if (page.placeAddress == qsTr("Looking up address…")) page.placeAddress = "";
+    }
+
     function openSearch() {
+        page.dropPointLookup();
+        if (page.originName == qsTr("Looking up address…")) page.originName = page.originIsMe ? qsTr("My location") : qsTr("Selected place");
         var c = map.centerLatLon();
         places.setBias(c.lat, c.lon);
         page.searching = true;
@@ -95,6 +103,7 @@ Page {
     }
 
     function closePlace() {
+        places.cancelReverseGeocode();
         page.placeShown = false;
         map.clearPin();
     }
@@ -186,7 +195,10 @@ Page {
             imageSource: "asset:///ic_search.png"
             ActionBar.placement: ActionBarPlacement.Signature
             shortcuts: [ Shortcut { key: "s" } ]
-            onTriggered: page.openSearch()
+            onTriggered: {
+                page.searchTarget = "place";
+                page.openSearch();
+            }
         },
         ActionItem {
             title: map.following ? qsTr("Following") : qsTr("Location")

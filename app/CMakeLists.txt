@@ -87,6 +87,7 @@ add_executable(OpenBerryMaps
     src/locationservice.cpp
     src/main.cpp
     src/mapcontroller.cpp
+    src/maplinks.cpp
     src/navigator.cpp
     src/trackrecorder.cpp
     src/networklocator.cpp
@@ -99,6 +100,7 @@ add_executable(OpenBerryMaps
     src/tilestore.cpp
     src/timeformat.cpp
     src/gpxwriter.cpp
+    src/tls/socketconnect.cpp
     src/tls/tlsnetworkaccessmanager.cpp
     src/tls/tlsnetworkreply.cpp
     src/voiceguide.cpp

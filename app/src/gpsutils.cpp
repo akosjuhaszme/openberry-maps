@@ -104,23 +104,18 @@ double bearingDegrees(double lat1, double lon1, double lat2, double lon2)
     return bearing;
 }
 
-const char *bearingToHungarian(double deg)
+int compassPoint(double deg)
 {
-    static const char *const directions[8] = {
-        "észak", "északkelet", "kelet", "délkelet",
-        "dél", "délnyugat", "nyugat", "északnyugat"
-    };
-
     if (!(deg >= 0.0 && deg < 360.0)) {
         if (deg != deg || deg > 1.0e300 || deg < -1.0e300)
-            return "ismeretlen";
+            return -1;
         deg = std::fmod(deg, 360.0);
         if (deg < 0.0) deg += 360.0;
     }
-    return directions[static_cast<int>((deg + 22.5) / 45.0) % 8];
+    return static_cast<int>((deg + 22.5) / 45.0) % 8;
 }
 
-void formatDistanceHu(double meters, char *out, int outLen)
+void formatDistance(double meters, char decimalMark, char *out, int outLen)
 {
     if (out == 0 || outLen <= 0)
         return;
@@ -132,7 +127,7 @@ void formatDistanceHu(double meters, char *out, int outLen)
         return;
     }
 
-    // Decide on the rounded value, so 999.6 m becomes "1,0 km", not "1000 m".
+    // Decide on the rounded value, so 999.6 m becomes "1.0 km", not "1000 m".
     const unsigned long roundedM = static_cast<unsigned long>(meters + 0.5);
     if (roundedM < 1000) {
         appendUnsigned(roundedM, out, outLen, &pos);
@@ -141,10 +136,10 @@ void formatDistanceHu(double meters, char *out, int outLen)
         return;
     }
 
-    // Kilometres with one decimal (Hungarian decimal comma).
+    // Kilometres with one decimal.
     const unsigned long tenths = static_cast<unsigned long>(meters / 100.0 + 0.5);
     appendUnsigned(tenths / 10, out, outLen, &pos);
-    appendChar(out, outLen, &pos, ',');
+    appendChar(out, outLen, &pos, decimalMark);
     appendChar(out, outLen, &pos, static_cast<char>('0' + tenths % 10));
     appendChar(out, outLen, &pos, ' ');
     appendChar(out, outLen, &pos, 'k');
