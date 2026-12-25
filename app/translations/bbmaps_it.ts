@@ -59,6 +59,7 @@
     <message><source>Search for a starting point</source><translation>Cerca il punto di partenza</translation></message>
     <message><source>Contact</source><translation>Contatto</translation></message>
     <message><source>Calendar</source><translation>Calendario</translation></message>
+    <message><source>Copied address</source><translation>Indirizzo copiato</translation></message>
     <message><source>Search places or addresses</source><translation>Cerca luoghi o indirizzi</translation></message>
     <message><source>Here</source><translation>Qui</translation></message>
     <message><source>Cancel</source><translation>Annulla</translation></message>
