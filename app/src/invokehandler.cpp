@@ -79,6 +79,19 @@ void InvokeHandler::onInvoked(const bb::system::InvokeRequest &request)
         else emit message(tr("Map request did not include a location."));
         return;
     }
+    if (request.action() == "bb.action.SHARE" && mime == "text/plain") {
+        // A message or a note: a map link somewhere in it, or an address.
+        const QString text = QString::fromUtf8(data).simplified();
+        QRegExp link("(geo:|https?://)\\S+", Qt::CaseInsensitive);
+        if (link.indexIn(text) >= 0) {
+            if (!handleLink(link.cap(0))) emit message(tr("Unable to read this location."));
+        } else if (!text.isEmpty() && text.size() <= 200) {
+            geocode(text);
+        } else {
+            emit message(tr("Unable to read this location."));
+        }
+        return;
+    }
     if (uri.isEmpty()) uri = QString::fromUtf8(data).split('\n').value(0).trimmed();
     if (!handleLink(uri)) emit message(tr("Unable to read this location."));
 }

@@ -47,6 +47,12 @@ build time with [Piper](https://github.com/OHF-Voice/piper1-gpl) (free voices, s
 `tools/voice/phrases.json`; the `Voice clips` workflow regenerates `app/assets/voice/` on
 any branch except `dev`. A self-hosted TTS server can be used instead in Settings.
 
+## Opening places from other apps
+
+OpenBerry Maps opens `geo:` links, full Google Maps links and addresses from Contacts and
+Calendar, and it is in the *Share* menu for a text that is an address or contains a map link.
+A shared address is sent to Photon to find it.
+
 ## Keyboard shortcuts (Passport)
 
 The app can be used without touching the screen, e.g. in a car mount. Shortcuts do not work while a text field has focus.
