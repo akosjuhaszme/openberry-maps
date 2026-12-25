@@ -58,6 +58,7 @@
     <message><source>Photon · OpenStreetMap</source><translation>Photon · OpenStreetMap</translation></message>
     <message><source>Search for a starting point</source><translation>Kiindulási pont keresése</translation></message>
     <message><source>Contact</source><translation>Névjegy</translation></message>
+    <message><source>Calendar</source><translation>Naptár</translation></message>
     <message><source>Search places or addresses</source><translation>Helyek vagy címek keresése</translation></message>
     <message><source>Here</source><translation>Itt</translation></message>
     <message><source>Cancel</source><translation>Mégse</translation></message>

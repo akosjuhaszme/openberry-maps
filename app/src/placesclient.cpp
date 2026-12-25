@@ -1,5 +1,6 @@
 #include "placesclient.hpp"
 #include "gpsutils.hpp"
+#include "calendarplaces.hpp"
 #include "contactplaces.hpp"
 #include "bbportlog.hpp"
 #ifdef BBPORT_HAVE_NATIVE_TLS
@@ -156,7 +157,7 @@ void PlacesClient::autocomplete(const QString &text)
     if (m_pendingText.size() < kMinChars) {
         if (m_acReply) m_acReply->abort();
         m_debounce.stop();
-        m_contacts.clear();
+        m_onPhone.clear();
         m_suggestions.clear();
         emit suggestionsChanged();
         return;
@@ -164,17 +165,17 @@ void PlacesClient::autocomplete(const QString &text)
     m_debounce.start();
 }
 
-// Contacts are on the phone, so they show at once, above the places of the last
+// Contacts and calendar events are on the phone, so they show at once, above the places of the last
 // answer; the places are replaced when the new answer arrives.
 void PlacesClient::onTypingPaused()
 {
     QVariantList places;
     for (int i = 0; i < m_suggestions.size(); ++i)
-        if (!m_suggestions.at(i).toMap().value("contact").toBool()) places << m_suggestions.at(i);
-    const QVariantList before = m_contacts;
-    m_contacts = findContactPlaces(m_pendingText);
-    if (m_contacts != before) {
-        m_suggestions = m_contacts + places;
+        if (!m_suggestions.at(i).toMap().value("onPhone").toBool()) places << m_suggestions.at(i);
+    const QVariantList before = m_onPhone;
+    m_onPhone = findContactPlaces(m_pendingText) + findCalendarPlaces(m_pendingText);
+    if (m_onPhone != before) {
+        m_suggestions = m_onPhone + places;
         emit suggestionsChanged();
     }
     sendAutocomplete();
@@ -183,7 +184,7 @@ void PlacesClient::onTypingPaused()
 int PlacesClient::firstPlaceIndex() const
 {
     for (int i = 0; i < m_suggestions.size(); ++i)
-        if (!m_suggestions.at(i).toMap().value("contact").toBool()) return i;
+        if (!m_suggestions.at(i).toMap().value("onPhone").toBool()) return i;
     return -1;
 }
 
@@ -236,7 +237,7 @@ void PlacesClient::onAutocompleteReply()
     }
     if (m_pendingText.size() < kMinChars) return;   // field cleared meanwhile
     QVariantList list = parseJson(r->readAll()).value("features").toList();
-    m_suggestions = m_contacts;
+    m_suggestions = m_onPhone;
     for (int i = 0; i < list.size(); ++i) {
         QVariantMap item = photonFeature(list.at(i).toMap());
         if (!item.isEmpty()) {
@@ -307,7 +308,7 @@ void PlacesClient::onSearchReply()
     }
     bb::data::JsonDataAccess jda;
     QVariantList list = jda.loadFromBuffer(r->readAll()).toList();
-    m_suggestions = m_contacts;
+    m_suggestions = m_onPhone;
     for (int i = 0; i < list.size(); ++i) {
         QVariantMap item = nominatimFeature(list.at(i).toMap());
         if (!item.isEmpty()) {
@@ -328,14 +329,14 @@ void PlacesClient::choose(int index)
     m_debounce.stop();
     if (m_acReply) m_acReply->abort();
     QVariantMap item = m_suggestions.at(index).toMap();
-    if (item.value("contact").toBool()) {
+    if (item.value("onPhone").toBool()) {
         // The list stays until the address is found, so a failure is not a dead end.
-        if (m_contactReply) return;
-        m_contactReply = startGeocode(item.value("address").toString());
-        m_contactReply->setProperty("contactName", item.value("name"));
+        if (m_onPhoneReply) return;
+        m_onPhoneReply = startGeocode(item.value("address").toString());
+        m_onPhoneReply->setProperty("onPhoneName", item.value("name"));
         return;
     }
-    m_contacts.clear();
+    m_onPhone.clear();
     m_suggestions.clear();
     emit suggestionsChanged();
     setBusy(false);
@@ -349,8 +350,8 @@ void PlacesClient::cancel()
 {
     m_debounce.stop();
     if (m_acReply) m_acReply->abort();
-    if (m_contactReply) m_contactReply->abort();
-    m_contacts.clear();
+    if (m_onPhoneReply) m_onPhoneReply->abort();
+    m_onPhone.clear();
     m_suggestions.clear();
     emit suggestionsChanged();
     setBusy(false);
@@ -624,9 +625,9 @@ void PlacesClient::onForwardGeocodeReply()
     if (!r) return;
     r->deleteLater();
     setBusy(false);
-    const QString contactName = r->property("contactName").toString();
-    if (r == m_contactReply) m_contactReply = 0;
-    if (!contactName.isEmpty() && r->error() == QNetworkReply::OperationCanceledError) return;   // search closed
+    const QString onPhoneName = r->property("onPhoneName").toString();
+    if (r == m_onPhoneReply) m_onPhoneReply = 0;
+    if (!onPhoneName.isEmpty() && r->error() == QNetworkReply::OperationCanceledError) return;   // search closed
     int status = r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     if (status != 200) {
         emit error(networkMessage(r));
@@ -642,12 +643,12 @@ void PlacesClient::onForwardGeocodeReply()
         emit error(tr("Address not found: %1").arg(r->property("query").toString()));
         return;
     }
-    if (!contactName.isEmpty()) {
+    if (!onPhoneName.isEmpty()) {
         const double lat = place.value("lat").toDouble(), lon = place.value("lon").toDouble();
         // The address on the contact, not Photon's: a wrong match is then visible on the map.
         const QString address = r->property("query").toString();
-        addRecent(contactName, address, lat, lon);
-        emit placeResolved(contactName, address, lat, lon);
+        addRecent(onPhoneName, address, lat, lon);
+        emit placeResolved(onPhoneName, address, lat, lon);
         return;
     }
     emit addressResolved(r->property("query").toString(), place.value("address").toString(),

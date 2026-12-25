@@ -76,6 +76,7 @@ add_executable(OpenBerryMaps
     src/beaconsubmitter.cpp
     src/bkkclient.cpp
     src/bpscompass.cpp
+    src/calendarplaces.cpp
     src/contactplaces.cpp
     src/invokehandler.cpp
     src/gpsutils.cpp

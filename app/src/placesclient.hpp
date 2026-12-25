@@ -32,7 +32,7 @@ public:
     Q_INVOKABLE void choose(int index);                   // -> placeResolved()
     Q_INVOKABLE void cancel();                            // search closed
     Q_INVOKABLE void reverseGeocode(double lat, double lon); // -> placeResolved()
-    // Row the Enter key picks: the first place found; -1 = none yet (contacts need a tap).
+    // Row the Enter key picks: the first place found; -1 = none yet (contacts and events need a tap).
     Q_INVOKABLE int firstPlaceIndex() const;
     // Address text -> coordinates (Photon) -> addressResolved().
     void geocodeAddress(const QString &address);
@@ -75,8 +75,8 @@ private:
     QTimer m_acTimeout;
     QTimer m_reverseTimer;
     QPointer<QNetworkReply> m_acReply;
-    QPointer<QNetworkReply> m_contactReply;   // geocoding a chosen contact's address
-    QVariantList m_contacts;    // matching contacts, always the first suggestions
+    QPointer<QNetworkReply> m_onPhoneReply;   // geocoding the address of a chosen contact or event
+    QVariantList m_onPhone;    // matching contacts and calendar events, always the first suggestions
     QString m_sentText;     // query of the request in flight
     bool m_resend;          // newer text typed while it was running
     QVariantList m_suggestions;

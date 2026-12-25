@@ -1,4 +1,5 @@
 #include "contactplaces.hpp"
+#include "namematch.hpp"
 
 #include <QStringList>
 #include <QVariantMap>
@@ -14,21 +15,6 @@ namespace {
 
 const int kMaxRows = 3;
 const int kMaxContacts = 8;     // details are read one contact at a time
-
-// The search also matches e-mail, company, ...: keep only names in which every
-// typed word starts a word ("kis an" finds "Kis Anna").
-bool nameMatches(const QString &name, const QString &text)
-{
-    const QStringList words = name.split(' ', QString::SkipEmptyParts);
-    const QStringList typed = text.split(' ', QString::SkipEmptyParts);
-    for (int t = 0; t < typed.size(); ++t) {
-        bool found = false;
-        for (int w = 0; w < words.size() && !found; ++w)
-            found = words.at(w).startsWith(typed.at(t), Qt::CaseInsensitive);
-        if (!found) return false;
-    }
-    return !typed.isEmpty();
-}
 
 QString addressText(const ContactPostalAddress &a)
 {
@@ -55,6 +41,7 @@ QVariantList findContactPlaces(const QString &text)
     int read = 0;
     for (int i = 0; i < found.size() && out.size() < kMaxRows && read < kMaxContacts; ++i) {
         const QString name = found.at(i).displayName().simplified();
+        // The service also matches e-mail, company, ...: keep only matching names.
         if (!nameMatches(name, text)) continue;
         ++read;
         // Search results are partial; postal addresses need the full contact.
@@ -64,6 +51,7 @@ QVariantList findContactPlaces(const QString &text)
             const QString address = addressText(addresses.at(k));
             if (address.isEmpty()) continue;
             QVariantMap item;
+            item["onPhone"] = true;
             item["contact"] = true;
             item["main"] = name;
             item["secondary"] = address;
