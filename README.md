@@ -29,6 +29,8 @@ If OpenBerry Maps is useful to you, you can support its development on
   based on OpenStreetMap data.
 - Contacts with a postal address appear in search too. They are read on the phone (Contacts
   permission, optional); only the address of the contact you pick is sent to Photon.
+- Calendar events of the next 30 days with a location work the same way (Calendar
+  permission, optional).
 - Reverse geocoding: [Nominatim](https://nominatim.org/), based on OpenStreetMap data.
 - Network positioning: [beaconDB](https://beacondb.net/); optional contribution of
   good GPS observations is off by default.

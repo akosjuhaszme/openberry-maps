@@ -1157,7 +1157,7 @@ Page {
                         StandardListItem {
                             title: ListItemData.main
                             description: ListItemData.secondary
-                            status: ListItemData.contact ? qsTr("Contact") : ""
+                            status: ListItemData.contact ? qsTr("Contact") : ListItemData.event ? qsTr("Calendar") : ""
                         }
                     },
                     // Favourite: press and hold to remove it from the context menu.
