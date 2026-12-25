@@ -2,9 +2,8 @@
 <qnx xmlns="http://www.qnx.com/schemas/application/1.0">
     <id>io.github.akosjuhaszme.openberrymaps</id>
     <configuration name="Device-CMake">
-       <entryPointType>Qnx/Cascades</entryPointType>
        <platformArchitecture>armle-v7</platformArchitecture>
-       <asset path="build/cmake/arm/o.le-v7-g/OpenBerryMaps" entry="true" type="Qnx/Elf">OpenBerryMaps</asset>
+       <asset entryPointId="OpenBerryMapsUi" path="build/cmake/arm/o.le-v7-g/OpenBerryMaps" entry="true" type="Qnx/Elf">OpenBerryMaps</asset>
     </configuration>
     <configuration name="Device-Release">
        <entryPointType>Qnx/Cascades</entryPointType>
@@ -12,11 +11,14 @@
        <asset path="arm/o.le-v7/OpenBerryMaps.so" entry="true" type="Qnx/Elf">OpenBerryMaps.so</asset>
     </configuration>
     <name>OpenBerry Maps</name>
-    <versionNumber>0.1.4</versionNumber>
+    <versionNumber>0.1.5</versionNumber>
+    <!-- Without this the packager silently drops entryPoint and invoke-target. -->
+    <platformVersion>10.3.0</platformVersion>
     <buildId>42</buildId>
     <description>Open-source maps and navigation for BlackBerry 10.</description>
     <author>OpenBerry Maps</author>
-    <cascadesTheme>dark</cascadesTheme>
+    <!-- No cascadesTheme: the app has always run with the phone's own theme (the old
+         packager ignored the setting), and the pages were tuned to that. -->
     <initialWindow>
         <autoOrients>false</autoOrients>
         <systemChrome>none</systemChrome>
@@ -26,16 +28,20 @@
     </icon>
     <asset path="icon.png">icon.png</asset>
     <asset path="assets">assets</asset>
+    <entryPoint id="OpenBerryMapsUi">
+        <name>OpenBerry Maps</name>
+    </entryPoint>
     <!-- Places from other apps (PROGETTO.md §24). Contacts/Calendar invoke it by
          name, so OpenBerry Maps takes what is
          sent without a fixed target: shared addresses, geo: URIs, full Google
          Maps links and BB10 map requests. -->
     <invoke-target id="io.github.akosjuhaszme.openberrymaps.open">
-        <type>APPLICATION</type>
+        <invoke-target-type>application</invoke-target-type>
         <invoke-target-name>OpenBerry Maps</invoke-target-name>
         <icon>
             <image>icon.png</image>
         </icon>
+        <entry-point-id>OpenBerryMapsUi</entry-point-id>
         <filter>
             <action>bb.action.OPEN</action>
             <action>bb.action.VIEW</action>
@@ -61,6 +67,12 @@
             <action>bb.action.SHARE</action>
             <mime-type>*</mime-type>
             <property var="uris" value="geo:"/>
+        </filter>
+        <!-- A text with an address or a map link, from a message or the browser. -->
+        <filter>
+            <action>bb.action.SHARE</action>
+            <mime-type>text/plain</mime-type>
+            <property var="uris" value="data://local"/>
         </filter>
     </invoke-target>
     <permission system="true">run_native</permission>
