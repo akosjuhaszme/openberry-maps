@@ -412,10 +412,17 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
             writeMeta(z, x, y, expiry, etag);
             setStatus(QString());
             emit tileReady(k, QUrl::fromLocalFile(p).toString(), QByteArray());
+        } else {
+            // Phone storage full: the tile can still be shown.
+            tmp.close();
+            tmp.remove();
+            setStatus(QString());
+            emit tileReady(k, QString(), body);
         }
         return;
     }
     if (status == 304) {
+        setStatus(QString());
         if (maxAge == -2) {
             QString p = tilePath(z, x, y);
             QFile f(p);
@@ -423,10 +430,7 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
             if (f.open(QIODevice::ReadOnly)) body = f.readAll();
             QFile::remove(p);
             QFile::remove(p.left(p.size() - 4) + ".meta");
-            if (!body.isEmpty()) {
-                setStatus(QString());
-                emit tileReady(k, QString(), body);
-            }
+            if (!body.isEmpty()) emit tileReady(k, QString(), body);
             return;
         }
         qint64 oldExpiry = 0;
@@ -439,4 +443,5 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
     m_failedAt.insert(jobKey, nowMs());
     setStatus(status == 0 ? tr("Network unavailable: %1").arg(error)
                           : tr("Tile HTTP error %1").arg(status));
+    if (status == 0 || status == 429 || status >= 500) emit retryNeeded();
 }

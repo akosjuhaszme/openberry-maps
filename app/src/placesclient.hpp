@@ -31,8 +31,11 @@ public:
     Q_INVOKABLE void searchNow(const QString &text);      // immediate Nominatim search
     Q_INVOKABLE void choose(int index);                   // -> placeResolved()
     Q_INVOKABLE void cancel();                            // search closed
-    Q_INVOKABLE void reverseGeocode(double lat, double lon); // -> placeResolved()
-    // Row the Enter key picks: the first place found; -1 = none yet (contacts and events need a tap).
+    Q_INVOKABLE void reverseGeocode(double lat, double lon); // -> placeResolved(), always
+    // The point is no longer wanted (card closed, search opened): no placeResolved() for it.
+    Q_INVOKABLE void cancelReverseGeocode();
+    // Row the Enter key picks: the first place found for the text typed;
+    // -1 = none yet (contacts and events need a tap).
     Q_INVOKABLE int firstPlaceIndex() const;
     // Address text -> coordinates (Photon) -> addressResolved().
     void geocodeAddress(const QString &address);
@@ -63,6 +66,8 @@ private slots:
 
 private:
     void setBusy(bool busy);
+    void dropAutocomplete();
+    void dropSearch();
     QNetworkReply *startGeocode(const QString &address);
     QVariantList loadFavorites() const;
     void storeFavorites(const QVariantList &list);
@@ -75,9 +80,12 @@ private:
     QTimer m_acTimeout;
     QTimer m_reverseTimer;
     QPointer<QNetworkReply> m_acReply;
+    QPointer<QNetworkReply> m_searchReply;    // Enter: Nominatim
+    QPointer<QNetworkReply> m_reverseReply;
     QPointer<QNetworkReply> m_onPhoneReply;   // geocoding the address of a chosen contact or event
     QVariantList m_onPhone;    // matching contacts and calendar events, always the first suggestions
     QString m_sentText;     // query of the request in flight
+    QString m_placesFor;    // query the places in m_suggestions answer
     bool m_resend;          // newer text typed while it was running
     QVariantList m_suggestions;
     bool m_busy;

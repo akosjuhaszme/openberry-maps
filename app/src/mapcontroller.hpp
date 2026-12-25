@@ -137,6 +137,8 @@ private slots:
     void onTileSourceChanged();
     void onFlingEnded();
     void onStoreStatus(const QString &text);
+    void onTileRetryNeeded();
+    void onTileRetry();
     void onSettled();
     void onLocationUpdated();
     void onAppFullscreen();
@@ -223,7 +225,9 @@ private:
     QSet<QString> m_visible;    // keys of the tiles actually on screen
 
     QVector<QPointF> m_route;                 // (lon, lat)
-    QVector<QPointF> m_routePx;               // world pixels at m_routeZoom
+    // World pixels at m_routeZoom. Not QPointF: its floats are 4 px apart at street level.
+    struct WorldPx { WorldPx() : x(0), y(0) {} double x, y; };
+    QVector<WorldPx> m_routePx;
     int m_routeZoom;
     QVector<QColor> m_routeColors;
     QVector<bool> m_routeWalk;
@@ -246,6 +250,8 @@ private:
     bool m_night;
     QTimer m_styleTimer;
     QTimer m_loadingTimer;
+    QTimer m_tileRetryTimer;    // asks again for tiles that failed while the map stands still
+    int m_tileRetryMs;
     QTimer m_resumeFollowTimer;
     bool m_loading;
     qint64 m_lastToastMs;

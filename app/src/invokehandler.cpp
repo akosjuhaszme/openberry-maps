@@ -1,5 +1,6 @@
 #include "invokehandler.hpp"
 #include "placesclient.hpp"
+#include "maplinks.hpp"
 #include "bbportlog.hpp"
 
 #include <QRegExp>
@@ -109,7 +110,7 @@ QString InvokeHandler::copiedPlace() const
     const QString lower = text.toLower();
     if (lower.startsWith("geo:")) return text;
     if (lower.startsWith("http"))
-        return lower.contains("maps.google.") || (lower.contains("google.") && lower.contains("/maps")) ? text : QString();
+        return lower.contains("maps.google.") || lower.contains("openstreetmap.org/") || (lower.contains("google.") && lower.contains("/maps")) ? text : QString();
     // An address has several words and a number; no e-mails, links or phone numbers.
     if (text.contains('@') || lower.contains("://") || !text.contains(' ')) return QString();
     int digits = 0, letters = 0;
@@ -147,6 +148,11 @@ bool InvokeHandler::handleLink(const QString &link)
         return false;
     }
     const QString lower = link.toLower();
+    const std::string plain(link.toUtf8().constData());
+    if (MapLinks::openStreetMap(plain, &lat, &lon)) {   // also what this app's Share sends
+        emit openPlace(tr("Shared location"), QString(), lat, lon);
+        return true;
+    }
     if (lower.contains("maps.app.goo.gl") || lower.contains("goo.gl/maps")) {
         emit message(tr("Google Maps short links are not supported. Open the full link."));
         return true;
@@ -156,6 +162,10 @@ bool InvokeHandler::handleLink(const QString &link)
     QRegExp at("@(-?\\d+\\.\\d+),(-?\\d+\\.\\d+)");
     QRegExp place("/place/([^/@?]+)");
     QString name = place.indexIn(link) >= 0 ? decodeComponent(place.cap(1)) : QString();
+    if (MapLinks::googlePlace(plain, &lat, &lon)) {
+        emit openPlace(name.isEmpty() ? tr("Shared location") : name, QString(), lat, lon);
+        return true;
+    }
     if (at.indexIn(link) >= 0) {
         lat = at.cap(1).toDouble();
         lon = at.cap(2).toDouble();

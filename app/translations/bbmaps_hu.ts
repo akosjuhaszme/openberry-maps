@@ -227,6 +227,15 @@
     <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Ehhez a kedvenchez nincsenek mentett koordináták. Válassza ki újra a helyet, és mentse el.</translation></message>
     <message><source>Recent</source><translation>Legutóbbi</translation></message>
     <message><source>Address not found: %1</source><translation>A cím nem található: %1</translation></message>
+    <message><source>north</source><translation>észak</translation></message>
+    <message><source>north-east</source><translation>északkelet</translation></message>
+    <message><source>east</source><translation>kelet</translation></message>
+    <message><source>south-east</source><translation>délkelet</translation></message>
+    <message><source>south</source><translation>dél</translation></message>
+    <message><source>south-west</source><translation>délnyugat</translation></message>
+    <message><source>west</source><translation>nyugat</translation></message>
+    <message><source>north-west</source><translation>északnyugat</translation></message>
+    <message><source>Nothing found for &quot;%1&quot;</source><translation>Nincs találat erre: „%1”</translation></message>
 </context>
 <context>
     <name>VoiceGuide</name>

@@ -42,6 +42,7 @@ signals:
     void tileReady(const QString &key, const QString &fileUrl, const QByteArray &imageData);
     void statusChanged(const QString &text);
     void sourceChanged();
+    void retryNeeded();     // a tile failed for a passing reason: ask again later
 
 private slots:
     void onFetched(const QString &key, int status, const QByteArray &body,

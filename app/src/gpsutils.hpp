@@ -11,13 +11,13 @@ double haversineMeters(double lat1, double lon1, double lat2, double lon2);
 // 0 = north, 90 = east, 180 = south, 270 = west.
 double bearingDegrees(double lat1, double lon1, double lat2, double lon2);
 
-// One of the 8 Hungarian compass points ("észak", "északkelet", ...), UTF-8.
-// Returns "ismeretlen" for NaN or infinite input.
-const char *bearingToHungarian(double deg);
+// One of the 8 compass points: 0 = north, 1 = north-east ... 7 = north-west.
+// Returns -1 for NaN or infinite input.
+int compassPoint(double deg);
 
-// Hungarian distance text into out (always NUL-terminated if outLen > 0):
-// 350 -> "350 m", 999.6 -> "1,0 km", 1200 -> "1,2 km", invalid -> "?".
-void formatDistanceHu(double meters, char *out, int outLen);
+// Distance text into out (always NUL-terminated if outLen > 0), with the given
+// decimal mark: 350 -> "350 m", 999.6 -> "1.0 km", 1200 -> "1.2 km", invalid -> "?".
+void formatDistance(double meters, char decimalMark, char *out, int outLen);
 
 // Shortest distance in metres from (lat, lon) to a polyline of n points
 // (lats[i], lons[i]), using a local equirectangular projection around the

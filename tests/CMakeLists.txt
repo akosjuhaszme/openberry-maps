@@ -105,3 +105,21 @@ target_include_directories(offroute_tests PRIVATE
 )
 
 add_test(NAME offroute_tests COMMAND offroute_tests)
+
+add_executable(socketconnect_tests socketconnect_tests.cpp ../app/src/tls/socketconnect.cpp)
+target_compile_features(socketconnect_tests PRIVATE cxx_std_11)
+target_include_directories(socketconnect_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME socketconnect_tests COMMAND socketconnect_tests)
+
+add_executable(maplinks_tests maplinks_tests.cpp ../app/src/maplinks.cpp)
+target_compile_features(maplinks_tests PRIVATE cxx_std_11)
+target_include_directories(maplinks_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME maplinks_tests COMMAND maplinks_tests)

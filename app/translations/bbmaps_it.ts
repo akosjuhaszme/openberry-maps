@@ -222,6 +222,15 @@
     <message><source>This favorite has no saved coordinates. Choose the place again and save it.</source><translation>Questo preferito non ha coordinate salvate: scegli di nuovo il luogo e salvalo.</translation></message>
     <message><source>Recent</source><translation>Recenti</translation></message>
     <message><source>Address not found: %1</source><translation>Indirizzo non trovato: %1</translation></message>
+    <message><source>north</source><translation>nord</translation></message>
+    <message><source>north-east</source><translation>nord-est</translation></message>
+    <message><source>east</source><translation>est</translation></message>
+    <message><source>south-east</source><translation>sud-est</translation></message>
+    <message><source>south</source><translation>sud</translation></message>
+    <message><source>south-west</source><translation>sud-ovest</translation></message>
+    <message><source>west</source><translation>ovest</translation></message>
+    <message><source>north-west</source><translation>nord-ovest</translation></message>
+    <message><source>Nothing found for &quot;%1&quot;</source><translation>Nessun risultato per “%1”</translation></message>
 </context>
 <context>
     <name>VoiceGuide</name>

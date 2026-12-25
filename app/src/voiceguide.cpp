@@ -58,7 +58,7 @@ QByteArray wavHeader(int dataSize, int rate, int channels)
 
 VoiceGuide::VoiceGuide(QObject *parent) :
     QObject(parent), m_nam(0), m_player(new MediaPlayer(this)),
-    m_enabled(false), m_playing(false), m_fileIndex(0), m_clipsAvailable(false),
+    m_enabled(false), m_playing(false), m_clipsAvailable(false),
     m_rate(0), m_channels(0)
 {
 #ifdef BBPORT_HAVE_NATIVE_TLS
@@ -81,6 +81,8 @@ VoiceGuide::VoiceGuide(QObject *parent) :
     // Offline voice works out of the box, so guidance speaks by default.
     m_enabled = settings.value("voice/on", true).toBool();
     connect(m_player, SIGNAL(playbackCompleted()), this, SLOT(onPlaybackCompleted()));
+    m_playLimit.setSingleShot(true);
+    connect(&m_playLimit, SIGNAL(timeout()), this, SLOT(onPlaybackCompleted()));
     bbportLog(QString("[voice] engine %1, clip %2 (%3), server %4")
                   .arg(m_engine).arg(m_clipsAvailable ? "ok" : "mancanti").arg(m_clipDir)
                   .arg(serverConfigured() ? "configurato" : "non configurato"));
@@ -179,6 +181,7 @@ void VoiceGuide::setEnabled(bool on)
     if (!on) {
         if (m_reply) m_reply->abort();
         m_pendingPath.clear();
+        m_playLimit.stop();
         m_player->stop();
         m_playing = false;
     }
@@ -253,9 +256,9 @@ void VoiceGuide::onReply()
 
 void VoiceGuide::playWav(const QByteArray &wav)
 {
-    // Two alternating files: one may still be playing while the next is written.
-    const QString path = QString("%1/openberrymaps_voice%2.wav").arg(QDir::homePath()).arg(m_fileIndex);
-    m_fileIndex = 1 - m_fileIndex;
+    // Two files: never write the one that is playing (a third prompt used to).
+    QString path = QDir::homePath() + "/openberrymaps_voice0.wav";
+    if (path == m_playingPath) path = QDir::homePath() + "/openberrymaps_voice1.wav";
     QFile f(path);
     if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(wav) != wav.size()) return;
     f.close();
@@ -269,11 +272,24 @@ void VoiceGuide::play(const QString &path)
     m_player->setSourceUrl(QUrl::fromLocalFile(path));
     MediaError::Type err = m_player->play();
     m_playing = err == MediaError::None;
+    m_playingPath = path;
+    if (m_playing) {
+        QFile f(path);
+        qint64 ms = 10000;
+        if (f.open(QIODevice::ReadOnly)) {
+            const QByteArray h = f.read(44);
+            const quint32 perSecond = h.size() == 44
+                ? qFromLittleEndian<quint32>(reinterpret_cast<const uchar *>(h.constData()) + 28) : 0;
+            if (perSecond > 0) ms = f.size() * 1000 / perSecond;
+        }
+        m_playLimit.start(int(qBound(Q_INT64_C(0), ms, Q_INT64_C(60000))) + 3000);
+    }
     if (!m_playing) bbportLog(QString("[voice] riproduzione fallita: %1").arg(int(err)));
 }
 
 void VoiceGuide::onPlaybackCompleted()
 {
+    m_playLimit.stop();
     m_playing = false;
     if (!m_pendingPath.isEmpty()) {
         QString next = m_pendingPath;

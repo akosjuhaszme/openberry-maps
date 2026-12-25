@@ -11,6 +11,7 @@
 
 #include <QDateTime>
 #include <QCoreApplication>
+#include <QLocale>
 #include <QRegExp>
 #include <QSettings>
 #include <QtCore/qmath.h>
@@ -29,7 +30,7 @@ QString formatDistance(double m)
     if (m < 0) return QString::fromUtf8("\u2013");
     if (m < 1000) return QCoreApplication::translate("Navigator", "%1 m").arg(qMax(10, qRound(m / 10.0) * 10));
     return QCoreApplication::translate("Navigator", "%1 km")
-        .arg(m / 1000.0, 0, 'f', m < 10000 ? 1 : 0).replace('.', ',');
+        .arg(QLocale::system().toString(m / 1000.0, 'f', m < 10000 ? 1 : 0));
 }
 
 // Distance as spoken: "500 metri", "un chilometro", "1,5 chilometri".
@@ -38,7 +39,8 @@ QString spokenDistance(double m)
     if (m < 1000) return QCoreApplication::translate("Navigator", "%1 meters").arg(qMax(50, qRound(m / 50.0) * 50));
     double km = qRound(m / 100.0) / 10.0;
     if (km == 1.0) return QCoreApplication::translate("Navigator", "one kilometer");
-    return QCoreApplication::translate("Navigator", "%1 kilometers").arg(km, 0, 'f', km == int(km) ? 0 : 1).replace('.', ',');
+    return QCoreApplication::translate("Navigator", "%1 kilometers")
+        .arg(QLocale::system().toString(km, 'f', km == int(km) ? 0 : 1));
 }
 
 QStringList toQt(const std::vector<std::string> &ids)
@@ -429,7 +431,10 @@ void Navigator::update()
     }
 
     int secs = total > 0 ? int(m_route->durationSecs() * remaining / total) : 0;
-    QString eta = QDateTime::currentDateTime().addSecs(secs).toString("HH:mm");
+    const QDateTime now = QDateTime::currentDateTime();
+    // Public transport arrives by its timetable; waiting at a stop covers no distance.
+    if (m_route->arrival() > now) secs = now.secsTo(m_route->arrival());
+    QString eta = now.addSecs(secs).toString("HH:mm");
     int min = qMax(1, qRound(secs / 60.0));
     QString dur = min < 60 ? tr("%1 min").arg(min) : tr("%1 h %2 min").arg(min / 60).arg(min % 60);
     m_remainingText = dur + QString::fromUtf8("  \u00b7  ") + formatDistance(remaining) +

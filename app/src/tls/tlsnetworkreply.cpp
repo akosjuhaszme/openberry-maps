@@ -1,4 +1,5 @@
 #include "tlsnetworkreply.hpp"
+#include "socketconnect.hpp"
 #include "bbportlog.hpp"
 
 #ifdef BBPORT_HAVE_NATIVE_TLS
@@ -175,9 +176,24 @@ QByteArray headerValue(const QList<QPair<QByteArray, QByteArray> > &headers, con
 // cadence, and this thread checks its own abort flag right here before ever
 // retrying -- WANT_READ/WANT_WRITE can still happen too (e.g. a TLS
 // renegotiation needing a write) and get the same treatment.
+//
+// OpenBerry Maps has no long-poll: a server silent for kSilentSlices * 5 s is
+// a dead connection (lost signal), reported as MBEDTLS_ERR_SSL_TIMEOUT.
+// Without a limit such a request never ended, and "Calculating route..." stayed.
+const int kReadSliceMs = 5000;
+const int kSilentSlices = 9;          // 45 s: a long route can take the server a while
+const int kHandshakeSlices = 4;
+const int kConnectTimeoutMs = 20000;
+
+bool abortedCallback(void *thread)
+{
+    return static_cast<TlsRequestThread *>(thread)->wasAborted();
+}
+
 int sslReadMore(mbedtls_ssl_context *ssl, QByteArray &pending, bool *peerClosed, TlsRequestThread *self)
 {
     unsigned char buf[4096];
+    int silent = 0;
     for (;;) {
         int n = mbedtls_ssl_read(ssl, buf, sizeof(buf));
         if (n == MBEDTLS_ERR_SSL_WANT_READ || n == MBEDTLS_ERR_SSL_WANT_WRITE || n == MBEDTLS_ERR_SSL_TIMEOUT
@@ -186,6 +202,7 @@ int sslReadMore(mbedtls_ssl_context *ssl, QByteArray &pending, bool *peerClosed,
                 *peerClosed = true;
                 return 0;
             }
+            if (n == MBEDTLS_ERR_SSL_TIMEOUT && ++silent >= kSilentSlices) return n;
             continue;
         }
         if (n == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY || n == 0) {
@@ -328,15 +345,17 @@ void TlsRequestThread::run()
             mbedtls_net_init(&m_netCtx);
         }
 
-        ret = mbedtls_net_connect(&m_netCtx, hostUtf8.constData(), portAscii.constData(),
-                                   MBEDTLS_NET_PROTO_TCP);
-        if (ret != 0 || wasAborted()) {
+        SocketConnect::Error connectError = SocketConnect::Failed;
+        const int fd = SocketConnect::open(hostUtf8.constData(), portAscii.constData(),
+                                           kConnectTimeoutMs, abortedCallback, this, &connectError);
+        if (fd >= 0) {
+            QMutexLocker netLocker(&m_netMutex);   // requestAbort() reads it
+            m_netCtx.fd = fd;
+        }
+        if (fd < 0 || wasAborted()) {
             netError = wasAborted() ? QNetworkReply::OperationCanceledError
                                      : QNetworkReply::ConnectionRefusedError;
-            if (!wasAborted()) {
-                mbedtls_strerror(ret, errbuf, sizeof(errbuf));
-                netErrorString = QString::fromLatin1(errbuf);
-            }
+            if (!wasAborted()) netErrorString = QString::fromLatin1(SocketConnect::errorText(connectError));
             failed = true;
         }
     }
@@ -380,7 +399,7 @@ void TlsRequestThread::run()
         // properly-mbedTLS-recognized MBEDTLS_ERR_SSL_TIMEOUT on its own
         // timeout, with no dependency on how this platform's recv()
         // reports EAGAIN/EWOULDBLOCK/ETIMEDOUT.
-        mbedtls_ssl_conf_read_timeout(&conf, 5000);
+        mbedtls_ssl_conf_read_timeout(&conf, kReadSliceMs);
 
         ret = mbedtls_ssl_setup(&ssl, &conf);
         if (ret == 0) {
@@ -398,13 +417,14 @@ void TlsRequestThread::run()
         mbedtls_ssl_set_bio(&ssl, &m_netCtx, mbedtls_net_send, mbedtls_net_recv, mbedtls_net_recv_timeout);
         tryResumeSession(&ssl, QString::fromUtf8(hostUtf8));
 
+        int silent = 0;
         while ((ret = mbedtls_ssl_handshake(&ssl)) != 0) {
             if (wasAborted()) {
                 netError = QNetworkReply::OperationCanceledError;
                 failed = true;
                 break;
             }
-            if (ret == MBEDTLS_ERR_SSL_TIMEOUT) continue; // no data within this read's slice -- not a failure, keep handshaking
+            if (ret == MBEDTLS_ERR_SSL_TIMEOUT && ++silent < kHandshakeSlices) continue; // no data within this read's slice -- not a failure, keep handshaking
             if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE) {
                 mbedtls_strerror(ret, errbuf, sizeof(errbuf));
                 netError = QNetworkReply::SslHandshakeFailedError;

@@ -29,7 +29,7 @@ QString formatDistance(double m)
 {
     if (m < 1000) return QCoreApplication::translate("RouteClient", "%1 m").arg(qRound(m / 10.0) * 10);
     return QCoreApplication::translate("RouteClient", "%1 km")
-        .arg(m / 1000.0, 0, 'f', m < 10000 ? 1 : 0).replace('.', ',');
+        .arg(QLocale::system().toString(m / 1000.0, 'f', m < 10000 ? 1 : 0));
 }
 
 QString directionsLanguage()
@@ -103,13 +103,13 @@ QString transitVehicleName(const QString &mode)
     return QCoreApplication::translate("RouteClient", "Transit");
 }
 
-QString transitTime(const QVariant &value)
+QDateTime transitDateTime(const QVariant &value)
 {
     // MOTIS sends UTC like "2026-12-08T09:15:00Z" (sometimes with ".000").
     QString text = value.toString();
     QString core = text.left(19);
     QDateTime time = QDateTime::fromString(core, "yyyy-MM-dd'T'HH:mm:ss");
-    if (!time.isValid()) return text;
+    if (!time.isValid()) return QDateTime();
     if (text.endsWith('Z')) {
         time.setTimeSpec(Qt::UTC);
     } else if (text.length() >= 25 && (text.at(text.length() - 6) == '+' || text.at(text.length() - 6) == '-')) {
@@ -118,7 +118,13 @@ QString transitTime(const QVariant &value)
         time.setTimeSpec(Qt::UTC);
         time = time.addSecs(-sign * offMin * 60);
     }
-    return time.toLocalTime().toString("HH:mm");
+    return time.toLocalTime();
+}
+
+QString transitTime(const QVariant &value)
+{
+    const QDateTime time = transitDateTime(value);
+    return time.isValid() ? time.toString("HH:mm") : value.toString();
 }
 
 // Minutes between MOTIS "startTime" and "scheduledStartTime" (both ISO strings
@@ -178,7 +184,8 @@ bool transitItinerary(const QVariantMap &itinerary, QVector<QPointF> *points,
             if (late > 0)
                 step.depTime += QString::fromLatin1(" (+%1)").arg(late);
         }
-        step.stops = leg.value("intermediateStops").toList().size();
+        // "intermediateStops" leaves out the last one: "get off in 0 stops" for a ride to the next stop.
+        step.stops = walking ? 0 : leg.value("intermediateStops").toList().size() + 1;
         step.color = color;
         step.depPoint = QPointF(from.value("lon").toDouble(), from.value("lat").toDouble());
         step.maneuver = "STRAIGHT";
@@ -406,14 +413,20 @@ bool RouteClient::replan(double fromLat, double fromLon, double headingDeg)
 
 void RouteClient::clear()
 {
-    if (m_reply) m_reply->abort();
-    if (m_limitsReply) m_limitsReply->abort();
+    // Cleared first: an answer that is already on its way must not bring the route back.
+    QNetworkReply *reply = m_reply;
+    QNetworkReply *limitsReply = m_limitsReply;
+    m_reply = 0;
+    m_limitsReply = 0;
+    if (reply) reply->abort();
+    if (limitsReply) limitsReply->abort();
     m_points.clear();
     m_cum.clear();
     m_steps.clear();
     m_segColor.clear();
     m_segWalk.clear();
     m_durationS = 0;
+    m_arrival = QDateTime();
     m_limits.clear();
     m_shape.clear();
     setBusy(false);
@@ -536,6 +549,7 @@ void RouteClient::onReply()
         m_segColor = colors;
         m_segWalk = walking;
         m_durationS = duration;
+        m_arrival = transitDateTime(itineraries.first().toMap().value("endTime"));
         bbportLog(QString("[route] TRANSIT %1 m, %2 s, %3 passi, %4 punti%5")
                       .arg(totalMetres(), 0, 'f', 0).arg(m_durationS)
                       .arg(m_steps.size()).arg(m_points.size()).arg(quiet ? " (ricalcolo)" : ""));
@@ -559,7 +573,8 @@ void RouteClient::onReply()
     }
     QVariantList legs = trip.value("legs").toList();
     if (legs.isEmpty()) {
-        if (!quiet) emit error(tr("Route received without geometry. Try again."));
+        if (quiet) emit replanFailed();
+        else emit error(tr("Route received without geometry. Try again."));
         return;
     }
     QVariantMap leg = legs.first().toMap();
@@ -601,7 +616,8 @@ void RouteClient::onReply()
         steps.append(step);
     }
     if (pts.size() < 2) {
-        if (!quiet) emit error(tr("Route received without geometry. Try again."));
+        if (quiet) emit replanFailed();
+        else emit error(tr("Route received without geometry. Try again."));
         return;
     }
     QVector<double> cum(pts.size());
@@ -612,6 +628,7 @@ void RouteClient::onReply()
         steps[i].startM = cum.at(idx);
     }
     m_points = pts;
+    m_arrival = QDateTime();
     m_cum = cum;
     m_steps = steps;
     m_segColor.fill(QColor(), qMax(0, pts.size() - 1));
