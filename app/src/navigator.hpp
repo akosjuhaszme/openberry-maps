@@ -1,6 +1,8 @@
 #ifndef NAVIGATOR_HPP_
 #define NAVIGATOR_HPP_
 
+#include "offroute.hpp"
+
 #include <QObject>
 #include <QString>
 #include <QTimer>
@@ -84,6 +86,7 @@ signals:
 private slots:
     void onFix();
     void onRouteChanged();
+    void onReplanFailed();
     void onRefreshTimer();
 
 private:
@@ -107,7 +110,9 @@ private:
     bool m_active, m_arrived, m_degraded;
     int m_segment;          // index of the route segment last matched
     double m_progressM;     // metres travelled along the route
-    int m_offCount;
+    OffRoute m_offRoute;
+    bool m_rerouteFailed;   // the last request for a new route got no answer
+    int m_tripMin;          // trip duration, fixed at the arrival
     int m_vibratedStep;
     VoiceGuide *m_voice;
     QSet<QString> m_spoken;     // prompts already said on this trip

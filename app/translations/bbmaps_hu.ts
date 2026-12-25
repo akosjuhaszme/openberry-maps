@@ -159,6 +159,7 @@
     <message><source> at %1</source><translation> ekkor: %1</translation></message>
     <message><source>At stop %1, take %2 %3 toward %4%5.</source><translation>A(z) %1 megállónál szálljon fel a(z) %2 %3 járatra %4 felé%5.</translation></message>
     <message><source>, at %1</source><translation>, ekkor: %1</translation></message>
+    <message><source>Off the route. No new route yet, trying again…</source><translation>Letért az útvonalról. Még nincs új útvonal, újrapróbálás…</translation></message>
     <message><source>Weak GPS signal: guidance paused</source><translation>Gyenge GPS-jel: a navigáció szünetel</translation></message>
     <message><source>In %1, %2</source><translation>%1 múlva: %2</translation></message>
     <message><source>Destination</source><translation>Úti cél</translation></message>

@@ -154,6 +154,7 @@
     <message><source> at %1</source><translation> alle %1</translation></message>
     <message><source>At stop %1, take %2 %3 toward %4%5.</source><translation>Alla fermata %1 prendi %2 %3 in direzione %4%5.</translation></message>
     <message><source>, at %1</source><translation>, alle %1</translation></message>
+    <message><source>Off the route. No new route yet, trying again…</source><translation>Fuori percorso. Nessun nuovo percorso, riprovo…</translation></message>
     <message><source>Weak GPS signal: guidance paused</source><translation>Segnale GPS debole: indicazioni sospese</translation></message>
     <message><source>In %1, %2</source><translation>Tra %1, %2</translation></message>
     <message><source>Destination</source><translation>Destinazione</translation></message>

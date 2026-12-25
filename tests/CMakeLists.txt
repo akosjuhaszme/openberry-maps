@@ -96,3 +96,12 @@ target_include_directories(speedlimits_tests PRIVATE
 )
 
 add_test(NAME speedlimits_tests COMMAND speedlimits_tests)
+
+add_executable(offroute_tests offroute_tests.cpp)
+target_compile_features(offroute_tests PRIVATE cxx_std_11)
+target_include_directories(offroute_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME offroute_tests COMMAND offroute_tests)

@@ -23,9 +23,6 @@ namespace {
 const int kRefreshMs = 15000;          // Refresh active driving routes periodically.
 const double kDrivingSpeed = 3.0;      // m/s: below this the periodic refresh is skipped
 const int kMinRerouteGapMs = 10000;
-const double kOffRouteMin = 35.0;      // metres
-const int kOffRouteFixes = 3;
-const double kArrivalM = 25.0;
 
 QString formatDistance(double m)
 {
@@ -69,12 +66,13 @@ Navigator::Navigator(RouteClient *route, LocationService *loc, MapController *ma
     QObject(parent), m_route(route), m_loc(loc), m_map(map),
     m_vibra(new bb::device::VibrationController(this)),
     m_active(false), m_arrived(false), m_degraded(false),
-    m_segment(0), m_progressM(0), m_offCount(0), m_vibratedStep(-1),
+    m_segment(0), m_progressM(0), m_rerouteFailed(false), m_tripMin(0), m_vibratedStep(-1),
     m_voice(0), m_wasDegraded(false), m_gpsWarned(false), m_exitNo(0),
     m_speedLimit(0), m_speedKmh(-1), m_overSpeed(false), m_overCount(0), m_overWarned(false)
 {
     connect(m_loc, SIGNAL(updated()), this, SLOT(onFix()));
     connect(m_route, SIGNAL(routeChanged()), this, SLOT(onRouteChanged()));
+    connect(m_route, SIGNAL(replanFailed()), this, SLOT(onReplanFailed()));
     m_refresh.setInterval(kRefreshMs);
     connect(&m_refresh, SIGNAL(timeout()), this, SLOT(onRefreshTimer()));
 }
@@ -86,7 +84,8 @@ void Navigator::start()
     m_arrived = false;
     m_segment = 0;
     m_progressM = 0;
-    m_offCount = 0;
+    m_offRoute.reset();
+    m_rerouteFailed = false;
     m_vibratedStep = -1;
     m_spoken.clear();
     m_wasDegraded = false;
@@ -150,9 +149,24 @@ void Navigator::onRouteChanged()
     }
     // New geometry (reroute): match again from the start of it.
     m_segment = 0;
-    m_offCount = 0;
+    m_progressM = 0;
+    m_offRoute.reset();
+    m_rerouteFailed = false;
+    m_vibratedStep = -1;        // steps are numbered anew: no turn alert may be skipped
+    if (m_arrived && m_route->totalMetres() > 100) {
+        m_arrived = false;      // going on after an arrival
+        m_spoken.remove("arrived");
+        m_tripTimer.restart();
+    }
     update();
     pushRouteBearing();
+}
+
+void Navigator::onReplanFailed()
+{
+    if (!m_active) return;
+    m_rerouteFailed = true;
+    update();
 }
 
 void Navigator::onFix()
@@ -169,11 +183,11 @@ void Navigator::onRefreshTimer()
 void Navigator::requestReroute(const char *why)
 {
     if (m_sinceReroute.elapsed() < kMinRerouteGapMs || !m_loc->hasFix()) return;
-    m_sinceReroute.restart();
-    bbportLog(QString("[nav] ricalcolo: %1").arg(why));
     // Moving: keep going the way we are heading (GPS course is good > 3 m/s).
     const double heading = m_loc->headingValid() && m_loc->speed() > 3.0 ? m_loc->heading() : -1;
-    m_route->replan(m_loc->latitude(), m_loc->longitude(), heading);
+    if (!m_route->replan(m_loc->latitude(), m_loc->longitude(), heading)) return;
+    m_sinceReroute.restart();
+    bbportLog(QString("[nav] ricalcolo: %1").arg(why));
 }
 
 void Navigator::pushRouteBearing()
@@ -241,14 +255,16 @@ void Navigator::update()
     }
     if (matched && !m_degraded) pushRouteBearing();
 
-    if (matched && !m_degraded) {
-        double limit = qMax(kOffRouteMin, 2.0 * m_loc->accuracy());
-        m_offCount = off > limit ? m_offCount + 1 : 0;
-        if (m_offCount >= kOffRouteFixes && m_route->mode() != "TRANSIT") {
-            m_offCount = 0;
-            if (m_sinceReroute.elapsed() >= kMinRerouteGapMs && m_voice)
+    const double remaining = qMax(0.0, total - m_progressM);
+    const bool atEnd = matched && !m_degraded && OffRoute::arrived(remaining, off, m_loc->accuracy());
+    // After the arrival (looking for a parking place) nothing is recalculated any more.
+    if (matched && !m_degraded && !m_arrived && !atEnd && m_route->mode() != "TRANSIT") {
+        if (m_offRoute.onFix(off, m_loc->accuracy())) {
+            if (m_sinceReroute.elapsed() >= kMinRerouteGapMs && m_offRoute.announce() && m_voice)
                 m_voice->prompt(QStringList() << "recalculating", tr("Recalculating route."));
             requestReroute("fuori percorso");
+        } else if (!m_offRoute.lost()) {
+            m_rerouteFailed = false;
         }
     }
 
@@ -289,10 +305,10 @@ void Navigator::update()
     m_thenIcon.clear();
     m_lanes.clear();
     m_exitNo = 0;
-    const double remaining = qMax(0.0, total - m_progressM);
-    if (matched && !m_degraded && remaining < kArrivalM) {
+    if (m_arrived || atEnd) {
         if (!m_arrived) {
             m_arrived = true;
+            m_tripMin = qMax(1, qRound(m_tripTimer.elapsed() / 60000.0));
             m_refresh.stop();
             m_vibra->start(100, 600);
             speakOnce("arrived", tr("You have arrived at your destination."), QStringList() << "arrived");
@@ -302,9 +318,8 @@ void Navigator::update()
         m_icon = iconFor("DESTINATION");
         m_distanceText = QString();
         m_instruction = tr("You have arrived at your destination");
-        const int tripMin = qMax(1, qRound(m_tripTimer.elapsed() / 60000.0));
-        const QString tripDur = tripMin < 60 ? tr("%1 min").arg(tripMin)
-                                             : tr("%1 h %2 min").arg(tripMin / 60).arg(tripMin % 60);
+        const QString tripDur = m_tripMin < 60 ? tr("%1 min").arg(m_tripMin)
+                                               : tr("%1 h %2 min").arg(m_tripMin / 60).arg(m_tripMin % 60);
         m_remainingText = tr("Trip: %1 · %2").arg(formatDistance(total)).arg(tripDur);
         emit guidanceChanged();
         return;
@@ -367,6 +382,11 @@ void Navigator::update()
         m_glyph = QString::fromUtf8("\u26a0");
         m_distanceText = QString();
         m_instruction = tr("Weak GPS signal: guidance paused");
+    } else if (m_offRoute.lost() && m_rerouteFailed) {
+        // The old instructions no longer apply, and there is no new route yet.
+        m_glyph = QString::fromUtf8("\u26a0");
+        m_distanceText = QString();
+        m_instruction = tr("Off the route. No new route yet, trying again…");
     } else if (next >= 0) {
         m_glyph = glyphFor(steps.at(next).maneuver);
         m_icon = iconFor(steps.at(next).maneuver);
