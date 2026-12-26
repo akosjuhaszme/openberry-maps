@@ -18,7 +18,7 @@ SOURCES += src/main.cpp \
 HEADERS += src/geo.hpp \
            src/tilefetcher.hpp \
            src/tilestore.hpp \
-           src/mapcontroller.hpp src/locationservice.hpp src/bpscompass.hpp src/networklocator.hpp src/wificache.hpp src/beaconsubmitter.hpp src/bkkclient.hpp src/calendarplaces.hpp src/contactplaces.hpp src/namematch.hpp src/placesclient.hpp src/routeclient.hpp src/navigator.hpp src/offroute.hpp src/polyline.hpp src/voiceguide.hpp src/voiceprompt.hpp src/oggopusdecoder.hpp src/invokehandler.hpp src/maplinks.hpp src/osmnoteclient.hpp src/lanes.hpp src/gpsutils.hpp src/polyline6.hpp src/timeformat.hpp src/gpxwriter.hpp \
+           src/mapcontroller.hpp src/locationservice.hpp src/bpscompass.hpp src/networklocator.hpp src/wificache.hpp src/beaconsubmitter.hpp src/bkkclient.hpp src/calendarplaces.hpp src/contactplaces.hpp src/namematch.hpp src/placesclient.hpp src/routeclient.hpp src/navigator.hpp src/offroute.hpp src/detourwatch.hpp src/polyline.hpp src/voiceguide.hpp src/voiceprompt.hpp src/oggopusdecoder.hpp src/invokehandler.hpp src/maplinks.hpp src/osmnoteclient.hpp src/lanes.hpp src/gpsutils.hpp src/polyline6.hpp src/timeformat.hpp src/gpxwriter.hpp \
            src/tls/socketconnect.hpp src/tls/tlsnetworkaccessmanager.hpp src/tls/tlsnetworkreply.hpp \
            src/tls/bbportlog.hpp
 

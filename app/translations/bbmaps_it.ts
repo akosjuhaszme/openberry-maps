@@ -111,6 +111,7 @@
     <message><source>Car routes</source><translation>Percorsi in auto</translation></message>
     <message><source>Avoid toll roads</source><translation>Evita strade a pedaggio</translation></message>
     <message><source>Avoid motorways</source><translation>Evita autostrade</translation></message>
+    <message><source>Avoid motorways on this trip?</source><translation>Evitare le autostrade in questo viaggio?</translation></message>
     <message><source>Avoid ferries</source><translation>Evita traghetti</translation></message>
     <message><source>Avoid unpaved roads</source><translation>Evita strade sterrate</translation></message>
     <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>Le autostrade ungheresi richiedono la vignetta elettronica: per evitarle attiva Evita autostrade.</translation></message>
