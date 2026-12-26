@@ -800,7 +800,7 @@ void MapController::setFollowing(bool on)
     bbportLog(QString("[map] follow %1").arg(on ? "on" : "off"));
     if (!on && m_navigating) m_resumeFollowTimer.start();
     else if (on) m_resumeFollowTimer.stop();
-    updateForeground();   // 1 s updates only while the map follows the dot
+    updateForeground();   // 1 s updates while guiding or while the map follows the dot
     emit locationStateChanged();
 }
 
@@ -900,7 +900,7 @@ void MapController::updateForeground()
     // the local Wi-Fi cache keeps learning (run_when_backgrounded), at 5 s
     // unless navigating; with the screen off only while navigating.
     m_loc->setForeground(m_awake || m_navigating);
-    m_loc->setFast(m_following && (m_fullscreen || m_navigating));
+    m_loc->setFast(m_navigating || (m_following && m_fullscreen));
 }
 
 void MapController::onAppFullscreen() { bbportLog("[app] a schermo intero"); m_fullscreen = true; updateForeground(); }

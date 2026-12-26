@@ -39,7 +39,7 @@ public:
 
     void setWanted(bool wanted);        // user turned "my location" on
     void setForeground(bool fg);        // app fullscreen and screen awake
-    void setFast(bool fast);            // 1 s updates (following) vs 5 s
+    void setFast(bool fast);            // 1 s updates (guiding, following) vs 5 s
 
     bool hasFix() const { return m_hasFix; }
     double latitude() const { return m_lat; }
@@ -65,8 +65,10 @@ private slots:
     void onTick();
     void onNetworkLocated(double lat, double lon, double accuracy);
     void apply();
+    void applyPendingInterval();
 
 private:
+    void applyInterval();
     bool gpsFresh() const;
     void start();
     void stop();
@@ -83,6 +85,8 @@ private:
     bool m_wanted, m_foreground, m_fast, m_running;
     bool m_hasFix, m_stationary;
     bool m_fixThisRun;          // off-screen searches stop only after it
+    bool m_goodFixThisRun;      // a fix precise enough to guide with
+    bool m_intervalPending;     // interval change held back until then
     bool m_fromNetwork;         // the current position is NetworkLocator's
     double m_lat, m_lon, m_accuracy, m_speed;
     bool m_headingValid;

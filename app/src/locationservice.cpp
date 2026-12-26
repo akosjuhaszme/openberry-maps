@@ -5,6 +5,7 @@
 
 #include <QtCore/qmath.h>
 #include <QSettings>
+#include <bb/ApplicationInfo>
 #include <bb/location/PositionErrorCode>
 
 namespace {
@@ -17,6 +18,9 @@ const int kAcquireGraceMs = 180000;    // keep searching this long after start w
 const double kMaxReliableAccuracy = 50; // metres
 const double kMovingSpeed = 2.0;       // m/s: above this the GPS course is the heading
 const double kMinField = 20e-6, kMaxField = 70e-6;  // tesla; Earth's field in Italy ~46 uT
+const char *const kGuardCount = "location/compassUnfinishedStarts";
+const char *const kGuardVersion = "location/compassGuardVersion";
+const int kMaxUnfinishedStarts = 3;
 const int kWarnStationary = 0x10002;   // bb::location::PositionErrorCode::WarnStationary
 
 } // namespace
@@ -24,7 +28,8 @@ const int kWarnStationary = 0x10002;   // bb::location::PositionErrorCode::WarnS
 LocationService::LocationService(QObject *parent) :
     QObject(parent), m_src(0), m_compass(0), m_net(new NetworkLocator(this)),
     m_wanted(false), m_foreground(true), m_fast(false), m_running(false),
-    m_hasFix(false), m_stationary(false), m_fixThisRun(false), m_fromNetwork(false),
+    m_hasFix(false), m_stationary(false), m_fixThisRun(false), m_goodFixThisRun(false), m_intervalPending(false),
+    m_fromNetwork(false),
     m_lat(0), m_lon(0), m_accuracy(-1), m_speed(0),
     m_headingValid(false), m_heading(0), m_gpsHeading(false)
 {
@@ -48,16 +53,33 @@ void LocationService::setFast(bool fast)
 {
     if (fast == m_fast) return;
     m_fast = fast;
-    if (m_src) {
-        m_src->setUpdateInterval(m_fast ? kFastIntervalMs : kSlowIntervalMs);
-        // Field test: 1 s updates while navigating are essential (40 km/h = 11 m
-        // per fix); restart so the BB10 provider surely applies the interval.
-        if (m_running) {
-            m_src->stopUpdates();
-            m_src->startUpdates();
-        }
-        bbportLog(QString("[gps] intervallo %1 ms").arg(m_fast ? kFastIntervalMs : kSlowIntervalMs));
+    if (!m_src) return;         // start() uses the new interval
+    // Changing the interval restarts the source, and a restart may throw away the
+    // satellites found so far: while searching, wait for the first good fix.
+    if (m_running && !m_goodFixThisRun) {
+        m_intervalPending = !m_intervalPending;     // asked back and forth: nothing to do
+        return;
     }
+    applyInterval();
+}
+
+void LocationService::applyInterval()
+{
+    m_intervalPending = false;
+    if (!m_src) return;
+    m_src->setUpdateInterval(m_fast ? kFastIntervalMs : kSlowIntervalMs);
+    // Field test: 1 s updates while navigating are essential (40 km/h = 11 m
+    // per fix); restart so the BB10 provider surely applies the interval.
+    if (m_running) {
+        m_src->stopUpdates();
+        m_src->startUpdates();
+    }
+    bbportLog(QString("[gps] intervallo %1 ms").arg(m_fast ? kFastIntervalMs : kSlowIntervalMs));
+}
+
+void LocationService::applyPendingInterval()
+{
+    if (m_intervalPending) applyInterval();
 }
 
 bool LocationService::reliable() const
@@ -132,6 +154,8 @@ void LocationService::start()
     // switching it on after the first fix (stop, set, start) left the Q10 with
     // "Lost tracking" and no further fixes, even in the foreground.
     m_fixThisRun = false;
+    m_goodFixThisRun = false;
+    m_intervalPending = false;
     m_src->setUpdateInterval(m_fast ? kFastIntervalMs : kSlowIntervalMs);
     connect(m_src, SIGNAL(positionUpdated(const QGeoPositionInfo &)),
             this, SLOT(onPosition(const QGeoPositionInfo &)));
@@ -140,7 +164,7 @@ void LocationService::start()
     m_src->startUpdates();
     // QCompass::start() crashed the app on a Passport, so the compass now uses
     // the native BPS sensor service. Still started later and behind a crash
-    // guard: if the app dies while it starts, the next run skips it.
+    // guard: see startSensors().
     QTimer::singleShot(2000, this, SLOT(startSensors()));
     m_running = true;
     m_stationary = false;
@@ -160,11 +184,21 @@ void LocationService::startSensors()
 {
     if (!m_running || m_compass) return;
     QSettings settings;
-    if (settings.value("location/bpsCompassCrashGuard", false).toBool()) {
-        bbportLog("[gps] compass disabled: the app crashed while starting it last time");
+    // Runs that ended within seconds of starting the compass. One proves nothing (the
+    // app may have been closed or killed for another reason), and the old yes/no guard
+    // then kept the compass off for good. Several in a row do; a new version tries again.
+    const QString version = bb::ApplicationInfo().version();
+    if (settings.value(kGuardVersion).toString() != version) {
+        settings.setValue(kGuardVersion, version);
+        settings.setValue(kGuardCount, 0);
+        settings.remove("location/bpsCompassCrashGuard");
+    }
+    const int unfinished = settings.value(kGuardCount, 0).toInt();
+    if (unfinished >= kMaxUnfinishedStarts) {
+        bbportLog(QString("[gps] compass disabled: %1 runs ended while starting it").arg(unfinished));
         return;
     }
-    settings.setValue("location/bpsCompassCrashGuard", true);
+    settings.setValue(kGuardCount, unfinished + 1);
     settings.sync();
     bbportLog("[gps] sensors: BPS compass start");
     m_compass = new BpsCompass(this);
@@ -179,8 +213,8 @@ void LocationService::startSensors()
 void LocationService::sensorsSurvived()
 {
     QSettings settings;
-    if (!settings.value("location/bpsCompassCrashGuard", false).toBool()) return;
-    settings.setValue("location/bpsCompassCrashGuard", false);
+    if (settings.value(kGuardCount, 0).toInt() == 0) return;
+    settings.setValue(kGuardCount, 0);
     settings.sync();
     bbportLog("[gps] sensors: running fine");
 }
@@ -234,6 +268,11 @@ void LocationService::onPosition(const QGeoPositionInfo &info)
             m_stopGrace.stop();
             QMetaObject::invokeMethod(this, "apply", Qt::QueuedConnection);
         }
+    }
+    if (!m_goodFixThisRun && m_accuracy >= 0 && m_accuracy <= kMaxReliableAccuracy) {
+        m_goodFixThisRun = true;
+        // Not from inside the source's own signal.
+        if (m_intervalPending) QMetaObject::invokeMethod(this, "applyPendingInterval", Qt::QueuedConnection);
     }
     Q_UNUSED(first);
     setStatus(m_accuracy > kMaxReliableAccuracy ? tr("Weak GPS signal: location is approximate") : QString());
