@@ -2,6 +2,7 @@
 #define NAVIGATOR_HPP_
 
 #include "offroute.hpp"
+#include "detourwatch.hpp"
 
 #include <QObject>
 #include <QString>
@@ -48,6 +49,8 @@ class Navigator : public QObject
     Q_PROPERTY(QString maneuverIcon READ maneuverIcon NOTIFY guidanceChanged)
     Q_PROPERTY(int roundaboutExit READ roundaboutExit NOTIFY guidanceChanged)
     Q_PROPERTY(QString thenIcon READ thenIcon NOTIFY guidanceChanged)
+    // The driver keeps leaving a route with a motorway: offer to avoid motorways.
+    Q_PROPERTY(bool askMotorway READ askMotorway NOTIFY askMotorwayChanged)
     Q_PROPERTY(QVariantList lanes READ lanes NOTIFY guidanceChanged)
 public:
     Navigator(RouteClient *route, LocationService *loc, MapController *map, QObject *parent = 0);
@@ -71,17 +74,22 @@ public:
     QString thenIcon() const { return m_thenIcon; }
     QVariantList lanes() const { return m_lanes; }
 
+    bool askMotorway() const { return m_askTimer.isActive(); }
+
     void setVoice(VoiceGuide *voice) { m_voice = voice; }
 
     Q_INVOKABLE void start();
     Q_INVOKABLE void stop();
     // Recalculate from the current position now (keyboard R).
     Q_INVOKABLE void reroute();
+    // The answer "yes" to askMotorway: a new route without motorways, this trip only.
+    Q_INVOKABLE void avoidMotorways();
 
 signals:
     void activeChanged();
     void guidanceChanged();
     void speedWarnChanged();
+    void askMotorwayChanged();
 
 private slots:
     void onFix();
@@ -93,7 +101,8 @@ private:
     void update();
     void pushRouteBearing();
     bool matchPosition(double *offRouteM);
-    void requestReroute(const char *why);
+    bool requestReroute(const char *why);
+    void hideMotorwayQuestion();
     static QString glyphFor(const QString &maneuver);
     static QString iconFor(const QString &maneuver);
     // Says a prompt once per trip: clip ids for the offline voice, text for
@@ -111,6 +120,12 @@ private:
     int m_segment;          // index of the route segment last matched
     double m_progressM;     // metres travelled along the route
     OffRoute m_offRoute;
+    DetourWatch m_detours;
+    int m_detourTrip;           // RouteClient::tripId() m_detours is about
+    QElapsedTimer m_clock;
+    QTimer m_askTimer;          // runs while the motorway question is shown
+    bool m_leftRoute;           // the route being asked for follows a deviation
+    bool m_avoidPending;        // "avoid motorways" was tapped, its route has not come yet
     bool m_rerouteFailed;   // the last request for a new route got no answer
     int m_tripMin;          // trip duration, fixed at the arrival
     int m_vibratedStep;

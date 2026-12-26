@@ -24,6 +24,7 @@ namespace {
 const int kRefreshMs = 15000;          // Refresh active driving routes periodically.
 const double kDrivingSpeed = 3.0;      // m/s: below this the periodic refresh is skipped
 const int kMinRerouteGapMs = 10000;
+const int kAskMotorwayMs = 20000;       // how long the motorway question stays
 
 QString formatDistance(double m)
 {
@@ -68,13 +69,18 @@ Navigator::Navigator(RouteClient *route, LocationService *loc, MapController *ma
     QObject(parent), m_route(route), m_loc(loc), m_map(map),
     m_vibra(new bb::device::VibrationController(this)),
     m_active(false), m_arrived(false), m_degraded(false),
-    m_segment(0), m_progressM(0), m_rerouteFailed(false), m_tripMin(0), m_vibratedStep(-1),
+    m_segment(0), m_progressM(0), m_detourTrip(-1), m_leftRoute(false), m_avoidPending(false),
+    m_rerouteFailed(false), m_tripMin(0), m_vibratedStep(-1),
     m_voice(0), m_wasDegraded(false), m_gpsWarned(false), m_exitNo(0),
     m_speedLimit(0), m_speedKmh(-1), m_overSpeed(false), m_overCount(0), m_overWarned(false)
 {
     connect(m_loc, SIGNAL(updated()), this, SLOT(onFix()));
     connect(m_route, SIGNAL(routeChanged()), this, SLOT(onRouteChanged()));
     connect(m_route, SIGNAL(replanFailed()), this, SLOT(onReplanFailed()));
+    m_clock.start();
+    m_askTimer.setSingleShot(true);
+    m_askTimer.setInterval(kAskMotorwayMs);
+    connect(&m_askTimer, SIGNAL(timeout()), this, SIGNAL(askMotorwayChanged()));
     m_refresh.setInterval(kRefreshMs);
     connect(&m_refresh, SIGNAL(timeout()), this, SLOT(onRefreshTimer()));
 }
@@ -87,6 +93,12 @@ void Navigator::start()
     m_segment = 0;
     m_progressM = 0;
     m_offRoute.reset();
+    if (m_detourTrip != m_route->tripId()) {    // not for End and Start on the same trip
+        m_detourTrip = m_route->tripId();
+        m_detours.newTrip();
+    }
+    m_leftRoute = false;
+    m_avoidPending = false;
     m_rerouteFailed = false;
     m_vibratedStep = -1;
     m_spoken.clear();
@@ -134,6 +146,8 @@ void Navigator::stop()
 {
     if (!m_active) return;
     m_active = false;
+    m_avoidPending = false;
+    hideMotorwayQuestion();
     m_refresh.stop();
     m_map->setNavigating(false);
     bbportLog("[nav] terminata");
@@ -149,6 +163,18 @@ void Navigator::onRouteChanged()
         stop();
         return;
     }
+    m_avoidPending = false;
+    if (m_leftRoute) {
+        m_leftRoute = false;
+        if (m_route->mode() == "DRIVE" &&
+            m_detours.onReroute(m_clock.elapsed() / 1000.0, m_route->usesMotorway())) {
+            bbportLog("[nav] asking whether to avoid motorways");
+            bb::multimedia::SystemSound::play(bb::multimedia::SystemSound::GeneralNotification);
+            m_askTimer.start();
+            emit askMotorwayChanged();
+        }
+    }
+    if (!m_route->usesMotorway()) hideMotorwayQuestion();
     // New geometry (reroute): match again from the start of it.
     m_segment = 0;
     m_progressM = 0;
@@ -182,14 +208,37 @@ void Navigator::onRefreshTimer()
         requestReroute("aggiornamento periodico");
 }
 
-void Navigator::requestReroute(const char *why)
+bool Navigator::requestReroute(const char *why)
 {
-    if (m_sinceReroute.elapsed() < kMinRerouteGapMs || !m_loc->hasFix()) return;
+    if (m_sinceReroute.elapsed() < kMinRerouteGapMs || !m_loc->hasFix()) return false;
     // Moving: keep going the way we are heading (GPS course is good > 3 m/s).
     const double heading = m_loc->headingValid() && m_loc->speed() > 3.0 ? m_loc->heading() : -1;
-    if (!m_route->replan(m_loc->latitude(), m_loc->longitude(), heading)) return;
+    if (!m_route->replan(m_loc->latitude(), m_loc->longitude(), heading)) return false;
     m_sinceReroute.restart();
     bbportLog(QString("[nav] ricalcolo: %1").arg(why));
+    return true;
+}
+
+void Navigator::hideMotorwayQuestion()
+{
+    if (!m_askTimer.isActive()) return;
+    m_askTimer.stop();
+    emit askMotorwayChanged();
+}
+
+void Navigator::avoidMotorways()
+{
+    if (!m_active || !m_askTimer.isActive()) return;
+    hideMotorwayQuestion();
+    bbportLog("[nav] avoiding motorways on this trip");
+    m_route->avoidMotorwaysThisTrip();
+    m_leftRoute = false;
+    m_avoidPending = true;      // update() asks again until the route arrives
+    if (m_voice) m_voice->prompt(QStringList() << "recalculating", tr("Recalculating route."));
+    if (!m_loc->hasFix()) return;
+    const double heading = m_loc->headingValid() && m_loc->speed() > 3.0 ? m_loc->heading() : -1;
+    // The driver asked: no waiting for the gap between automatic requests.
+    if (m_route->replan(m_loc->latitude(), m_loc->longitude(), heading)) m_sinceReroute.restart();
 }
 
 void Navigator::pushRouteBearing()
@@ -264,10 +313,11 @@ void Navigator::update()
         if (m_offRoute.onFix(off, m_loc->accuracy())) {
             if (m_sinceReroute.elapsed() >= kMinRerouteGapMs && m_offRoute.announce() && m_voice)
                 m_voice->prompt(QStringList() << "recalculating", tr("Recalculating route."));
-            requestReroute("fuori percorso");
+            if (requestReroute("fuori percorso")) m_leftRoute = true;
         } else if (!m_offRoute.lost()) {
             m_rerouteFailed = false;
         }
+        if (m_avoidPending) requestReroute("avoiding motorways");
     }
 
     m_street.clear();
@@ -310,6 +360,7 @@ void Navigator::update()
     if (m_arrived || atEnd) {
         if (!m_arrived) {
             m_arrived = true;
+            hideMotorwayQuestion();
             m_tripMin = qMax(1, qRound(m_tripTimer.elapsed() / 60000.0));
             m_refresh.stop();
             m_vibra->start(100, 600);

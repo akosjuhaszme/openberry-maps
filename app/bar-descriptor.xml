@@ -11,7 +11,7 @@
        <asset path="arm/o.le-v7/OpenBerryMaps.so" entry="true" type="Qnx/Elf">OpenBerryMaps.so</asset>
     </configuration>
     <name>OpenBerry Maps</name>
-    <versionNumber>0.1.8</versionNumber>
+    <versionNumber>0.1.9</versionNumber>
     <!-- Without this the packager silently drops entryPoint and invoke-target. -->
     <platformVersion>10.3.0</platformVersion>
     <buildId>43</buildId>

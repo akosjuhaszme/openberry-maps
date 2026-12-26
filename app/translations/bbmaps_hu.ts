@@ -116,6 +116,7 @@
     <message><source>Car routes</source><translation>Autós útvonalak</translation></message>
     <message><source>Avoid toll roads</source><translation>Fizetős utak elkerülése</translation></message>
     <message><source>Avoid motorways</source><translation>Autópályák elkerülése</translation></message>
+    <message><source>Avoid motorways on this trip?</source><translation>Kerüljem az autópályát ezen az úton?</translation></message>
     <message><source>Avoid ferries</source><translation>Kompok elkerülése</translation></message>
     <message><source>Avoid unpaved roads</source><translation>Burkolatlan utak elkerülése</translation></message>
     <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>A magyar autópályákhoz e-matrica kell: ha el akarod kerülni őket, kapcsold be az Autópályák elkerülése opciót.</translation></message>

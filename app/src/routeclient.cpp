@@ -226,7 +226,8 @@ bool transitItinerary(const QVariantMap &itinerary, QVector<QPointF> *points,
 
 RouteClient::RouteClient(QObject *parent) :
     QObject(parent), m_nam(0), m_busy(false), m_mode("DRIVE"), m_toLat(0), m_toLon(0),
-    m_fromLat(0), m_fromLon(0), m_timeKind("now"), m_durationS(0)
+    m_fromLat(0), m_fromLon(0), m_timeKind("now"), m_durationS(0),
+    m_usesMotorway(false), m_tripAvoidMotorways(false), m_tripId(0)
 {
     m_baseUrl = QString::fromLatin1(kDefaultBaseUrl);
     QString savedBaseUrl = QSettings().value("routing/baseUrl").toString();
@@ -383,6 +384,8 @@ void RouteClient::plan(double fromLat, double fromLon, double toLat, double toLo
 {
     m_toLat = toLat;
     m_toLon = toLon;
+    m_tripAvoidMotorways = false;
+    ++m_tripId;
     m_mode = mode == "WALK" || mode == "BICYCLE" || mode == "TRANSIT" ? mode : "DRIVE";
     request(fromLat, fromLon, false);
 }
@@ -399,6 +402,15 @@ void RouteClient::setTime(const QString &kind, const QDateTime &when)
     m_timeKind = kind == "depart" || kind == "arrive" ? kind : "now";
     m_time = when;
     if (m_mode == "TRANSIT" && (!m_points.isEmpty() || m_busy)) request(m_fromLat, m_fromLon, false);
+}
+
+void RouteClient::avoidMotorwaysThisTrip()
+{
+    m_tripAvoidMotorways = true;
+    // An answer still on its way was asked for with motorways.
+    QNetworkReply *reply = m_reply;
+    m_reply = 0;
+    if (reply) reply->abort();
 }
 
 bool RouteClient::replan(double fromLat, double fromLon, double headingDeg)
@@ -426,6 +438,8 @@ void RouteClient::clear()
     m_segColor.clear();
     m_segWalk.clear();
     m_durationS = 0;
+    m_usesMotorway = false;
+    m_tripAvoidMotorways = false;
     m_arrival = QDateTime();
     m_limits.clear();
     m_shape.clear();
@@ -477,7 +491,7 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet, double hea
             body["turn_lanes"] = true;
             QVariantMap autoOpts;
             if (avoid("tolls")) autoOpts["use_tolls"] = 0.0;
-            if (avoid("highways")) autoOpts["use_highways"] = 0.0;
+            if (avoid("highways") || m_tripAvoidMotorways) autoOpts["use_highways"] = 0.0;
             if (avoid("ferries")) autoOpts["use_ferry"] = 0.0;
             if (avoid("unpaved")) autoOpts["exclude_unpaved"] = true;
             if (!autoOpts.isEmpty()) {
@@ -549,6 +563,7 @@ void RouteClient::onReply()
         m_segColor = colors;
         m_segWalk = walking;
         m_durationS = duration;
+        m_usesMotorway = false;
         m_arrival = transitDateTime(itineraries.first().toMap().value("endTime"));
         bbportLog(QString("[route] TRANSIT %1 m, %2 s, %3 passi, %4 punti%5")
                       .arg(totalMetres(), 0, 'f', 0).arg(m_durationS)
@@ -633,10 +648,14 @@ void RouteClient::onReply()
     m_steps = steps;
     m_segColor.fill(QColor(), qMax(0, pts.size() - 1));
     m_segWalk.fill(false, qMax(0, pts.size() - 1));
-    m_durationS = trip.value("summary").toMap().value("time").toInt();
-    bbportLog(QString("[route] %1 %2 m, %3 s, %4 passi, %5 punti%6")
+    const QVariantMap tripSummary = trip.value("summary").toMap();
+    m_durationS = tripSummary.value("time").toInt();
+    m_usesMotorway = tripSummary.value("has_highway").toBool();
+    bbportLog(QString("[route] %1 %2 m, %3 s, %4 passi, %5 punti%6%7")
                   .arg(m_mode).arg(totalMetres(), 0, 'f', 0).arg(m_durationS)
-                  .arg(m_steps.size()).arg(m_points.size()).arg(quiet ? " (ricalcolo)" : ""));
+                  .arg(m_steps.size()).arg(m_points.size()).arg(quiet ? " (ricalcolo)" : "")
+                  .arg(!tripSummary.contains("has_highway") ? ", motorway unknown"
+                                                            : (m_usesMotorway ? ", motorway" : "")));
     m_limits.clear();       // they belong to the old geometry
     emit routeChanged();
     requestLimits();

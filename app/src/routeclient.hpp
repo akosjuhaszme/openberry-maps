@@ -88,6 +88,13 @@ public:
     // New route from here to the same destination, without a busy state or messages.
     // False = not sent (another request is still waiting for its answer).
     bool replan(double fromLat, double fromLon, double headingDeg = -1);
+    // The route in use has a stretch of motorway (Valhalla's summary.has_highway).
+    bool usesMotorway() const { return m_usesMotorway; }
+    // Avoid motorways until another destination is planned; the saved setting stays.
+    // Used from the next request on.
+    void avoidMotorwaysThisTrip();
+    // Changes with every newly planned destination: tells one trip from the next.
+    int tripId() const { return m_tripId; }
 
     const QVector<QPointF> &points() const { return m_points; }      // (lon, lat)
     const QVector<double> &cumulative() const { return m_cum; }      // metres at each point
@@ -141,6 +148,9 @@ private:
     QVector<QColor> m_segColor;
     QVector<bool> m_segWalk;
     int m_durationS;
+    bool m_usesMotorway;
+    bool m_tripAvoidMotorways;
+    int m_tripId;
     QDateTime m_arrival;
     SpeedLimits m_limits;
     QByteArray m_shape;

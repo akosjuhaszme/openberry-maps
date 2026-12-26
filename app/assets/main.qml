@@ -1144,6 +1144,24 @@ Page {
             }
         }
 
+        // The driver keeps leaving a route with a motorway: one tap avoids motorways
+        // on this trip. Goes away by itself (Navigator::askMotorway).
+        Container {
+            horizontalAlignment: HorizontalAlignment.Fill
+            verticalAlignment: VerticalAlignment.Bottom
+            visible: nav.active && nav.askMotorway
+            translationY: -(navBottomBar.barHeight + ui.du(17))
+            leftPadding: ui.du(4)
+            rightPadding: ui.du(4)
+            Button {
+                text: qsTr("Avoid motorways on this trip?")
+                appearance: ControlAppearance.Primary
+                horizontalAlignment: HorizontalAlignment.Fill
+                preferredHeight: ui.du(14)
+                onClicked: nav.avoidMotorways()
+            }
+        }
+
         // Search panel: suggestions grow upwards from the text field, so the
         // best match is the one nearest the thumb (guidelines).
         Container {
