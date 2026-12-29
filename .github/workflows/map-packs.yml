@@ -1,15 +1,11 @@
-name: Offline map packs
+name: Offline map data
 
 # Cuts region packs out of the Protomaps daily planet build (OpenStreetMap data,
-# ODbL) and publishes them on the "map-data" release, where the app downloads
-# them. The phone never touches the Protomaps server or public tile servers.
+# ODbL), slims them to what the app draws, and publishes them with the list of
+# fixed speed cameras on the "map-data" release, where the app downloads them.
+# The phone never touches Protomaps, Overpass or public tile servers for this.
 on:
   workflow_dispatch:
-    inputs:
-      probe:
-        description: Only print the sizes, publish nothing
-        type: boolean
-        default: false
   schedule:
     - cron: '17 2 2 * *'
   push:
@@ -23,34 +19,54 @@ concurrency:
   group: map-packs
 
 jobs:
-  packs:
+  cameras:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/maps/cameras.py HU cameras-hu.csv && head -5 cameras-hu.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cameras
+          path: cameras-hu.csv
+          retention-days: 1
+  packs:
+    needs: cameras
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: stable
           cache: false
-      - name: Install the pmtiles tool
-        run: go install github.com/protomaps/go-pmtiles@v1.31.2 && mv ~/go/bin/go-pmtiles ~/go/bin/pmtiles
-      - name: Sizes
+      - uses: actions/download-artifact@v4
+        with:
+          name: cameras
+          path: out
+      - name: Tools
         run: |
-          export PATH="$HOME/go/bin:$PATH"
+          go install github.com/protomaps/go-pmtiles@v1.31.2
+          pip install --quiet pmtiles==3.5.0 shapely==2.1.2
+      - name: Cut and slim
+        run: |
           for back in 0 1 2 3; do
             day=$(date -u -d "-$back day" +%Y%m%d)
             curl -sfI "https://build.protomaps.com/$day.pmtiles" >/dev/null && break
           done
-          echo "build $day"
-          for z in 13 14 15; do
-            pmtiles extract "https://build.protomaps.com/$day.pmtiles" /tmp/x.pmtiles --bbox=16.05,45.70,22.95,48.62 --maxzoom=$z --dry-run
-          done
-          pmtiles extract "https://build.protomaps.com/$day.pmtiles" /tmp/bp.pmtiles --bbox=18.9,47.35,19.35,47.62
-          pmtiles show /tmp/bp.pmtiles
-          pmtiles show /tmp/bp.pmtiles --metadata | head -c 6000
-      - name: Sample
-        env:
-          GH_TOKEN: ${{ github.token }}
+          python3 tools/maps/region.py HUN 15 hungary.geojson
+          ~/go/bin/go-pmtiles extract "https://build.protomaps.com/$day.pmtiles" raw.pmtiles --region=hungary.geojson --maxzoom=15 > extract.log 2>&1 || { tail -5 extract.log; exit 1; }
+          tail -1 extract.log
+          python3 tools/maps/slim.py raw.pmtiles out/hungary.pmtiles Hungary
+          ~/go/bin/go-pmtiles verify out/hungary.pmtiles
+          ls -l raw.pmtiles out
+          python3 tools/maps/manifest.py "$day" out > out/maps.json
+          cat out/maps.json
+      - name: Publish
         run: |
-          gh release view map-data >/dev/null 2>&1 || gh release create map-data --prerelease --target dev --title "Offline map data" --notes "Map packs for OpenBerry Maps. Data © OpenStreetMap contributors (ODbL), tiles by Protomaps."
-          gh release upload map-data /tmp/bp.pmtiles --clobber
+          gh release view map-data >/dev/null 2>&1 || gh release create map-data --prerelease --target dev --title "Offline map data" --notes "Data the OpenBerry Maps app downloads; nothing to install here. © OpenStreetMap contributors, ODbL. Map packs are cut from the Protomaps basemap."
+          # maps.json last: the app never sees a list that is newer than the files.
+          gh release upload map-data out/hungary.pmtiles out/cameras-hu.csv --clobber
+          gh release upload map-data out/maps.json --clobber
