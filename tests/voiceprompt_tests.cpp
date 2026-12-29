@@ -76,6 +76,16 @@ TEST_CASE("manoeuvre prompts")
     CHECK(VoicePrompt::manoeuvre("TURN_LEFT", 0, -1, "STRAIGHT", 0).size() == 1);
 }
 
+TEST_CASE("the street name follows its own turn")
+{
+    std::vector<std::string> p = VoicePrompt::manoeuvre("TURN_RIGHT", 0, 300, "KEEP_LEFT", 0, "Rákóczi út");
+    REQUIRE(p.size() == 5);
+    CHECK(p[1] == "turn_right");
+    CHECK(p[2] == "street:Rákóczi út");
+    CHECK(p[3] == "then");
+    CHECK(VoicePrompt::manoeuvre("STRAIGHT", 0, 300, "", 0, "Rákóczi út").empty());
+}
+
 TEST_CASE("every prompt uses known clip ids")
 {
     const std::set<std::string> known = knownIds();

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenBerryMapsHostTests LANGUAGES CXX)
+project(OpenBerryMapsHostTests LANGUAGES C CXX)
 
 enable_testing()
 
@@ -151,3 +151,26 @@ if(Qt5_FOUND AND ZLIB_FOUND)
 else()
     message(WARNING "Qt 5 or zlib not found: offline_tests is not built")
 endif()
+# With the real synthesizer and the data that ships in the app.
+add_subdirectory(../third_party/espeak-ng espeak-ng)
+add_executable(streetname_tests streetname_tests.cpp ../app/src/streetname.cpp ../app/src/streetvoice.cpp)
+target_compile_features(streetname_tests PRIVATE cxx_std_11)
+target_include_directories(streetname_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+target_compile_definitions(streetname_tests PRIVATE
+    OBM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/.."
+)
+target_link_libraries(streetname_tests PRIVATE espeakng m)
+
+add_test(NAME streetname_tests COMMAND streetname_tests)
+
+add_executable(keyslide_tests keyslide_tests.cpp ../app/src/keyslide.cpp)
+target_compile_features(keyslide_tests PRIVATE cxx_std_11)
+target_include_directories(keyslide_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+
+add_test(NAME keyslide_tests COMMAND keyslide_tests)

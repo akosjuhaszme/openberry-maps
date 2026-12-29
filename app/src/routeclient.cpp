@@ -2,9 +2,13 @@
 #include "polyline.hpp"
 #include "bbportlog.hpp"
 #include "lanes.hpp"
+#include "streetname.hpp"
 #ifdef BBPORT_HAVE_NATIVE_TLS
 #include "tlsnetworkaccessmanager.hpp"
 #endif
+
+#include <string>
+#include <vector>
 
 #include <QDate>
 #include <QCoreApplication>
@@ -609,6 +613,18 @@ void RouteClient::onReply()
             QStringList parts;
             for (int n = 0; n < names.size() && n < 2; ++n) parts << names.at(n).toString();
             step.street = parts.join(" / ");
+            // begin_street_names: only there when the name changes soon after the turn.
+            const QVariantList begin = maneuver.value("begin_street_names").toList();
+            if (!begin.isEmpty()) names = begin;
+            std::vector<std::string> all;
+            for (int n = 0; n < names.size(); ++n) all.push_back(names.at(n).toString().toUtf8().constData());
+            const QString onto = QString::fromUtf8(StreetName::choose(all).c_str());
+            if (step.maneuver == "ROUNDABOUT_EXIT" && !steps.isEmpty() &&
+                steps.last().maneuver == "ROUNDABOUT")
+                steps.last().turnOnto = onto;       // said when entering: the street to leave by
+            else if (step.maneuver != "ROUNDABOUT" && step.maneuver != "UTURN" &&
+                     !step.maneuver.startsWith("DESTINATION"))
+                step.turnOnto = onto;
         }
         step.roundaboutExit = maneuver.value("roundabout_exit_count").toInt();
         {

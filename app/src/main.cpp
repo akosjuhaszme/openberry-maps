@@ -6,6 +6,7 @@
 #include "navigator.hpp"
 #include "trackrecorder.hpp"
 #include "voiceguide.hpp"
+#include "keyboardpan.hpp"
 #include "invokehandler.hpp"
 #include "osmnoteclient.hpp"
 #include "bkkclient.hpp"
@@ -60,6 +61,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     TrackRecorder track(&nav, map.locationService());
     VoiceGuide voice;
     nav.setVoice(&voice);
+    KeyboardPan keyPan(&map);
     OsmNoteClient osmNotes;
     // Created before the event loop: an invocation that launched the app is delivered to it.
     InvokeHandler invoker(&places);
@@ -73,6 +75,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     qml->setContextProperty("nav", &nav);
     qml->setContextProperty("track", &track);
     qml->setContextProperty("voice", &voice);
+    qml->setContextProperty("keyPan", &keyPan);
     qml->setContextProperty("invoker", &invoker);
     qml->setContextProperty("osmNotes", &osmNotes);
     logQmlErrors(qml);
