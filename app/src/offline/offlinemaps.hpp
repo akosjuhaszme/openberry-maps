@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QThread>
 #include <QTimer>
+#include <QVariantList>
+#include <QVector>
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -29,12 +31,17 @@ private:
     volatile bool m_stop;
 };
 
-// The downloadable map pack (tools/maps, "map-data" release): what is there, what is
-// installed, and the download itself. It comes in pieces with HTTP range requests, so
+// The downloadable country maps (tools/maps, "map-data" release): what is there, what
+// is installed, and the download itself, of one country at a time.
+// It comes in pieces with HTTP range requests, so
 // a lost connection or a closed app continues where it stopped.
 class OfflineMaps : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(bool any READ any NOTIFY changed)                    // at least one map is on the phone
+    Q_PROPERTY(QVariantList countries READ countries NOTIFY countriesChanged)   // {id, name}
+    Q_PROPERTY(QString country READ country WRITE setCountry NOTIFY changed)
+    // About the chosen country:
     Q_PROPERTY(bool installed READ installed NOTIFY changed)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(bool canDownload READ canDownload NOTIFY changed)
@@ -46,9 +53,13 @@ public:
     explicit OfflineMaps(QObject *parent = 0);
     virtual ~OfflineMaps();
 
-    bool installed() const { return !m_packs.isEmpty(); }
+    bool any() const { return !m_packs.isEmpty(); }
+    QVariantList countries() const;
+    QString country() const { return m_country; }
+    void setCountry(const QString &id);         // ignored during a download
+    bool installed() const;
     bool busy() const { return m_state != Idle; }
-    bool canDownload() const { return m_state == Idle && m_size > 0 && m_sha != m_installedSha; }
+    bool canDownload() const;
     bool partial() const;
     int percent() const;
     QString status() const;
@@ -65,6 +76,7 @@ public:
 
 signals:
     void changed();
+    void countriesChanged();
     void packsChanged();
 
 private slots:
@@ -76,6 +88,11 @@ private slots:
 private:
     enum State { Idle, Loading, Checking };
 
+    struct Offer { QString id, country, name, file, url, sha, date; qint64 size; };
+
+    const Offer *offer() const;     // the chosen country's, 0 when the list isn't there
+    QString installedValue(const char *what) const;
+    QString packPath() const;
     void scan();
     void setMessage(const QString &text);
     void chunkFailed(const QString &why);
@@ -88,12 +105,10 @@ private:
     State m_state;
     int m_failures;
     QString m_message;
-    // Offered by the server.
-    QString m_file, m_url, m_sha, m_date;
-    qint64 m_size, m_done;
-    // On the phone.
-    QStringList m_packs;
-    QString m_installedSha, m_installedDate;
+    QVector<Offer> m_offers;
+    QString m_country;
+    qint64 m_done;
+    QStringList m_packs;            // files on the phone
 };
 
 #endif /* OFFLINEMAPS_HPP_ */

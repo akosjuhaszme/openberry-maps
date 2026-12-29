@@ -15,7 +15,7 @@
     <!-- Without this the packager silently drops entryPoint and invoke-target. -->
     <platformVersion>10.3.0</platformVersion>
     <buildId>46</buildId>
-    <description>Maps and turn-by-turn navigation on open services, with OpenStreetMap data. Map of Hungary downloadable for offline use; search and routing need internet. Fork of BerryMaps. Alpha version. Requires a rooted phone with Development Mode.</description>
+    <description>Maps and turn-by-turn navigation on open services, with OpenStreetMap data. Country maps downloadable for offline use; search and routing need internet. Fork of BerryMaps. Alpha version. Requires a rooted phone with Development Mode.</description>
     <author>OpenBerry Maps</author>
     <!-- No cascadesTheme: the app has always run with the phone's own theme (the old
          packager ignored the setting), and the pages were tuned to that. -->

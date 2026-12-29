@@ -12,7 +12,7 @@ namespace {
 
 const int kSize = 512;              // geo::kTileSize
 const int kCachedTiles = 24;
-const int kDetailZoom = 15;         // a pack's most detailed level
+const int kMaxDetailZoom = 15;      // of the packs; large countries stop at 14
 
 // ------------------------------------------------------------------ style
 
@@ -848,7 +848,7 @@ quint64 cacheKey(int z, int x, int y) { return (quint64(z) << 48) | (quint64(x) 
 
 // ------------------------------------------------------------------ renderer
 
-TileRenderer::TileRenderer() {}
+TileRenderer::TileRenderer() : m_detailZoom(kMaxDetailZoom) {}
 
 TileRenderer::~TileRenderer() { qDeleteAll(m_packs); }
 
@@ -868,10 +868,13 @@ void TileRenderer::setPacks(const QStringList &paths)
 {
     qDeleteAll(m_packs);
     m_packs.clear();
+    m_detailZoom = kMaxDetailZoom;
     dropCache();
     for (int i = 0; i < paths.size(); ++i) {
         PmTiles *pack = new PmTiles;
-        if (pack->open(paths.at(i))) m_packs << pack; else delete pack;
+        if (!pack->open(paths.at(i))) { delete pack; continue; }
+        m_packs << pack;
+        m_detailZoom = qMin(m_detailZoom, pack->maxZoom());
     }
 }
 
@@ -898,20 +901,27 @@ TileRenderer::TilePtr TileRenderer::load(int z, int x, int y)
     return tile;
 }
 
+TileRenderer::TilePtr TileRenderer::source(int z, int x, int y, bool onlyDetailed, int *sz)
+{
+    const int least = onlyDetailed ? qMin(z, m_detailZoom) : 0;
+    TilePtr tile;
+    for (*sz = qMin(z, kMaxDetailZoom); *sz >= least; --*sz) {
+        tile = load(*sz, x >> (z - *sz), y >> (z - *sz));
+        if (tile) break;
+    }
+    return tile;
+}
+
 bool TileRenderer::covers(int z, int x, int y)
 {
-    const int sz = qMin(z, kDetailZoom);
-    return !load(sz, x >> (z - sz), y >> (z - sz)).isNull();
+    int sz = 0;
+    return !source(z, x, y, true, &sz).isNull();
 }
 
 QImage TileRenderer::render(int z, int x, int y, bool night, bool onlyDetailed)
 {
-    int sz = qMin(z, kDetailZoom);
-    TilePtr own = load(sz, x >> (z - sz), y >> (z - sz));
-    while (!own && !onlyDetailed && sz > 0) {
-        --sz;
-        own = load(sz, x >> (z - sz), y >> (z - sz));
-    }
+    int sz = 0;
+    const TilePtr own = source(z, x, y, onlyDetailed, &sz);
     if (!own) return QImage();
     const Palette &pal = night ? kNight : kDay;
 

@@ -1354,7 +1354,7 @@ Page {
                                 text: qsTr("Downloaded map")
                                 description: qsTr("Works without internet")
                                 value: "offline"
-                                enabled: offline.installed || map.tileSource == "offline"
+                                enabled: offline.any || map.tileSource == "offline"
                                 selected: map.tileSource == "offline"
                             }
                             Option {
@@ -1384,7 +1384,33 @@ Page {
                                                customTileAttributionField.text)
                             }
                         }
-                        Header { title: qsTr("Downloaded map: Hungary") }
+                        Header { title: qsTr("Map download") }
+                        DropDown {
+                            id: offlineCountry
+                            title: qsTr("Country")
+                            enabled: !offline.busy
+                            visible: false
+                            onSelectedValueChanged: if (selectedValue) offline.country = selectedValue
+                            function fill() {
+                                removeAll();
+                                var list = offline.countries;
+                                for (var i = 0; i < list.length; i++) {
+                                    var o = countryOption.createObject();
+                                    o.text = list[i].name;
+                                    o.value = list[i].id;
+                                    add(o);
+                                    if (list[i].id == offline.country) o.selected = true;
+                                }
+                                visible = list.length > 0;
+                            }
+                            onCreationCompleted: offline.countriesChanged.connect(fill)
+                            attachedObjects: [
+                                ComponentDefinition {
+                                    id: countryOption
+                                    Option {}
+                                }
+                            ]
+                        }
                         Label {
                             text: offline.status
                             multiline: true
@@ -1399,8 +1425,7 @@ Page {
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
                             Button {
-                                visible: !offline.busy && (offline.canDownload || !offline.installed)
-                                enabled: offline.canDownload
+                                visible: offline.canDownload
                                 text: offline.partial ? qsTr("Continue") : qsTr("Download %1").arg(offline.downloadSize)
                                 onClicked: offline.download()
                             }

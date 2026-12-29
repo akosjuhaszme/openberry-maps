@@ -5,7 +5,8 @@
     <name>main</name>
     <message><source>Downloaded map</source><translation>Letöltött térkép</translation></message>
     <message><source>Works without internet</source><translation>Internet nélkül is működik</translation></message>
-    <message><source>Downloaded map: Hungary</source><translation>Letöltött térkép: Magyarország</translation></message>
+    <message><source>Map download</source><translation>Térképek letöltése</translation></message>
+    <message><source>Country</source><translation>Ország</translation></message>
     <message><source>Continue</source><translation>Folytatás</translation></message>
     <message><source>Download %1</source><translation>Letöltés (%1)</translation></message>
     <message><source>Stop</source><translation>Leállítás</translation></message>
@@ -269,7 +270,9 @@
     <message><source>Checking the downloaded map…</source><translation>A letöltött térkép ellenőrzése…</translation></message>
     <message><source>Downloading: %1% of %2</source><translation>Letöltés: %1%, összesen %2</translation></message>
     <message><source>No map downloaded yet.</source><translation>Még nincs letöltött térkép.</translation></message>
-    <message><source>A map is on the phone.</source><translation>Van térkép a telefonon.</translation></message>
+    <message><source>Loading the list of maps…</source><translation>A térképek listájának betöltése…</translation></message>
+    <message><source>This map is not on the phone.</source><translation>Ez a térkép nincs a telefonon.</translation></message>
+    <message><source>This map is on the phone.</source><translation>Ez a térkép a telefonon van.</translation></message>
     <message><source>Map of %1 on the phone. A newer one is available (%2).</source><translation>A telefonon lévő térkép dátuma: %1. Van újabb (%2).</translation></message>
     <message><source>Map of %1 on the phone.</source><translation>A telefonon lévő térkép dátuma: %1.</translation></message>
     <message><source>The list of maps can't be loaded. Check your connection.</source><translation>A térképek listája nem tölthető le. Ellenőrizze a kapcsolatot.</translation></message>

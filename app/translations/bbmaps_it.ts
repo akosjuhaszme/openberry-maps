@@ -5,7 +5,8 @@
     <name>main</name>
     <message><source>Downloaded map</source><translation>Mappa scaricata</translation></message>
     <message><source>Works without internet</source><translation>Funziona senza internet</translation></message>
-    <message><source>Downloaded map: Hungary</source><translation>Mappa scaricata: Ungheria</translation></message>
+    <message><source>Map download</source><translation>Scarica mappe</translation></message>
+    <message><source>Country</source><translation>Paese</translation></message>
     <message><source>Continue</source><translation>Continua</translation></message>
     <message><source>Download %1</source><translation>Scarica (%1)</translation></message>
     <message><source>Stop</source><translation>Ferma</translation></message>
@@ -260,7 +261,9 @@
     <message><source>Checking the downloaded map…</source><translation>Controllo della mappa scaricata…</translation></message>
     <message><source>Downloading: %1% of %2</source><translation>Download: %1% di %2</translation></message>
     <message><source>No map downloaded yet.</source><translation>Nessuna mappa scaricata.</translation></message>
-    <message><source>A map is on the phone.</source><translation>Una mappa è sul telefono.</translation></message>
+    <message><source>Loading the list of maps…</source><translation>Caricamento dell'elenco delle mappe…</translation></message>
+    <message><source>This map is not on the phone.</source><translation>Questa mappa non è sul telefono.</translation></message>
+    <message><source>This map is on the phone.</source><translation>Questa mappa è sul telefono.</translation></message>
     <message><source>Map of %1 on the phone. A newer one is available (%2).</source><translation>Mappa del %1 sul telefono. Ne è disponibile una più recente (%2).</translation></message>
     <message><source>Map of %1 on the phone.</source><translation>Mappa del %1 sul telefono.</translation></message>
     <message><source>The list of maps can't be loaded. Check your connection.</source><translation>Impossibile caricare l'elenco delle mappe. Controlla la connessione.</translation></message>

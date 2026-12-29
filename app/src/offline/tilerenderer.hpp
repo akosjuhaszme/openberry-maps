@@ -38,9 +38,12 @@ private:
 
     typedef QSharedPointer<VectorTile> TilePtr;
     TilePtr load(int z, int x, int y);          // null when no pack has it
+    // The source tile for a map tile, *sz its zoom. Null when there is none.
+    TilePtr source(int z, int x, int y, bool onlyDetailed, int *sz);
     void dropCache();
 
     QList<PmTiles *> m_packs;
+    int m_detailZoom;                           // the least detailed pack's last level
     Glyphs m_regular, m_bold;
     QHash<quint64, TilePtr> m_cache;            // null entries: known to be missing
     QList<quint64> m_cacheOrder;                // least recently used first
