@@ -184,7 +184,7 @@ Page {
         // Guidelines: Help on the left, Settings on the right of the app menu.
         settingsAction: SettingsActionItem {
             title: qsTr("Settings")
-            onTriggered: settingsSheet.open()
+            onTriggered: { offline.refresh(); settingsSheet.open(); }
         }
     }
 
@@ -1345,6 +1345,13 @@ Page {
                                 selected: map.tileSource == "carto-dark-matter"
                             }
                             Option {
+                                text: qsTr("Downloaded map")
+                                description: qsTr("Works without internet")
+                                value: "offline"
+                                enabled: offline.installed || map.tileSource == "offline"
+                                selected: map.tileSource == "offline"
+                            }
+                            Option {
                                 text: qsTr("Custom URL template")
                                 value: "custom"
                                 selected: map.tileSource == "custom"
@@ -1370,6 +1377,42 @@ Page {
                                                customTileUrlField.text,
                                                customTileAttributionField.text)
                             }
+                        }
+                        Header { title: qsTr("Downloaded map: Hungary") }
+                        Label {
+                            text: offline.status
+                            multiline: true
+                        }
+                        ProgressIndicator {
+                            visible: offline.busy
+                            fromValue: 0
+                            toValue: 100
+                            value: offline.percent
+                            horizontalAlignment: HorizontalAlignment.Fill
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            Button {
+                                visible: !offline.busy && (offline.canDownload || !offline.installed)
+                                enabled: offline.canDownload
+                                text: offline.partial ? qsTr("Continue") : qsTr("Download %1").arg(offline.downloadSize)
+                                onClicked: offline.download()
+                            }
+                            Button {
+                                visible: offline.busy
+                                text: qsTr("Stop")
+                                onClicked: offline.cancel()
+                            }
+                            Button {
+                                visible: offline.installed && !offline.busy
+                                text: qsTr("Delete map")
+                                onClicked: offline.remove()
+                            }
+                        }
+                        Label {
+                            text: qsTr("The map also steps in by itself where there is no signal. Search and new routes still need internet. Wi-Fi is recommended for the download.")
+                            multiline: true
+                            textStyle.base: SystemDefaults.TextStyles.SubtitleText
                         }
                         RadioGroup {
                             Option {

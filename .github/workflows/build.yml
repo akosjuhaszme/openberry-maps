@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Install Qt 5 (offline map drawing test)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qtbase5-dev zlib1g-dev
       - name: Configure host tests
         run: cmake -S tests -B build/host-tests
       - name: Build host tests

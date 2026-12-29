@@ -1,5 +1,6 @@
 #include <QTextCodec>
 #include "mapcontroller.hpp"
+#include "offlinemaps.hpp"
 #include "placesclient.hpp"
 #include "routeclient.hpp"
 #include "navigator.hpp"
@@ -49,6 +50,8 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     bbportLog("===== OpenBerry Maps started =====");
 
     MapController map;
+    OfflineMaps offline;
+    map.useOfflineMaps(&offline);
     PlacesClient places;
     RouteClient routing;
     BkkClient bkk;
@@ -63,6 +66,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
 
     QmlDocument *qml = QmlDocument::create("asset:///main.qml").parent(&map);
     qml->setContextProperty("map", &map);
+    qml->setContextProperty("offline", &offline);
     qml->setContextProperty("places", &places);
     qml->setContextProperty("routing", &routing);
     qml->setContextProperty("bkk", &bkk);

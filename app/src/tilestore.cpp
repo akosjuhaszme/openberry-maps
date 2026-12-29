@@ -1,5 +1,6 @@
 #include "tilestore.hpp"
 #include "tilefetcher.hpp"
+#include "offlinetiles.hpp"
 #include "bbportlog.hpp"
 
 #include <QDateTime>
@@ -20,21 +21,13 @@ const int kConnections = 3;
 const qint64 kCacheMaxBytes = 200LL * 1024 * 1024;
 const qint64 kCacheTrimTo = 160LL * 1024 * 1024;
 const qint64 kRetryAfterFailureMs = 5000;
+// After a network failure the downloaded map is drawn at once for this long,
+// instead of waiting for every tile to fail.
+const qint64 kNetDownMs = 20000;
 const qint64 kDefaultMaxAgeSecs = 7 * 86400;   // if a response ever lacks max-age
 
 qint64 nowSecs() { return QDateTime::currentDateTime().toTime_t(); }
 qint64 nowMs() { return QDateTime::currentMSecsSinceEpoch(); }
-
-void removeTree(const QString &path)
-{
-    QDirIterator it(path, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
-    while (it.hasNext()) QFile::remove(it.next());
-    QDirIterator dirs(path, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    QStringList all;
-    while (dirs.hasNext()) all << dirs.next();
-    for (int i = all.size() - 1; i >= 0; --i) QDir().rmdir(all.at(i));
-    QDir().rmdir(path);
-}
 
 // Off the UI thread at startup: trims the cache to kCacheTrimTo when it exceeds
 // kCacheMaxBytes (oldest first), and deletes the Google tiles cached by
@@ -48,7 +41,7 @@ protected:
     {
         foreach (const QString &dir, m_obsolete) {
             if (!QDir(dir).exists()) continue;
-            removeTree(dir);
+            removeCacheTree(dir);
             bbportLog("[cache] eliminata cache obsoleta " + QDir(dir).dirName());
         }
         QList<QPair<qint64, QString> > files;  // (mtime, path)
@@ -81,17 +74,21 @@ private:
 } // namespace
 
 TileStore::TileStore(QObject *parent) :
-    QObject(parent), m_fetcher(0), m_source("osm"), m_style("voyager")
+    QObject(parent), m_fetcher(0), m_offline(0), m_havePacks(false), m_netFailedAt(0), m_source("osm"), m_style("voyager")
 {
     m_fetcher = new TileFetcher(QByteArray(), kConnections, this);
     connect(m_fetcher, SIGNAL(finished(QString,int,QByteArray,QByteArray,int,QString)),
             this, SLOT(onFetched(QString,int,QByteArray,QByteArray,int,QString)));
 
+    m_offline = new OfflineTiles(QDir::currentPath() + "/app/native/assets/fonts", this);
+    connect(m_offline, SIGNAL(rendered(QString,QString,QByteArray)), this, SLOT(onRendered(QString,QString,QByteArray)));
+
     m_baseRoot = QDir::homePath() + "/openberrymaps_tiles";
     QSettings s;
     m_source = s.value("map/tileSource", "osm").toString();
     if (m_source != "osm" && m_source != "carto-voyager"
-            && m_source != "carto-dark-matter" && m_source != "custom")
+            && m_source != "carto-dark-matter" && m_source != "custom"
+            && m_source != "offline")
         m_source = "osm";
     m_customUrl = s.value("map/customTileUrl").toString();
     m_customAttribution = s.value("map/customTileAttribution").toString();
@@ -117,6 +114,8 @@ TileStore::~TileStore()
 {
     delete m_fetcher;  // stops and joins the worker threads first
     m_fetcher = 0;
+    delete m_offline;
+    m_offline = 0;
 }
 
 QString TileStore::key(int z, int x, int y)
@@ -136,6 +135,7 @@ bool TileStore::parseKey(const QString &key, int *z, int *x, int *y)
 
 QString TileStore::cacheId() const
 {
+    if (m_source == "offline") return "offline-" + m_offlineStamp;
     if (m_source != "custom") return m_source;
     QByteArray hash = QCryptographicHash::hash(m_customUrl.toUtf8(), QCryptographicHash::Md5).toHex();
     return "custom-" + QString::fromLatin1(hash);
@@ -144,14 +144,14 @@ QString TileStore::cacheId() const
 QString TileStore::requestStyle() const
 {
     if (m_source == "carto-dark-matter") return "dark_all";
-    if (m_source == "carto-voyager") return m_style;
+    if (m_source == "carto-voyager" || m_source == "offline") return m_style;
     return "standard";
 }
 
 QString TileStore::rootFor(const QString &sourceId, const QString &style) const
 {
     QString root = m_baseRoot + "/" + sourceId;
-    if (sourceId == "carto-voyager" && style == "dark_all") root += "/night3";
+    if ((sourceId == "carto-voyager" || sourceId.startsWith("offline")) && style == "dark_all") root += "/night3";
     return root;
 }
 
@@ -189,7 +189,7 @@ void TileStore::persistSource()
 
 QString TileStore::attribution() const
 {
-    if (m_source == "osm") return QString::fromUtf8("© OpenStreetMap contributors");
+    if (m_source == "osm" || m_source == "offline") return QString::fromUtf8("© OpenStreetMap contributors");
     if (m_source == "custom") return m_customAttribution;
     return QString::fromUtf8("© OpenStreetMap contributors, © CARTO");
 }
@@ -197,7 +197,8 @@ QString TileStore::attribution() const
 void TileStore::setTileSource(const QString &source)
 {
     if (source != "osm" && source != "carto-voyager"
-            && source != "carto-dark-matter" && source != "custom")
+            && source != "carto-dark-matter" && source != "custom"
+            && source != "offline")
         return;
     if (source == m_source) return;
     m_source = source;
@@ -303,6 +304,15 @@ void TileStore::request(int z, int x, int y, int priority)
         emit tileReady(k, fresh, QByteArray());
         return;
     }
+    if (m_source == "offline") {
+        if (m_havePacks) renderOffline(z, x, y, priority);
+        else setStatus(tr("No map downloaded yet: Settings, Downloaded map"));
+        return;
+    }
+    if (m_havePacks && nowMs() - m_netFailedAt < kNetDownMs && cachedTileUrl(z, x, y).isEmpty()) {
+        renderOffline(z, x, y, priority);
+        return;
+    }
     Want w = { z, x, y, priority };
     startFetch(w);
 }
@@ -356,6 +366,7 @@ void TileStore::setWanted(const QSet<QString> &keys)
     QString style = requestStyle();
     foreach (const QString &k, keys) jobKeys.insert(jobKey(k, id, style));
     m_fetcher->setWanted(jobKeys);
+    m_offline->setWanted(jobKeys);
     // Jobs dropped from the fetcher queue would otherwise stay "in flight"
     // forever and never be asked again when scrolled back into view.
     QList<QString> stale;
@@ -392,6 +403,7 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
         return;
     }
     m_inflight.remove(jobKey);
+    m_netFailedAt = status == 0 ? nowMs() : 0;
     const qint64 expiry = nowSecs() + (maxAge >= 0 ? maxAge : kDefaultMaxAgeSecs);
 
     if (status == 200 && !body.isEmpty()) {
@@ -440,8 +452,63 @@ void TileStore::onFetched(const QString &jobKey, int status, const QByteArray &b
         emit tileReady(k, QUrl::fromLocalFile(tilePath(z, x, y)).toString(), QByteArray());
         return;
     }
+    if (status == 0 && m_havePacks && cachedTileUrl(z, x, y).isEmpty()) {
+        bbportLog("[store] no network, using the downloaded map: " + error);
+        renderOffline(z, x, y, 0);
+        return;
+    }
     m_failedAt.insert(jobKey, nowMs());
     setStatus(status == 0 ? tr("Network unavailable: %1").arg(error)
                           : tr("Tile HTTP error %1").arg(status));
     if (status == 0 || status == 429 || status >= 500) emit retryNeeded();
+}
+
+// ------------------------------------------------------------------ downloaded map
+
+void TileStore::setOfflinePacks(const QStringList &paths, const QString &stamp)
+{
+    if (stamp == m_offlineStamp && m_havePacks == !paths.isEmpty()) return;
+    m_havePacks = !paths.isEmpty();
+    m_offlineStamp = stamp;
+    updateCacheRoot();
+    m_offline->setPacks(paths, m_baseRoot, "offline-" + stamp);
+    if (m_source != "offline") return;
+    QDir().mkpath(m_cacheRoot);
+    m_inflight.clear();
+    m_failedAt.clear();
+    setStatus(QString());
+    emit sourceChanged();
+}
+
+void TileStore::renderOffline(int z, int x, int y, int priority)
+{
+    const bool chosen = m_source == "offline";
+    RenderJob job;
+    job.key = jobKey(key(z, x, y), cacheId(), requestStyle());
+    job.z = z;
+    job.x = x;
+    job.y = y;
+    job.night = m_style == "dark_all" || m_source == "carto-dark-matter";
+    // Standing in for an online map: only where the pack is as detailed as that.
+    job.onlyDetailed = !chosen;
+    if (chosen) job.file = tilePath(z, x, y);   // never into the cache of another source
+    job.priority = priority;
+    m_inflight.insert(job.key);
+    m_offline->enqueue(job);
+}
+
+void TileStore::onRendered(const QString &jobKey, const QString &file, const QByteArray &png)
+{
+    const QStringList parts = jobKey.split('|');
+    if (parts.size() != 3 || parts.at(0) != cacheId() || parts.at(1) != requestStyle()) return;
+    m_inflight.remove(jobKey);
+    if (!file.isEmpty() || !png.isEmpty()) {
+        setStatus(QString());
+        emit tileReady(parts.at(2), file.isEmpty() ? QString() : QUrl::fromLocalFile(file).toString(), png);
+        return;
+    }
+    m_failedAt.insert(jobKey, nowMs());
+    if (m_source == "offline") return;          // the pack has nothing here
+    setStatus(tr("Network unavailable: %1").arg(tr("not on the downloaded map")));
+    emit retryNeeded();
 }

@@ -24,6 +24,8 @@ qt4_wrap_cpp(MOC_SOURCES
     src/navigator.hpp
     src/trackrecorder.hpp
     src/networklocator.hpp
+    src/offline/offlinemaps.hpp
+    src/offline/offlinetiles.hpp
     src/osmnoteclient.hpp
     src/placesclient.hpp
     src/routeclient.hpp
@@ -91,6 +93,12 @@ add_executable(OpenBerryMaps
     src/navigator.cpp
     src/trackrecorder.cpp
     src/networklocator.cpp
+    src/offline/glyphs.cpp
+    src/offline/offlinemaps.cpp
+    src/offline/offlinetiles.cpp
+    src/offline/pmtiles.cpp
+    src/offline/tilerenderer.cpp
+    src/offline/vectortile.cpp
     src/oggopusdecoder.cpp
     src/osmnoteclient.cpp
     src/placesclient.cpp
@@ -118,11 +126,13 @@ target_include_directories(OpenBerryMaps PRIVATE
     src
     "${CMAKE_CURRENT_BINARY_DIR}/generated"
     src/tls
+    src/offline
     "$ENV{QNX_TARGET}/usr/include/qt4/QtGui"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtNetwork"
     "$ENV{QNX_TARGET}/usr/include/qt4/QtMobility"
     ../third_party/opus/include
     ../third_party/qrcodegen
+    ../third_party/stb
 )
 
 target_link_libraries(OpenBerryMaps PRIVATE
@@ -144,4 +154,5 @@ target_link_libraries(OpenBerryMaps PRIVATE
     mbedtls3
     "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/opus/lib/armv7/libopus.a"
     socket
+    z
 )

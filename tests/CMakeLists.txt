@@ -132,3 +132,22 @@ target_include_directories(maplinks_tests PRIVATE
 )
 
 add_test(NAME maplinks_tests COMMAND maplinks_tests)
+
+# The offline map draws with QtGui; the app has Qt 4.8, the host test uses Qt 5.
+find_package(Qt5 QUIET COMPONENTS Core Gui)
+find_package(ZLIB QUIET)
+if(Qt5_FOUND AND ZLIB_FOUND)
+    set(OFFLINE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../app/src/offline")
+    add_executable(offline_tests offline_tests.cpp
+        ${OFFLINE_DIR}/glyphs.cpp ${OFFLINE_DIR}/pmtiles.cpp ${OFFLINE_DIR}/tilerenderer.cpp ${OFFLINE_DIR}/vectortile.cpp)
+    target_include_directories(offline_tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/stb"
+        "${OFFLINE_DIR}"
+    )
+    target_compile_definitions(offline_tests PRIVATE OBM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+    target_link_libraries(offline_tests PRIVATE Qt5::Core Qt5::Gui ZLIB::ZLIB)
+    add_test(NAME offline_tests COMMAND offline_tests)
+else()
+    message(WARNING "Qt 5 or zlib not found: offline_tests is not built")
+endif()

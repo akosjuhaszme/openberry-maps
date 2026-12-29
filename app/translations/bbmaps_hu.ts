@@ -3,6 +3,14 @@
 <TS version="2.0" language="hu_HU">
 <context>
     <name>main</name>
+    <message><source>Downloaded map</source><translation>Letöltött térkép</translation></message>
+    <message><source>Works without internet</source><translation>Internet nélkül is működik</translation></message>
+    <message><source>Downloaded map: Hungary</source><translation>Letöltött térkép: Magyarország</translation></message>
+    <message><source>Continue</source><translation>Folytatás</translation></message>
+    <message><source>Download %1</source><translation>Letöltés (%1)</translation></message>
+    <message><source>Stop</source><translation>Leállítás</translation></message>
+    <message><source>Delete map</source><translation>Térkép törlése</translation></message>
+    <message><source>The map also steps in by itself where there is no signal. Search and new routes still need internet. Wi-Fi is recommended for the download.</source><translation>A térkép magától is bekapcsol, ahol nincs térerő. A kereséshez és új útvonalhoz továbbra is internet kell. A letöltéshez Wi-Fi ajánlott.</translation></message>
     <message><source>Then</source><translation>Majd</translation></message>
     <message><source>Offline voice</source><translation>Offline hang</translation></message>
     <message><source>TTS server</source><translation>TTS-kiszolgáló</translation></message>
@@ -131,6 +139,8 @@
 </context>
 <context>
     <name>TileStore</name>
+    <message><source>No map downloaded yet: Settings, Downloaded map</source><translation>Még nincs letöltött térkép: Beállítások, Letöltött térkép</translation></message>
+    <message><source>not on the downloaded map</source><translation>a letöltött térképen sincs rajta</translation></message>
     <message><source>Enter attribution for the custom source</source><translation>Adja meg az egyéni forrásmegjelölést</translation></message>
     <message><source>Invalid tile URL: an HTTPS template with {z}, {x}, and {y} is required</source><translation>Érvénytelen csempe-URL: HTTPS-sablon szükséges {z}, {x} és {y} értékekkel</translation></message>
     <message><source>Invalid tile URL: the {z}, {x}, and {y} placeholders are required</source><translation>Érvénytelen csempe-URL: szükségesek a {z}, {x} és {y} helyőrzők</translation></message>
@@ -252,5 +262,22 @@
         <source>BKK real-time data unavailable (HTTP %1).</source>
         <translation>A BKK valós idejű adatai nem érhetők el (HTTP %1).</translation>
     </message>
+</context>
+<context>
+    <name>OfflineMaps</name>
+    <message><source>Checking the downloaded map…</source><translation>A letöltött térkép ellenőrzése…</translation></message>
+    <message><source>Downloading: %1% of %2</source><translation>Letöltés: %1%, összesen %2</translation></message>
+    <message><source>No map downloaded yet.</source><translation>Még nincs letöltött térkép.</translation></message>
+    <message><source>A map is on the phone.</source><translation>Van térkép a telefonon.</translation></message>
+    <message><source>Map of %1 on the phone. A newer one is available (%2).</source><translation>A telefonon lévő térkép dátuma: %1. Van újabb (%2).</translation></message>
+    <message><source>Map of %1 on the phone.</source><translation>A telefonon lévő térkép dátuma: %1.</translation></message>
+    <message><source>The list of maps can't be loaded. Check your connection.</source><translation>A térképek listája nem tölthető le. Ellenőrizze a kapcsolatot.</translation></message>
+    <message><source>The list of maps can't be read. Update the app.</source><translation>A térképek listája nem olvasható. Frissítse az alkalmazást.</translation></message>
+    <message><source>The map can't be saved on this phone.</source><translation>A térkép nem menthető erre a telefonra.</translation></message>
+    <message><source>Not enough free storage: %1 is needed.</source><translation>Nincs elég szabad tárhely: %1 szükséges.</translation></message>
+    <message><source>The map can't be saved: %1</source><translation>A térkép nem menthető: %1</translation></message>
+    <message><source>The download stopped at %1%. It can continue from there.</source><translation>A letöltés %1%-nál megállt. Innen folytatható.</translation></message>
+    <message><source>No connection, trying again…</source><translation>Nincs kapcsolat, újrapróbálom…</translation></message>
+    <message><source>The downloaded map is damaged. Please download it again.</source><translation>A letöltött térkép sérült. Töltse le újra.</translation></message>
 </context>
 </TS>

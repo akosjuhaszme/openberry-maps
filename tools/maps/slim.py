@@ -110,7 +110,7 @@ def slim_layer(raw, z):
         kind = string_value(props['kind']) if 'kind' in props else None
         if name == 'landuse' and kind not in LANDUSE: continue
         if name == 'pois' and (kind not in POIS or (kind in NAMED_ONLY and 'name' not in props)): continue
-        if name == 'water' and gtype == 1 and 'name' not in props: continue
+        if name == 'water' and gtype == 1 and ("name" not in props or kind in ("fountain", "swimming_pool")): continue
         if name == 'buildings':
             if gtype == 3: props.pop('addr_housenumber', None)
             elif 'addr_housenumber' not in props: continue
