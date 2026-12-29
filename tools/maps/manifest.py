@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""maps.json for the app: manifest.py 20261229 out-directory"""
-import hashlib, json, os, sys
+"""maps.json for the app: manifest.py parts-directory previous-maps.json > maps.json
 
-BASE = 'https://github.com/akosjuhaszme/openberry-maps/releases/download/map-data/'
-day, folder = sys.argv[1:3]
+parts-directory holds one json per region built now (see entry.py). A region whose
+build failed keeps its previous entry, its file is still on the release.
+"""
+import glob, json, os, sys
 
-
-def entry(file, **more):
-    path = os.path.join(folder, file)
-    sha = hashlib.sha256()
-    with open(path, 'rb') as f:
-        for block in iter(lambda: f.read(1 << 20), b''): sha.update(block)
-    return dict(file=file, url=BASE + file, size=os.path.getsize(path), sha256=sha.hexdigest(), **more)
-
-
-json.dump({'format': 1, 'date': day,
-           'maps': [entry('hungary.pmtiles', id='hungary', name='Hungary')],
-           'cameras': [entry('cameras-hu.csv', id='hu')]}, sys.stdout, indent=1)
+parts, previous = sys.argv[1:3]
+wanted = [r['id'] for r in json.load(open(os.path.join(os.path.dirname(__file__), 'regions.json')))]
+maps = {}
+if os.path.exists(previous):
+    maps = {m['id']: m for m in json.load(open(previous)).get('maps', []) if 'names' in m}
+for path in glob.glob(os.path.join(parts, '**', '*.json'), recursive=True):
+    entry = json.load(open(path))
+    maps[entry['id']] = entry
+json.dump({'format': 1, 'maps': [maps[i] for i in wanted if i in maps]}, sys.stdout, indent=1, ensure_ascii=False)

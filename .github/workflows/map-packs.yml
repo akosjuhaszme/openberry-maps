@@ -1,9 +1,9 @@
 name: Offline map data
 
-# Cuts region packs out of the Protomaps daily planet build (OpenStreetMap data,
-# ODbL), slims them to what the app draws, and publishes them with the list of
-# fixed speed cameras on the "map-data" release, where the app downloads them.
-# The phone never touches Protomaps, Overpass or public tile servers for this.
+# Cuts country packs (tools/maps/regions.json) out of the Protomaps daily planet
+# build (OpenStreetMap data, ODbL), slims them to what the app draws, and publishes
+# them with the list of fixed speed cameras on the "map-data" release, where the app
+# downloads them. The phone never touches Protomaps, Overpass or public tile servers.
 on:
   workflow_dispatch:
   schedule:
@@ -18,56 +18,88 @@ permissions:
 concurrency:
   group: map-packs
 
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
 jobs:
-  cameras:
+  prepare:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      regions: ${{ steps.list.outputs.regions }}
+      day: ${{ steps.list.outputs.day }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/maps/cameras.py HU cameras-hu.csv && head -5 cameras-hu.csv
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cameras
-          path: cameras-hu.csv
-          retention-days: 1
-  packs:
-    needs: cameras
+      - name: Regions and planet build
+        id: list
+        run: |
+          for back in 0 1 2 3; do
+            day=$(date -u -d "-$back day" +%Y%m%d)
+            curl -sfI "https://build.protomaps.com/$day.pmtiles" >/dev/null && break
+          done
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          echo "regions=$(jq -c 'map(.id)' tools/maps/regions.json)" >> "$GITHUB_OUTPUT"
+          gh release view map-data >/dev/null 2>&1 || gh release create map-data --prerelease --target dev --title "Offline map data" --notes "Data the OpenBerry Maps app downloads; nothing to install here. © OpenStreetMap contributors, ODbL. Map packs are cut from the Protomaps basemap."
+      - name: Speed cameras
+        run: |
+          python3 tools/maps/cameras.py HU cameras-hu.csv
+          gh release upload map-data cameras-hu.csv --clobber
+  pack:
+    needs: prepare
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        region: ${{ fromJson(needs.prepare.outputs.regions) }}
     env:
-      GH_TOKEN: ${{ github.token }}
+      DAY: ${{ needs.prepare.outputs.day }}
+      REGION: ${{ matrix.region }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: stable
           cache: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: cameras
-          path: out
       - name: Tools
         run: |
           go install github.com/protomaps/go-pmtiles@v1.31.2
           pip install --quiet pmtiles==3.8.2 shapely==2.2.0
       - name: Cut and slim
         run: |
-          for back in 0 1 2 3; do
-            day=$(date -u -d "-$back day" +%Y%m%d)
-            curl -sfI "https://build.protomaps.com/$day.pmtiles" >/dev/null && break
+          python3 tools/maps/region.py "$REGION" area.geojson info.json
+          for zoom in 15 14; do
+            rm -f raw.pmtiles
+            ~/go/bin/go-pmtiles extract "https://build.protomaps.com/$DAY.pmtiles" raw.pmtiles --region=area.geojson --maxzoom=$zoom > extract.log 2>&1 || { tail -5 extract.log; exit 1; }
+            tail -1 extract.log
+            python3 tools/maps/slim.py raw.pmtiles "$REGION.pmtiles" "$REGION"
+            # A release file may have 2 GiB at most: large countries get one level less.
+            [ "$(stat -c %s "$REGION.pmtiles")" -lt 2000000000 ] && break
           done
-          python3 tools/maps/region.py HUN 15 hungary.geojson
-          ~/go/bin/go-pmtiles extract "https://build.protomaps.com/$day.pmtiles" raw.pmtiles --region=hungary.geojson --maxzoom=15 > extract.log 2>&1 || { tail -5 extract.log; exit 1; }
-          tail -1 extract.log
-          python3 tools/maps/slim.py raw.pmtiles out/hungary.pmtiles Hungary
-          ~/go/bin/go-pmtiles verify out/hungary.pmtiles
-          ls -l raw.pmtiles out
-          python3 tools/maps/manifest.py "$day" out > out/maps.json
-          cat out/maps.json
-      - name: Publish
+          ~/go/bin/go-pmtiles verify "$REGION.pmtiles"
+          ls -l raw.pmtiles "$REGION.pmtiles"
+          mkdir part && python3 tools/maps/entry.py info.json "$DAY" "$REGION.pmtiles" "part/$REGION.json"
+          gh release upload map-data "$REGION.pmtiles" --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.region }}
+          path: part
+          retention-days: 1
+  manifest:
+    needs: pack
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: parts
+      - name: Publish the list
         run: |
-          gh release view map-data >/dev/null 2>&1 || gh release create map-data --prerelease --target dev --title "Offline map data" --notes "Data the OpenBerry Maps app downloads; nothing to install here. © OpenStreetMap contributors, ODbL. Map packs are cut from the Protomaps basemap."
-          # maps.json last: the app never sees a list that is newer than the files.
-          gh release upload map-data out/hungary.pmtiles out/cameras-hu.csv --clobber
-          gh release upload map-data out/maps.json --clobber
-          gh release delete-asset map-data bp.pmtiles --yes 2>/dev/null || true
+          gh release download map-data -p maps.json -O previous.json || true
+          python3 tools/maps/manifest.py parts previous.json > maps.json
+          cat maps.json
+          gh release upload map-data maps.json --clobber

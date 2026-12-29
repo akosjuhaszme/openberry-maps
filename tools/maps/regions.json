@@ -1,0 +1,10 @@
+[
+ {"id": "hungary", "iso3": "HUN", "margin_km": 15},
+ {"id": "austria", "iso3": "AUT", "margin_km": 5},
+ {"id": "croatia", "iso3": "HRV", "margin_km": 5},
+ {"id": "romania", "iso3": "ROU", "margin_km": 5},
+ {"id": "serbia", "iso3": "SRB", "margin_km": 5},
+ {"id": "slovakia", "iso3": "SVK", "margin_km": 5},
+ {"id": "slovenia", "iso3": "SVN", "margin_km": 5},
+ {"id": "ukraine", "iso3": "UKR", "margin_km": 5}
+]
