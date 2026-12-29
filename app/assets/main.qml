@@ -1079,7 +1079,8 @@ Page {
         // Current speed + speed limit: a bubble on the map, bottom left, right
         // above the bottom bar (as in Google Maps and Waze), so it stays near
         // the car marker and out of the street name's way. The number turns red
-        // when the chime would also warn (SpeedLimits::isOver).
+        // when the chime would also warn (SpeedLimits::isOver). Three digits get a
+        // smaller font: they must fit the bubble and the inside of the red ring.
         Container {
             horizontalAlignment: HorizontalAlignment.Left
             verticalAlignment: VerticalAlignment.Bottom
@@ -1089,8 +1090,8 @@ Page {
             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
             Container {
                 visible: nav.speedKmh >= 0
-                preferredWidth: ui.du(13)
-                preferredHeight: ui.du(13)
+                preferredWidth: ui.du(15)
+                preferredHeight: ui.du(15)
                 layout: DockLayout {}
                 ImageView {
                     imageSource: "asset:///speed_bubble.png"
@@ -1106,7 +1107,7 @@ Page {
                         horizontalAlignment: HorizontalAlignment.Center
                         bottomMargin: 0
                         textStyle.fontSize: FontSize.PointValue
-                        textStyle.fontSizeValue: 13
+                        textStyle.fontSizeValue: nav.speedKmh >= 100 ? 11 : 13
                         textStyle.fontWeight: FontWeight.Bold
                         textStyle.color: nav.overSpeed ? Color.create("#d93025") : Color.create("#202124")
                     }
@@ -1123,8 +1124,8 @@ Page {
             Container {
                 visible: nav.speedLimit > 0
                 leftMargin: ui.du(1)
-                preferredWidth: ui.du(13)
-                preferredHeight: ui.du(13)
+                preferredWidth: ui.du(15)
+                preferredHeight: ui.du(15)
                 layout: DockLayout {}
                 ImageView {
                     imageSource: "asset:///speed_limit.png"
@@ -1137,7 +1138,7 @@ Page {
                     horizontalAlignment: HorizontalAlignment.Center
                     verticalAlignment: VerticalAlignment.Center
                     textStyle.fontSize: FontSize.PointValue
-                    textStyle.fontSizeValue: 12
+                    textStyle.fontSizeValue: nav.speedLimit >= 100 ? 9 : 12
                     textStyle.fontWeight: FontWeight.Bold
                     textStyle.color: Color.Black
                 }
