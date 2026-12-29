@@ -6,12 +6,12 @@ BASE = 'https://github.com/akosjuhaszme/openberry-maps/releases/download/map-dat
 day, folder = sys.argv[1:3]
 
 
-def entry(name, **more):
-    path = os.path.join(folder, name)
+def entry(file, **more):
+    path = os.path.join(folder, file)
     sha = hashlib.sha256()
     with open(path, 'rb') as f:
         for block in iter(lambda: f.read(1 << 20), b''): sha.update(block)
-    return dict(file=name, url=BASE + name, size=os.path.getsize(path), sha256=sha.hexdigest(), **more)
+    return dict(file=file, url=BASE + file, size=os.path.getsize(path), sha256=sha.hexdigest(), **more)
 
 
 json.dump({'format': 1, 'date': day,

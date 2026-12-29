@@ -70,3 +70,4 @@ jobs:
           # maps.json last: the app never sees a list that is newer than the files.
           gh release upload map-data out/hungary.pmtiles out/cameras-hu.csv --clobber
           gh release upload map-data out/maps.json --clobber
+          gh release delete-asset map-data bp.pmtiles --yes 2>/dev/null || true
