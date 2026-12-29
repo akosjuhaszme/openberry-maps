@@ -12,10 +12,14 @@ OpenBerry Maps is a fork of BerryMaps and is licensed under the GNU General Publ
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) 1.52.0 | `third_party/espeak-ng` (source subset), `app/assets/espeak-ng-data` (Hungarian and English data) | Reading street names offline | GPL-3.0-or-later (`third_party/espeak-ng/COPYING`), parts BSD-2-Clause, Apache-2.0 and Unicode (`COPYING.*`) |
 | [Megler](https://github.com/Computershik73/megler-bb10) | `third_party/espeak-ng/config/endian.h` | How to build eSpeak NG for BB10 | GPL-3.0 |
 | [QR Code generator](https://www.nayuki.io/page/qr-code-generator-library) v1.6.0 (C) | `third_party/qrcodegen` | QR code of the support link on the About page | MIT (`third_party/qrcodegen/LICENSE`) |
+| [stb_truetype](https://github.com/nothings/stb) v1.28 | `third_party/stb` | Letter shapes for the names on the downloaded map | Public domain or MIT |
+| [Noto Sans](https://github.com/notofonts/noto-fonts) Regular and Bold, cut to Latin, Greek and Cyrillic | `app/assets/fonts` | Names on the downloaded map | SIL OFL 1.1 (`app/assets/fonts/OFL.txt`) |
+| zlib | system library on the phone | Unpacking the downloaded map | zlib |
 | BlackBerry 10 Native SDK / Cascades | build toolchain, system libraries on the phone | UI framework and platform APIs | BlackBerry SDK license; linked as system libraries |
 
 Online services:
 
+- Downloadable map and speed camera list: OpenStreetMap data (ODbL), cut from the [Protomaps](https://protomaps.com) basemap and from the Overpass API by [osm-country-packs](https://github.com/akosjuhaszme/osm-country-packs), which also hosts them.
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); map tiles are from OpenStreetMap Standard or optionally [CARTO](https://carto.com/attributions). The app shows the selected tile source's attribution.
 - Routing: [Valhalla](https://github.com/valhalla/valhalla), using OpenStreetMap data.
 - Search and forward geocoding: [Photon](https://photon.komoot.io/), based on OpenStreetMap data.

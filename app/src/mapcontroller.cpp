@@ -1,5 +1,6 @@
 #include "mapcontroller.hpp"
 #include "tilestore.hpp"
+#include "offlinemaps.hpp"
 #include "locationservice.hpp"
 #include "networklocator.hpp"
 #include "beaconsubmitter.hpp"
@@ -135,7 +136,7 @@ const int kDefaultZoom = 6;
 
 MapController::MapController(QObject *parent) :
     QObject(parent),
-    m_store(new TileStore(this)),
+    m_store(new TileStore(this)), m_offlineMaps(0),
     m_host(0), m_zoomLayer(0), m_rotLayer(0), m_panLayer(0), m_staleLayer(0), m_tileLayer(0), m_routeLayer(0), m_overlay(0),
     m_accuracyView(0), m_arrowView(0), m_dotView(0), m_dotGrey(false),
     m_pinView(0), m_hasPin(false), m_pinLat(0), m_pinLon(0), m_fling(0),
@@ -207,6 +208,18 @@ QString MapController::customTileAttribution() const { return m_store->customTil
 void MapController::setTileSource(const QString &source)
 {
     m_store->setTileSource(source);
+}
+
+void MapController::useOfflineMaps(OfflineMaps *maps)
+{
+    m_offlineMaps = maps;
+    connect(maps, SIGNAL(packsChanged()), this, SLOT(onOfflinePacksChanged()));
+    onOfflinePacksChanged();
+}
+
+void MapController::onOfflinePacksChanged()
+{
+    m_store->setOfflinePacks(m_offlineMaps->packs(), m_offlineMaps->stamp());
 }
 
 void MapController::configureCustomTileSource(const QString &url, const QString &attribution)

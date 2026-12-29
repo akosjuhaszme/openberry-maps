@@ -18,6 +18,7 @@
 
 namespace bb { namespace cascades { class Container; class ImageView; class TranslateTransition; } }
 class TileStore;
+class OfflineMaps;
 class LocationService;
 
 // Map engine (PROGETTO.md §5): a layer of 512 px tiles inside a viewport-sized
@@ -58,6 +59,7 @@ public:
     QString customTileUrl() const;
     QString customTileAttribution() const;
     void setTileSource(const QString &source);
+    void useOfflineMaps(OfflineMaps *maps);
     Q_INVOKABLE void configureCustomTileSource(const QString &url, const QString &attribution);
     QString status() const { return m_status; }
     int zoom() const { return m_z; }
@@ -135,6 +137,7 @@ signals:
 private slots:
     void onTileReady(const QString &key, const QString &fileUrl, const QByteArray &imageData);
     void onTileSourceChanged();
+    void onOfflinePacksChanged();
     void onFlingEnded();
     void onStoreStatus(const QString &text);
     void onTileRetryNeeded();
@@ -178,6 +181,7 @@ private:
     bb::cascades::ImageView *makeOverlayView(const char *asset, float size);
 
     TileStore *m_store;
+    OfflineMaps *m_offlineMaps;
     bb::cascades::Container *m_host;
     bb::cascades::Container *m_zoomLayer;   // viewport-sized, scaled during pinch
     bb::cascades::Container *m_rotLayer;    // rotated (heading up) and shifted down while navigating

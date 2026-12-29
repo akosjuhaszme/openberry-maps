@@ -3,6 +3,15 @@
 <TS version="2.0" language="it_IT">
 <context>
     <name>main</name>
+    <message><source>Downloaded map</source><translation>Mappa scaricata</translation></message>
+    <message><source>Works without internet</source><translation>Funziona senza internet</translation></message>
+    <message><source>Map download</source><translation>Scarica mappe</translation></message>
+    <message><source>Country</source><translation>Paese</translation></message>
+    <message><source>Continue</source><translation>Continua</translation></message>
+    <message><source>Download %1</source><translation>Scarica (%1)</translation></message>
+    <message><source>Stop</source><translation>Ferma</translation></message>
+    <message><source>Delete map</source><translation>Elimina mappa</translation></message>
+    <message><source>The map also steps in by itself where there is no signal. Search and new routes still need internet. Wi-Fi is recommended for the download.</source><translation>La mappa interviene da sola dove manca il segnale. La ricerca e i nuovi percorsi richiedono comunque internet. Per il download è consigliato il Wi-Fi.</translation></message>
     <message><source>Then</source><translation>Poi</translation></message>
     <message><source>Offline voice</source><translation>Voce offline</translation></message>
     <message><source>TTS server</source><translation>Server TTS</translation></message>
@@ -127,6 +136,8 @@
 </context>
 <context>
     <name>TileStore</name>
+    <message><source>No map downloaded yet: Settings, Downloaded map</source><translation>Nessuna mappa scaricata: Impostazioni, Mappa scaricata</translation></message>
+    <message><source>not on the downloaded map</source><translation>non presente nella mappa scaricata</translation></message>
     <message><source>Enter attribution for the custom source</source><translation>Inserisci l'attribuzione per la sorgente personalizzata</translation></message>
     <message><source>Invalid tile URL: an HTTPS template with {z}, {x}, and {y} is required</source><translation>URL tessere non valido: serve un modello HTTPS con {z}, {x} e {y}</translation></message>
     <message><source>Invalid tile URL: the {z}, {x}, and {y} placeholders are required</source><translation>URL tessere non valido: servono i segnaposto {z}, {x} e {y}</translation></message>
@@ -244,5 +255,24 @@
         <source>BKK real-time data unavailable (HTTP %1).</source>
         <translation>Dati in tempo reale BKK non disponibili (HTTP %1).</translation>
     </message>
+</context>
+<context>
+    <name>OfflineMaps</name>
+    <message><source>Checking the downloaded map…</source><translation>Controllo della mappa scaricata…</translation></message>
+    <message><source>Downloading: %1% of %2</source><translation>Download: %1% di %2</translation></message>
+    <message><source>No map downloaded yet.</source><translation>Nessuna mappa scaricata.</translation></message>
+    <message><source>Loading the list of maps…</source><translation>Caricamento dell'elenco delle mappe…</translation></message>
+    <message><source>This map is not on the phone.</source><translation>Questa mappa non è sul telefono.</translation></message>
+    <message><source>This map is on the phone.</source><translation>Questa mappa è sul telefono.</translation></message>
+    <message><source>Map of %1 on the phone. A newer one is available (%2).</source><translation>Mappa del %1 sul telefono. Ne è disponibile una più recente (%2).</translation></message>
+    <message><source>Map of %1 on the phone.</source><translation>Mappa del %1 sul telefono.</translation></message>
+    <message><source>The list of maps can't be loaded. Check your connection.</source><translation>Impossibile caricare l'elenco delle mappe. Controlla la connessione.</translation></message>
+    <message><source>The list of maps can't be read. Update the app.</source><translation>Impossibile leggere l'elenco delle mappe. Aggiorna l'app.</translation></message>
+    <message><source>The map can't be saved on this phone.</source><translation>La mappa non può essere salvata su questo telefono.</translation></message>
+    <message><source>Not enough free storage: %1 is needed.</source><translation>Spazio insufficiente: servono %1.</translation></message>
+    <message><source>The map can't be saved: %1</source><translation>La mappa non può essere salvata: %1</translation></message>
+    <message><source>The download stopped at %1%. It can continue from there.</source><translation>Il download si è fermato al %1%. Può continuare da lì.</translation></message>
+    <message><source>No connection, trying again…</source><translation>Nessuna connessione, nuovo tentativo…</translation></message>
+    <message><source>The downloaded map is damaged. Please download it again.</source><translation>La mappa scaricata è danneggiata. Scaricala di nuovo.</translation></message>
 </context>
 </TS>

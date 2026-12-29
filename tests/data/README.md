@@ -1,0 +1,1 @@
+Test data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright): five tiles of Budapest, made with `tools/slim.py` of [osm-country-packs](https://github.com/akosjuhaszme/osm-country-packs).

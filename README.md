@@ -39,6 +39,13 @@ Public services are rate-limited and have no availability guarantees. The app
 respects their usage policies; configure alternative service endpoints in settings
 where supported.
 
+## Offline map
+
+Country maps (OpenStreetMap data; Hungary and its neighbours so far, Hungary is about 490 MB) can be
+downloaded in Settings. They work without internet and step in by themselves where there is no
+signal. Search and routing still need a connection. How the maps are made:
+`docs/adr/0002-offline-map-packs.md`.
+
 ## Voice guidance
 
 Spoken turn-by-turn prompts work offline: short Hungarian and English phrases are recorded at
