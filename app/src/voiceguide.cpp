@@ -1,5 +1,8 @@
 #include "voiceguide.hpp"
 #include "oggopusdecoder.hpp"
+#include "streetname.hpp"
+#include "streetvoice.hpp"
+#include "voiceprompt.hpp"
 #include "bbportlog.hpp"
 #ifdef BBPORT_HAVE_NATIVE_TLS
 #include "tlsnetworkaccessmanager.hpp"
@@ -58,7 +61,7 @@ QByteArray wavHeader(int dataSize, int rate, int channels)
 
 VoiceGuide::VoiceGuide(QObject *parent) :
     QObject(parent), m_nam(0), m_player(new MediaPlayer(this)),
-    m_enabled(false), m_playing(false), m_clipsAvailable(false),
+    m_enabled(false), m_playing(false), m_clipsAvailable(false), m_streetNames(true),
     m_rate(0), m_channels(0)
 {
 #ifdef BBPORT_HAVE_NATIVE_TLS
@@ -73,13 +76,14 @@ VoiceGuide::VoiceGuide(QObject *parent) :
     m_token = settings.value("voice/token",
                              readLine("/accounts/1000/shared/misc/berryassistant_token.txt")).toString().trimmed();
     // Clip language follows the UI language (main.cpp): Hungarian or English.
-    const QString lang = QLocale::system().name().left(2) == "hu" ? "hu" : "en";
-    m_clipDir = QDir::currentPath() + "/app/native/assets/voice/" + lang;
+    m_lang = QLocale::system().name().left(2) == "hu" ? "hu" : "en";
+    m_clipDir = QDir::currentPath() + "/app/native/assets/voice/" + m_lang;
     m_clipsAvailable = QFile::exists(clipPath("arrived"));
     m_engine = settings.value("voice/engine", "clips").toString() == "server" ? "server" : "clips";
     if (m_engine == "clips" && !m_clipsAvailable && serverConfigured()) m_engine = "server";
     // Offline voice works out of the box, so guidance speaks by default.
     m_enabled = settings.value("voice/on", true).toBool();
+    m_streetNames = settings.value("voice/streets", true).toBool();
     connect(m_player, SIGNAL(playbackCompleted()), this, SLOT(onPlaybackCompleted()));
     m_playLimit.setSingleShot(true);
     connect(&m_playLimit, SIGNAL(timeout()), this, SLOT(onPlaybackCompleted()));
@@ -112,6 +116,39 @@ void VoiceGuide::setEngine(const QString &engine)
     emit configurationChanged();
 }
 
+void VoiceGuide::setStreetNames(bool on)
+{
+    if (on == m_streetNames) return;
+    m_streetNames = on;
+    QSettings().setValue("voice/streets", on);
+    emit configurationChanged();
+}
+
+// The name as PCM in the clips' format, empty when it cannot be read.
+QByteArray VoiceGuide::streetPcm(const QString &name)
+{
+    if (m_streets.contains(name)) return m_streets.value(name);
+    const std::string utf8(name.toUtf8().constData());
+    const std::string lang = StreetName::isHungarian(utf8) ? "hu" : m_lang.toLatin1().constData();
+    const QString data = QDir::currentPath() + "/app/native/assets";
+    QElapsedTimer t;
+    t.start();
+    std::vector<short> samples;
+    QByteArray pcm;
+    if (StreetVoice::synthesize(data.toUtf8().constData(), lang, StreetName::spoken(utf8, lang), m_rate, &samples)) {
+        pcm.reserve(int(samples.size()) * m_channels * 2);
+        for (size_t i = 0; i < samples.size(); ++i)
+            for (int c = 0; c < m_channels; ++c)
+                pcm.append(reinterpret_cast<const char *>(&samples[i]), 2);
+        bbportLog(QString("[voice] street name read in %1 ms").arg(t.elapsed()));
+    } else {
+        bbportLog("[voice] street name could not be read");
+    }
+    if (m_streets.size() >= 20) m_streets.clear();
+    m_streets.insert(name, pcm);
+    return pcm;
+}
+
 QString VoiceGuide::clipPath(const QString &id) const
 {
     return m_clipDir + "/" + id + ".opus";
@@ -130,7 +167,9 @@ void VoiceGuide::prompt(const QStringList &clips, const QString &text)
 void VoiceGuide::test()
 {
     if (m_engine == "clips") {
-        playClips(QStringList() << "dist_300" << "turn_right" << "then" << "keep_left");
+        playClips(QStringList() << "dist_300" << "turn_right"
+                                << VoicePrompt::streetPrefix() + QString(m_lang == "hu" ? "Rákóczi út" : "Main Street")
+                                << "then" << "keep_left");
     } else if (serverConfigured()) {
         bool was = m_enabled;
         m_enabled = true;
@@ -148,6 +187,11 @@ void VoiceGuide::playClips(const QStringList &clips)
     QByteArray pcm;
     for (int i = 0; i < clips.size(); ++i) {
         const QString &id = clips.at(i);
+        if (id.startsWith(VoicePrompt::streetPrefix())) {
+            // After its turn's clip, so the format is known.
+            if (m_streetNames && m_rate > 0) pcm += streetPcm(id.mid(int(strlen(VoicePrompt::streetPrefix()))));
+            continue;
+        }
         if (!m_pcm.contains(id)) {
             QFile f(clipPath(id));
             QByteArray wav;

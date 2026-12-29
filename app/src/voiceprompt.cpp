@@ -77,7 +77,8 @@ std::string actionClip(const std::string &m, int roundaboutExit)
 
 std::vector<std::string> manoeuvre(const std::string &maneuver, int roundaboutExit,
                                    double distanceM,
-                                   const std::string &thenManeuver, int thenExit)
+                                   const std::string &thenManeuver, int thenExit,
+                                   const std::string &street)
 {
     std::vector<std::string> clips;
     std::string action = actionClip(maneuver, roundaboutExit);
@@ -87,6 +88,7 @@ std::vector<std::string> manoeuvre(const std::string &maneuver, int roundaboutEx
         if (!d.empty()) clips.push_back(d);
     }
     clips.push_back(action);
+    if (!street.empty()) clips.push_back(streetPrefix() + street);
     if (!thenManeuver.empty()) {
         std::string then = actionClip(thenManeuver, thenExit);
         if (!then.empty()) {
@@ -96,6 +98,8 @@ std::vector<std::string> manoeuvre(const std::string &maneuver, int roundaboutEx
     }
     return clips;
 }
+
+const char *streetPrefix() { return "street:"; }
 
 std::vector<std::string> allClipIds()
 {

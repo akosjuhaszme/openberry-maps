@@ -45,7 +45,9 @@ Spoken turn-by-turn prompts work offline: short Hungarian and English phrases ar
 build time with [Piper](https://github.com/OHF-Voice/piper1-gpl) (free voices, see
 `THIRD_PARTY.md`) and chained on the phone. To change the wording, edit
 `tools/voice/phrases.json`; the `Voice clips` workflow regenerates `app/assets/voice/` on
-any branch except `dev`. A self-hosted TTS server can be used instead in Settings.
+any branch except `dev`. The street to turn into is read by
+[eSpeak NG](https://github.com/espeak-ng/espeak-ng), also offline; it sounds more robotic than the
+recorded prompts and can be turned off in Settings. A self-hosted TTS server can be used instead in Settings.
 
 ## Opening places from other apps
 
@@ -71,6 +73,7 @@ The app can be used without touching the screen, e.g. in a car mount. Shortcuts 
 | H | Heading up / north up |
 | Space | Show or hide the list of directions |
 | 1–5 | Pick a search result |
+| Slide a finger over the keys | Move the map |
 
 ## Build and install
 
