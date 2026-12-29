@@ -91,6 +91,7 @@ Page {
         places.cancel();
         searchField.text = "";
         searchField.loseFocus();
+        keyPan.focusMap();
         page.actionBarVisibility = ChromeVisibility.Overlay;
     }
 
@@ -306,6 +307,7 @@ Page {
         saveDialog.appendItem(qsTr("Work"));
         saveDialog.appendItem(qsTr("Favorite"));
         map.attach(mapHost);
+        keyPan.attach(page, pageContent, mapHost);
         map.toast.connect(function (text) {
             toast.body = text;
             toast.show();
@@ -355,6 +357,7 @@ Page {
             // Active Frame: next manoeuvre while guiding, the normal snapshot otherwise.
             if (nav.active) Application.setCover(navCover);
             else Application.resetCover();
+            keyPan.focusMap();
         });
         places.placeResolved.connect(function (name, address, lat, lon) {
             var target = page.searchTarget;
@@ -387,11 +390,13 @@ Page {
     }
 
     Container {
+        id: pageContent
         layout: DockLayout {}
         background: Color.create("#f2efe9")
 
         Container {
             id: mapHost
+            focusPolicy: FocusPolicy.Touch
             horizontalAlignment: HorizontalAlignment.Fill
             verticalAlignment: VerticalAlignment.Fill
             layout: AbsoluteLayout {}
@@ -1302,6 +1307,7 @@ Page {
         },
         Sheet {
             id: settingsSheet
+            onClosed: keyPan.focusMap()
             Page {
                 titleBar: TitleBar {
                     title: qsTr("Settings")
@@ -1466,6 +1472,20 @@ Page {
                                 onCheckedChanged: voice.enabled = checked
                             }
                         }
+                        Container {
+                            visible: voice.engine == "clips" && voice.clipsAvailable
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Read street names")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: voice.streetNames
+                                onCheckedChanged: voice.streetNames = checked
+                            }
+                        }
                         SegmentedControl {
                             Option {
                                 text: qsTr("Offline voice")
@@ -1482,7 +1502,7 @@ Page {
                         Label {
                             visible: voice.engine == "clips"
                             multiline: true
-                            text: voice.clipsAvailable ? qsTr("Built-in recorded prompts, no internet needed. Street names are not spoken.")
+                            text: voice.clipsAvailable ? qsTr("Built-in recorded prompts, no internet needed. A computer voice reads the street names.")
                                                        : qsTr("This build has no recorded voice prompts.")
                             textStyle.base: SystemDefaults.TextStyles.SmallText
                         }
@@ -1735,6 +1755,7 @@ Page {
         },
         Sheet {
             id: stepsSheet
+            onClosed: keyPan.focusMap()
             Page {
                 titleBar: TitleBar {
                     title: qsTr("Directions")
@@ -1771,6 +1792,7 @@ Page {
         },
         Sheet {
             id: infoSheet
+            onClosed: keyPan.focusMap()
             Page {
                 titleBar: TitleBar {
                     title: qsTr("About")
@@ -1797,7 +1819,7 @@ Page {
                         Header { title: qsTr("Keyboard") }
                         Label {
                             multiline: true
-                            text: qsTr("S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions")
+                            text: qsTr("S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions\nSlide a finger over the keys  move the map")
                         }
                         Header {
                             title: qsTr("Support the project")

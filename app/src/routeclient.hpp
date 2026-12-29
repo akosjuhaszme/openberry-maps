@@ -24,6 +24,7 @@ struct RouteStep
     QString instruction;
     QString maneuver;
     QString street;     // street name(s) of this step, "" if unnamed
+    QString turnOnto;   // the one name to say at its manoeuvre, "" for none
     int roundaboutExit; // 1-based exit for ROUNDABOUT, 0 = unknown
     double startM;      // metres from the route start, along the geometry
     double lengthM;

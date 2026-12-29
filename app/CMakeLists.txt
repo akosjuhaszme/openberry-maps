@@ -14,10 +14,13 @@ target_compile_definitions(mbedtls3 PUBLIC "MBEDTLS_USER_CONFIG_FILE=\"openberry
 target_include_directories(mbedtls3 PUBLIC "${MBEDTLS3_DIR}")
 set_target_properties(mbedtls3 PROPERTIES C_STANDARD 99 C_EXTENSIONS ON)
 
+add_subdirectory(../third_party/espeak-ng espeak-ng)
+
 qt4_wrap_cpp(MOC_SOURCES
     src/beaconsubmitter.hpp
     src/bkkclient.hpp
     src/invokehandler.hpp
+    src/keyboardpan.hpp
     src/locationservice.hpp
     src/bpscompass.hpp
     src/mapcontroller.hpp
@@ -83,6 +86,8 @@ add_executable(OpenBerryMaps
     src/speedlimits.cpp
     src/trackfilter.cpp
     src/routebearing.cpp
+    src/keyboardpan.cpp
+    src/keyslide.cpp
     src/lanes.cpp
     src/locationservice.cpp
     src/main.cpp
@@ -103,6 +108,8 @@ add_executable(OpenBerryMaps
     src/tls/socketconnect.cpp
     src/tls/tlsnetworkaccessmanager.cpp
     src/tls/tlsnetworkreply.cpp
+    src/streetname.cpp
+    src/streetvoice.cpp
     src/voiceguide.cpp
     src/voiceprompt.cpp
     src/wificache.cpp
@@ -142,6 +149,7 @@ target_link_libraries(OpenBerryMaps PRIVATE
     bbplatform
     bps
     mbedtls3
+    espeakng
     "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/opus/lib/armv7/libopus.a"
     socket
 )

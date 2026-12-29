@@ -47,7 +47,7 @@ QString spokenDistance(double m)
 QStringList toQt(const std::vector<std::string> &ids)
 {
     QStringList out;
-    for (size_t i = 0; i < ids.size(); ++i) out << QString::fromLatin1(ids[i].c_str());
+    for (size_t i = 0; i < ids.size(); ++i) out << QString::fromUtf8(ids[i].c_str());
     return out;
 }
 
@@ -461,12 +461,15 @@ void Navigator::update()
             m_thenIcon = iconFor(steps.at(next + 1).maneuver);
         const std::string maneuver = steps.at(next).maneuver.toStdString();
         const int exitNo = steps.at(next).roundaboutExit;
+        // The name once per turn: in the far prompt, or at the turn when there was none.
+        const std::string onto = m_spoken.contains("far:" + nextKey)
+            ? std::string() : std::string(steps.at(next).turnOnto.toUtf8().constData());
         if (toNext <= farAt && toNext >= farMin)
             speakOnce("far:" + nextKey, tr("In %1, %2").arg(spokenDistance(toNext), lowerFirst(steps.at(next).instruction)),
-                      toQt(VoicePrompt::manoeuvre(maneuver, exitNo, toNext, thenManeuver, thenExit)));
+                      toQt(VoicePrompt::manoeuvre(maneuver, exitNo, toNext, thenManeuver, thenExit, onto)));
         else if (toNext <= nearAt)
             speakOnce("near:" + nextKey, steps.at(next).instruction,
-                      toQt(VoicePrompt::manoeuvre(maneuver, exitNo, -1, thenManeuver, thenExit)));
+                      toQt(VoicePrompt::manoeuvre(maneuver, exitNo, -1, thenManeuver, thenExit, onto)));
         double warnAt = m_route->mode() == "DRIVE" ? 80 : 25;
         if (toNext < warnAt && m_vibratedStep != next) {
             m_vibratedStep = next;

@@ -20,12 +20,17 @@ namespace VoicePrompt
     // (plain "continue" steps, leaving a roundabout).
     std::string actionClip(const std::string &maneuver, int roundaboutExit);
 
-    // A whole manoeuvre prompt: [distance] action [then action2].
+    // A whole manoeuvre prompt: [distance] action [street] [then action2].
     // distanceM < 0 means "now" (no distance clip). thenManeuver may be "".
+    // street is the name to read out, "" for none: it goes in as an id that
+    // starts with streetPrefix() and has no clip, the synthesizer says it.
     // Returns no clips when there is nothing to say.
     std::vector<std::string> manoeuvre(const std::string &maneuver, int roundaboutExit,
                                        double distanceM,
-                                       const std::string &thenManeuver, int thenExit);
+                                       const std::string &thenManeuver, int thenExit,
+                                       const std::string &street = std::string());
+
+    const char *streetPrefix();     // "street:"
 
     // Every clip id the code above (and the status prompts) can use.
     std::vector<std::string> allClipIds();

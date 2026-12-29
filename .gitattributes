@@ -1,2 +1,5 @@
 # Shell scripts run on the phone (QNX sh): must keep LF line endings.
 *.sh text eol=lf
+# Binary speech data and vendored source, kept byte for byte.
+app/assets/espeak-ng-data/** -text
+third_party/espeak-ng/src/** -text
