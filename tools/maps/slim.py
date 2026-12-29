@@ -30,7 +30,7 @@ LAYERS = {
     'earth': ((), (3,)),
     'landuse': (('kind',), (3,)),
     'water': (('kind', 'name'), (1, 2, 3)),
-    'buildings': ((), (3,)),
+    'buildings': (('addr_housenumber',), (1, 3)),
     'boundaries': (('kind',), (2,)),
     'roads': (('kind', 'kind_detail', 'name', 'ref', 'is_tunnel', 'is_bridge', 'oneway'), (2,)),
     'places': (('kind', 'kind_detail', 'name', 'population_rank', 'capital'), (1,)),
@@ -111,6 +111,9 @@ def slim_layer(raw, z):
         if name == 'landuse' and kind not in LANDUSE: continue
         if name == 'pois' and (kind not in POIS or (kind in NAMED_ONLY and 'name' not in props)): continue
         if name == 'water' and gtype == 1 and 'name' not in props: continue
+        if name == 'buildings':
+            if gtype == 3: props.pop('addr_housenumber', None)
+            elif 'addr_housenumber' not in props: continue
         if name == 'boundaries' and kind not in ('country', 'region'): continue
         if name == 'places' and 'name' not in props: continue
         t = b''
