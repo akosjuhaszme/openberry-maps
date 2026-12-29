@@ -1,7 +1,8 @@
 #include "pmtiles.hpp"
 
-#include <zlib.h>
+#include <cstdarg>      // before zlib.h: the QNX one uses std::va_list without including it
 #include <cstring>
+#include <zlib.h>
 
 namespace {
 
