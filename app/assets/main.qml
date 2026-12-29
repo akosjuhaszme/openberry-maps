@@ -1150,6 +1150,60 @@ Page {
             }
         }
 
+        // Speed camera ahead: how far, and its limit. Above the speed bubble while
+        // guiding (and above the motorway question), else at the top left.
+        Container {
+            horizontalAlignment: HorizontalAlignment.Left
+            verticalAlignment: nav.active ? VerticalAlignment.Bottom : VerticalAlignment.Top
+            visible: cameraAlert.ahead && !page.searching
+            translationX: ui.du(1.5)
+            translationY: nav.active ? -(navBottomBar.barHeight + (nav.askMotorway ? ui.du(33) : ui.du(18)))
+                                     : ui.du(12)
+            background: Color.White
+            leftPadding: ui.du(1)
+            rightPadding: ui.du(1.5)
+            topPadding: ui.du(0.5)
+            bottomPadding: ui.du(0.5)
+            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+            ImageView {
+                imageSource: "asset:///speed_camera.png"
+                preferredWidth: ui.du(9)
+                preferredHeight: ui.du(9)
+                verticalAlignment: VerticalAlignment.Center
+                scalingMethod: ScalingMethod.AspectFit
+            }
+            Label {
+                text: cameraAlert.distanceText
+                verticalAlignment: VerticalAlignment.Center
+                textStyle.fontSize: FontSize.PointValue
+                textStyle.fontSizeValue: 11
+                textStyle.fontWeight: FontWeight.Bold
+                textStyle.color: Color.create("#202124")
+            }
+            Container {
+                visible: cameraAlert.limit > 0
+                verticalAlignment: VerticalAlignment.Center
+                preferredWidth: ui.du(10)
+                preferredHeight: ui.du(10)
+                layout: DockLayout {}
+                ImageView {
+                    imageSource: "asset:///speed_limit.png"
+                    horizontalAlignment: HorizontalAlignment.Fill
+                    verticalAlignment: VerticalAlignment.Fill
+                    scalingMethod: ScalingMethod.AspectFit
+                }
+                Label {
+                    text: cameraAlert.limit
+                    horizontalAlignment: HorizontalAlignment.Center
+                    verticalAlignment: VerticalAlignment.Center
+                    textStyle.fontSize: FontSize.PointValue
+                    textStyle.fontSizeValue: cameraAlert.limit >= 100 ? 6 : 8
+                    textStyle.fontWeight: FontWeight.Bold
+                    textStyle.color: Color.Black
+                }
+            }
+        }
+
         // The driver keeps leaving a route with a motorway: one tap avoids motorways
         // on this trip. Goes away by itself (Navigator::askMotorway).
         Container {
@@ -1681,6 +1735,24 @@ Page {
                                 checked: nav.speedWarn
                                 onCheckedChanged: nav.speedWarn = checked
                             }
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                text: qsTr("Speed camera warning")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                checked: cameraAlert.enabled
+                                onCheckedChanged: cameraAlert.enabled = checked
+                            }
+                        }
+                        Label {
+                            multiline: true
+                            text: qsTr("Fixed speed cameras in Hungary, from OpenStreetMap. The list may be incomplete.")
+                            textStyle.base: SystemDefaults.TextStyles.SmallText
                         }
                         Header { title: qsTr("Trips") }
                         Container {

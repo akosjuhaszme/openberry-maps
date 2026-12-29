@@ -55,6 +55,7 @@
     "route_started":   { "hu": "Útvonal indítva.",                  "en": "Route started." },
     "transit_started": { "hu": "Tömegközlekedési útvonal indítva.", "en": "Public transport route started." },
     "recalculating":   { "hu": "Útvonal újratervezése.",            "en": "Recalculating route." },
+    "camera":       { "hu": "sebességmérő kamera.",      "en": "speed camera ahead." },
     "gps_weak":        { "hu": "Gyenge GPS-jel.",                   "en": "Weak GPS signal." },
     "gps_back":        { "hu": "A GPS-jel helyreállt.",             "en": "GPS signal restored." },
     "arrived":         { "hu": "Megérkezett az úti céljához.",      "en": "You have arrived at your destination." }

@@ -46,6 +46,12 @@ downloaded in Settings. They work without internet and step in by themselves whe
 signal. Search and routing still need a connection. How the maps are made:
 `docs/adr/0002-offline-map-packs.md`.
 
+## Speed cameras
+
+While driving, guided or not, the app warns of fixed speed cameras ahead by voice and on the map. The list
+covers Hungary only (OpenStreetMap data, may be incomplete): some countries forbid drivers to use such
+warnings. It can be turned off in Settings.
+
 ## Voice guidance
 
 Spoken turn-by-turn prompts work offline: short Hungarian and English phrases are recorded at

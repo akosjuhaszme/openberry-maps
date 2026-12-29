@@ -37,6 +37,7 @@ qt4_wrap_cpp(MOC_SOURCES
     src/tls/tlsnetworkaccessmanager.hpp
     src/tls/tlsnetworkreply.hpp
     src/voiceguide.hpp
+    src/cameraalert.hpp
     OPTIONS -DBBPORT_HAVE_NATIVE_TLS
 )
 
@@ -86,6 +87,8 @@ add_executable(OpenBerryMaps
     src/invokehandler.cpp
     src/gpsutils.cpp
     src/speedlimits.cpp
+    src/speedcameras.cpp
+    src/cameraalert.cpp
     src/trackfilter.cpp
     src/routebearing.cpp
     src/keyboardpan.cpp

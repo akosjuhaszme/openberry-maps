@@ -131,6 +131,13 @@
     <message><source>Avoid unpaved roads</source><translation>Burkolatlan utak elkerülése</translation></message>
     <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>A magyar autópályákhoz e-matrica kell: ha el akarod kerülni őket, kapcsold be az Autópályák elkerülése opciót.</translation></message>
     <message><source>Speed limit warning sound</source><translation>Figyelmeztető hang sebességtúllépéskor</translation></message>
+    <message><source>Speed camera warning</source><translation>Traffipax-jelzés</translation></message>
+    <message><source>Fixed speed cameras in Hungary, from OpenStreetMap. The list may be incomplete.</source><translation>Magyarország fix sebességmérő kamerái az OpenStreetMapből. A lista hiányos lehet.</translation></message>
+</context>
+<context>
+    <name>CameraAlert</name>
+    <message><source>%1 m</source><translation>%1 m</translation></message>
+    <message><source>Speed camera in %1 meters.</source><translation>Sebességmérő kamera %1 méter múlva.</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
