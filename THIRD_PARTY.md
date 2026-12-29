@@ -19,7 +19,7 @@ OpenBerry Maps is a fork of BerryMaps and is licensed under the GNU General Publ
 
 Online services:
 
-- Downloadable map and speed camera list: OpenStreetMap data (ODbL), cut from the [Protomaps](https://protomaps.com) basemap and from the Overpass API by `.github/workflows/map-packs.yml`, hosted on this repository's `map-data` release.
+- Downloadable map and speed camera list: OpenStreetMap data (ODbL), cut from the [Protomaps](https://protomaps.com) basemap and from the Overpass API by [osm-country-packs](https://github.com/akosjuhaszme/osm-country-packs), which also hosts them.
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL); map tiles are from OpenStreetMap Standard or optionally [CARTO](https://carto.com/attributions). The app shows the selected tile source's attribution.
 - Routing: [Valhalla](https://github.com/valhalla/valhalla), using OpenStreetMap data.
 - Search and forward geocoding: [Photon](https://photon.komoot.io/), based on OpenStreetMap data.

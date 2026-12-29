@@ -7,7 +7,7 @@
 #include <QVector>
 
 // One decoded Mapbox vector tile, reduced to the properties the map style uses
-// (the packs are slimmed to the same set by tools/maps/slim.py).
+// (the packs are slimmed to the same set by tools/slim.py of osm-country-packs).
 struct VectorFeature
 {
     enum Geometry { Unknown = 0, Point = 1, Line = 2, Polygon = 3 };

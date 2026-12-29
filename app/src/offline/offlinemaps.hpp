@@ -31,7 +31,7 @@ private:
     volatile bool m_stop;
 };
 
-// The downloadable country maps (tools/maps, "map-data" release): what is there, what
+// The downloadable country maps (github.com/akosjuhaszme/osm-country-packs): what is there, what
 // is installed, and the download itself, of one country at a time.
 // It comes in pieces with HTTP range requests, so
 // a lost connection or a closed app continues where it stopped.

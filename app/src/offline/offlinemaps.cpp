@@ -21,7 +21,7 @@
 
 namespace {
 
-const char kManifestUrl[] = "https://github.com/akosjuhaszme/openberry-maps/releases/download/map-data/maps.json";
+const char kManifestUrl[] = "https://github.com/akosjuhaszme/osm-country-packs/releases/download/packs/maps.json";
 // The files may move to another repository of the project without an app update.
 const char kUrlPrefix[] = "https://github.com/akosjuhaszme/";
 // Shared storage: a pack copied here from a computer works too, and survives reinstalling.
