@@ -1307,7 +1307,7 @@ Page {
         },
         Sheet {
             id: settingsSheet
-            onOpenedChanged: if (!opened) keyPan.focusMap()
+            onClosed: keyPan.focusMap()
             Page {
                 titleBar: TitleBar {
                     title: qsTr("Settings")
@@ -1755,7 +1755,7 @@ Page {
         },
         Sheet {
             id: stepsSheet
-            onOpenedChanged: if (!opened) keyPan.focusMap()
+            onClosed: keyPan.focusMap()
             Page {
                 titleBar: TitleBar {
                     title: qsTr("Directions")
@@ -1792,7 +1792,7 @@ Page {
         },
         Sheet {
             id: infoSheet
-            onOpenedChanged: if (!opened) keyPan.focusMap()
+            onClosed: keyPan.focusMap()
             Page {
                 titleBar: TitleBar {
                     title: qsTr("About")
