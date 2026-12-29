@@ -76,6 +76,10 @@ public:
 
     bool askMotorway() const { return m_askTimer.isActive(); }
 
+    // Guiding along the route with a good position (progressMetres() can be used).
+    bool onRoute() const { return m_active && !m_arrived && !m_degraded && !m_offRoute.lost(); }
+    double progressMetres() const { return m_progressM; }
+
     void setVoice(VoiceGuide *voice) { m_voice = voice; }
 
     Q_INVOKABLE void start();

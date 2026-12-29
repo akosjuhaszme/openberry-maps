@@ -174,3 +174,12 @@ target_include_directories(keyslide_tests PRIVATE
 )
 
 add_test(NAME keyslide_tests COMMAND keyslide_tests)
+
+add_executable(speedcameras_tests speedcameras_tests.cpp ../app/src/speedcameras.cpp ../app/src/gpsutils.cpp)
+target_compile_features(speedcameras_tests PRIVATE cxx_std_11)
+target_include_directories(speedcameras_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+target_compile_definitions(speedcameras_tests PRIVATE OBM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+add_test(NAME speedcameras_tests COMMAND speedcameras_tests)

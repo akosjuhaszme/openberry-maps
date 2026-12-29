@@ -18,7 +18,8 @@ const int kMaxRoundaboutExit = 6;
 
 // Status prompts spoken by the navigator directly.
 const char *const kStatusClips[] = {
-    "route_started", "transit_started", "recalculating", "gps_weak", "gps_back", "arrived", "then"
+    "route_started", "transit_started", "recalculating", "gps_weak", "gps_back", "arrived", "then",
+    "camera"
 };
 
 const char *const kActionClips[] = {

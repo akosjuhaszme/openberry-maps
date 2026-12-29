@@ -126,6 +126,13 @@
     <message><source>Avoid unpaved roads</source><translation>Evita strade sterrate</translation></message>
     <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>Le autostrade ungheresi richiedono la vignetta elettronica: per evitarle attiva Evita autostrade.</translation></message>
     <message><source>Speed limit warning sound</source><translation>Avviso sonoro limite di velocità</translation></message>
+    <message><source>Speed camera warning</source><translation>Avviso autovelox</translation></message>
+    <message><source>Fixed speed cameras in Hungary, from OpenStreetMap. The list may be incomplete.</source><translation>Autovelox fissi in Ungheria, da OpenStreetMap. L'elenco può essere incompleto.</translation></message>
+</context>
+<context>
+    <name>CameraAlert</name>
+    <message><source>%1 m</source><translation>%1 m</translation></message>
+    <message><source>Speed camera in %1 meters.</source><translation>Autovelox tra %1 metri.</translation></message>
 </context>
 <context>
     <name>InvokeHandler</name>
