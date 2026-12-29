@@ -49,7 +49,7 @@ jobs:
       - name: Tools
         run: |
           go install github.com/protomaps/go-pmtiles@v1.31.2
-          pip install --quiet pmtiles==3.5.0 shapely==2.1.2
+          pip install --quiet pmtiles==3.8.2 shapely==2.2.0
       - name: Cut and slim
         run: |
           for back in 0 1 2 3; do
