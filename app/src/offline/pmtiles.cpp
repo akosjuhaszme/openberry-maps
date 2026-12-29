@@ -1,7 +1,10 @@
 #include "pmtiles.hpp"
 
-#include <cstdarg>      // before zlib.h: the QNX one uses std::va_list without including it
+#include <cstdarg>
 #include <cstring>
+#ifdef __QNX__
+namespace std { using ::va_list; }     // the QNX zlib.h expects it there, <cstdarg> has it global only
+#endif
 #include <zlib.h>
 
 namespace {
