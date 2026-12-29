@@ -1,0 +1,56 @@
+name: Offline map packs
+
+# Cuts region packs out of the Protomaps daily planet build (OpenStreetMap data,
+# ODbL) and publishes them on the "map-data" release, where the app downloads
+# them. The phone never touches the Protomaps server or public tile servers.
+on:
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: Only print the sizes, publish nothing
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 2 2 * *'
+  push:
+    branches: ['claude/project-thread-t3b64m']
+    paths: ['.github/workflows/map-packs.yml', 'tools/maps/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: map-packs
+
+jobs:
+  packs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Install the pmtiles tool
+        run: go install github.com/protomaps/go-pmtiles@v1.31.2 && mv ~/go/bin/go-pmtiles ~/go/bin/pmtiles
+      - name: Sizes
+        run: |
+          export PATH="$HOME/go/bin:$PATH"
+          for back in 0 1 2 3; do
+            day=$(date -u -d "-$back day" +%Y%m%d)
+            curl -sfI "https://build.protomaps.com/$day.pmtiles" >/dev/null && break
+          done
+          echo "build $day"
+          for z in 13 14 15; do
+            pmtiles extract "https://build.protomaps.com/$day.pmtiles" /tmp/x.pmtiles --bbox=16.05,45.70,22.95,48.62 --maxzoom=$z --dry-run
+          done
+          pmtiles extract "https://build.protomaps.com/$day.pmtiles" /tmp/bp.pmtiles --bbox=18.9,47.35,19.35,47.62
+          pmtiles show /tmp/bp.pmtiles
+          pmtiles show /tmp/bp.pmtiles --metadata | head -c 6000
+      - name: Sample
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view map-data >/dev/null 2>&1 || gh release create map-data --prerelease --target dev --title "Offline map data" --notes "Map packs for OpenBerry Maps. Data © OpenStreetMap contributors (ODbL), tiles by Protomaps."
+          gh release upload map-data /tmp/bp.pmtiles --clobber
