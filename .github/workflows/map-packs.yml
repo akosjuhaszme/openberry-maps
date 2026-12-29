@@ -42,6 +42,8 @@ jobs:
           echo "regions=$(jq -c 'map(.id)' tools/maps/regions.json)" >> "$GITHUB_OUTPUT"
           gh release view map-data >/dev/null 2>&1 || gh release create map-data --prerelease --target dev --title "Offline map data" --notes "Data the OpenBerry Maps app downloads; nothing to install here. © OpenStreetMap contributors, ODbL. Map packs are cut from the Protomaps basemap."
       - name: Speed cameras
+        # Overpass is often busy; the previous list stays on the release then.
+        continue-on-error: true
         run: |
           python3 tools/maps/cameras.py HU cameras-hu.csv
           gh release upload map-data cameras-hu.csv --clobber
