@@ -1,5 +1,6 @@
 #include <QTextCodec>
 #include "mapcontroller.hpp"
+#include "Feedback.h"
 #include "offlinemaps.hpp"
 #include "placesclient.hpp"
 #include "routeclient.hpp"
@@ -68,8 +69,10 @@ Q_DECL_EXPORT int main(int argc, char **argv)
     // Created before the event loop: an invocation that launched the app is delivered to it.
     InvokeHandler invoker(&places);
 
+    Feedback feedback("akosjuhaszme+bb@gmail.com", "https://github.com/akosjuhaszme/openberry-maps/issues/new/choose");
     QmlDocument *qml = QmlDocument::create("asset:///main.qml").parent(&map);
     qml->setContextProperty("map", &map);
+    qml->setContextProperty("_feedback", &feedback);
     qml->setContextProperty("offline", &offline);
     qml->setContextProperty("places", &places);
     qml->setContextProperty("routing", &routing);

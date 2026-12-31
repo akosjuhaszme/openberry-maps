@@ -20,6 +20,7 @@ qt4_wrap_cpp(MOC_SOURCES
     src/beaconsubmitter.hpp
     src/bkkclient.hpp
     src/invokehandler.hpp
+    src/Feedback.h
     src/keyboardpan.hpp
     src/locationservice.hpp
     src/bpscompass.hpp
@@ -85,6 +86,8 @@ add_executable(OpenBerryMaps
     src/calendarplaces.cpp
     src/contactplaces.cpp
     src/invokehandler.cpp
+    src/Feedback.cpp
+    src/LogScrub.cpp
     src/gpsutils.cpp
     src/speedlimits.cpp
     src/speedcameras.cpp
