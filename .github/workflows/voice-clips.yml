@@ -8,8 +8,8 @@ on:
   push:
     branches-ignore: [dev]
     paths:
-      - tools/voice/**
-      - .github/workflows/voice-clips.yml
+      - tools/voice/phrases.json
+      - tools/voice/generate_clips.py
 
 permissions:
   contents: write
