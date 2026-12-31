@@ -171,6 +171,8 @@ QString OfflineMaps::status() const
     }
     if (!m_message.isEmpty()) return m_message;
     if (m_offers.isEmpty() && !any()) return m_manifest ? tr("Loading the list of maps…") : tr("No map downloaded yet.");
+    if (partial()) return tr("%1 of %2 is downloaded. Tap Continue for the rest.")
+            .arg(megabytes(QFileInfo(partPath()).size())).arg(downloadSize());
     if (!installed()) return tr("This map is not on the phone.");
     const QString date = installedValue("date");
     if (date.isEmpty()) return tr("This map is on the phone.");
