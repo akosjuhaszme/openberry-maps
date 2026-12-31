@@ -13,6 +13,20 @@ The upstream Italian design notes are preserved in [PROGETTO.md](PROGETTO.md).
 If OpenBerry Maps is useful to you, you can support its development on
 [Ko-fi](https://ko-fi.com/akosjuhaszme). The link and a QR code are also on the app's About page.
 
+## Disclaimer
+
+You drive, the app only helps. Road signs, traffic rules, the police and what you see on the road always come first. Set the route before you start, and don't handle the phone while driving.
+
+Maps, routes, positions, speed limits, speed cameras, arrival times and timetables can be wrong, out of date, incomplete or missing. A route may lead over closed, private or unsuitable roads.
+
+Check yourself whether you need a vignette or have to pay a toll, and whether speed camera warnings are allowed where you drive. Fines, tolls and other costs are yours.
+
+Don't rely on the app in an emergency or where a mistake could put anyone in danger. The online services it uses belong to others and can stop at any time.
+
+OpenBerry Maps is free, open source, alpha software, provided as is, without any warranty. You use it at your own risk. As far as the law allows, its developers and contributors are not liable for any damage, loss, injury, fine or cost arising from its use.
+
+The app shows this notice once before first use, and always on its About page.
+
 ## Services and attribution
 
 - Map tiles: OpenStreetMap Standard by default; CARTO Voyager, CARTO Dark Matter,

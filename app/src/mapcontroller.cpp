@@ -52,6 +52,8 @@ const float kRelayoutStep = geo::kTileSize / 2.0f;  // re-lay out tiles every ha
 const float kMaxFling = 300.0f;   // px; stays within the 1-tile ring loaded around the view
 const float kMinFlingSpeed = 0.3f; // px/ms
 
+const int kLegalNotice = 1;   // raise it when the notice changes in substance: everyone is asked again
+
 // Navigation camera.
 const float kNavAnchor = 0.72f;          // the position sits at 72% of the height: more road ahead
 const double kHeadingMinSpeed = 2.0;     // m/s; below this the GPS course is noise, keep the bearing
@@ -921,7 +923,20 @@ void MapController::updateForeground()
     m_loc->setFast(m_navigating || (m_following && m_fullscreen));
 }
 
-void MapController::onAppFullscreen() { bbportLog("[app] a schermo intero"); m_fullscreen = true; updateForeground(); }
+void MapController::onAppFullscreen()
+{
+    bbportLog("[app] a schermo intero");
+    m_fullscreen = true;
+    updateForeground();
+    if (QSettings().value("legal/accepted", 0).toInt() < kLegalNotice) emit legalNoticeNeeded();
+}
+
+void MapController::acceptLegalNotice()
+{
+    QSettings().setValue("legal/accepted", kLegalNotice);
+    bbportLog(QString("[app] legal notice %1 accepted").arg(kLegalNotice));
+}
+
 void MapController::onAppBackground() { bbportLog("[app] ridotta"); m_fullscreen = false; updateForeground(); saveState(); }
 void MapController::onAppAsleep() { bbportLog("[app] inattiva"); }
 void MapController::onAppAwake() { bbportLog("[app] attiva"); }
