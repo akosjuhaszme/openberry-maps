@@ -107,6 +107,8 @@ public:
     // file:// URL of a PNG QR code for `text` (cached in the app data folder),
     // empty if it can't be encoded. About page: support link for other phones.
     Q_INVOKABLE QString qrCodeUrl(const QString &text) const;
+    // The legal notice was read and accepted: legalNoticeNeeded() stays silent from now on.
+    Q_INVOKABLE void acceptLegalNotice();
 
     // Fase 4: route line + navigation mode (called from C++).
     // colors/walk are per segment (may be empty): transit line colours and
@@ -133,6 +135,7 @@ signals:
     void headingUpChanged();
     // Transient problems shown as a 3 s toast with a suggested fix (guidelines).
     void toast(const QString &text);
+    void legalNoticeNeeded();
 
 private slots:
     void onTileReady(const QString &key, const QString &fileUrl, const QByteArray &imageData);

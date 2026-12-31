@@ -23,6 +23,12 @@ Page {
     property real velX: 0
     property real velY: 0
     property bool searching: false
+    // Shown once before first use (legalSheet) and always in About.
+    property string legalText: qsTr("You drive, the app only helps. Road signs, traffic rules, the police and what you see on the road always come first. Set the route before you start, and don't handle the phone while driving.") + "\n\n" +
+        qsTr("Maps, routes, positions, speed limits, speed cameras, arrival times and timetables can be wrong, out of date, incomplete or missing. A route may lead over closed, private or unsuitable roads.") + "\n\n" +
+        qsTr("Check yourself whether you need a vignette or have to pay a toll, and whether speed camera warnings are allowed where you drive. Fines, tolls and other costs are yours.") + "\n\n" +
+        qsTr("Don't rely on the app in an emergency or where a mistake could put anyone in danger. The online services it uses belong to others and can stop at any time.") + "\n\n" +
+        qsTr("OpenBerry Maps is free, open source, alpha software, provided as is, without any warranty. You use it at your own risk. As far as the law allows, its developers and contributors are not liable for any damage, loss, injury, fine or cost arising from its use.")
     property bool placeShown: false
     // Ko-fi page (About > Support the project), also shown as a QR code.
     property string supportUrl: "https://ko-fi.com/akosjuhaszme"
@@ -309,6 +315,7 @@ Page {
         saveDialog.appendItem(qsTr("Work"));
         saveDialog.appendItem(qsTr("Favorite"));
         map.attach(mapHost);
+        map.legalNoticeNeeded.connect(function () { legalSheet.open(); });
         keyPan.attach(page, pageContent, mapHost);
         map.toast.connect(function (text) {
             toast.body = text;
@@ -1932,6 +1939,35 @@ Page {
                 }
             }
         },
+        // First start: no way past it but the button. Comes back until it is accepted.
+        Sheet {
+            id: legalSheet
+            peekEnabled: false
+            onClosed: keyPan.focusMap()
+            Page {
+                titleBar: TitleBar { title: qsTr("Before you start") }
+                ScrollView {
+                    Container {
+                        leftPadding: ui.du(2)
+                        rightPadding: ui.du(2)
+                        topPadding: ui.du(2)
+                        bottomPadding: ui.du(2)
+                        Label {
+                            multiline: true
+                            text: page.legalText
+                        }
+                        Button {
+                            text: qsTr("I understand and accept")
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            onClicked: {
+                                map.acceptLegalNotice();
+                                legalSheet.close();
+                            }
+                        }
+                    }
+                }
+            }
+        },
         Sheet {
             id: infoSheet
             onClosed: keyPan.focusMap()
@@ -2004,6 +2040,11 @@ Page {
                                   "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
                             textFormat: TextFormat.Html
                             content.flags: TextContentFlag.ActiveText
+                        }
+                        Header { title: qsTr("Legal notice") }
+                        Label {
+                            multiline: true
+                            text: page.legalText
                         }
                     }
                 }
