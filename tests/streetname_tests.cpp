@@ -1,6 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 
+#include "streetclips.hpp"
 #include "streetname.hpp"
 #include "streetvoice.hpp"
 
@@ -64,6 +65,29 @@ TEST_CASE("respelling")
     CHECK(StreetName::spoken("100", "hu") == "100-as út");
     CHECK(StreetName::spoken("1000", "hu") == "1000-es út");
     CHECK(StreetName::spoken("31", "en") == "road 31");
+}
+
+TEST_CASE("recorded names")
+{
+    StreetClips hu, en, none;
+    CHECK_FALSE(none.open(kData + "/voice/hu/arrived.opus"));
+    CHECK_FALSE(none.open(kData + "/voice/missing.pack"));
+    CHECK(none.clip("Rákóczi út") == "");
+    REQUIRE(hu.open(kData + "/voice/streets-hu.pack"));
+    REQUIRE(en.open(kData + "/voice/streets-en.pack"));
+    CHECK(hu.count() > 5000);
+    const char *const names[] = { "Rákóczi út", "Kossuth Lajos utca", "Üllői út", "M3", "31" };
+    for (int i = 0; i < 5; ++i) {
+        INFO(names[i]);
+        const std::string clip = hu.clip(names[i]);
+        CHECK(clip.size() > 500);
+        CHECK(clip.substr(0, 4) == "OggS");
+        // One whole clip, not the start of the next.
+        CHECK(clip.find("OpusHead", 40) == std::string::npos);
+    }
+    CHECK(en.clip("M3").substr(0, 4) == "OggS");
+    CHECK(en.clip("31") != hu.clip("31"));
+    CHECK(hu.clip("Nincs Ilyen utca") == "");
 }
 
 TEST_CASE("resampling keeps the length in time")

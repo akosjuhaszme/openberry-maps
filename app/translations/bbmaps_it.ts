@@ -15,7 +15,7 @@
     <message><source>Then</source><translation>Poi</translation></message>
     <message><source>Offline voice</source><translation>Voce offline</translation></message>
     <message><source>TTS server</source><translation>Server TTS</translation></message>
-    <message><source>Built-in recorded prompts, no internet needed. A computer voice reads the street names.</source><translation>Messaggi registrati inclusi, senza internet. Una voce sintetica legge i nomi delle vie.</translation></message>
+    <message><source>Built-in recorded prompts, no internet needed. The 5000 most frequent Hungarian street names are recorded too, a computer voice reads the others.</source><translation>Messaggi registrati inclusi, senza internet. Anche i 5000 nomi di vie ungheresi più frequenti sono registrati; gli altri li legge una voce sintetica.</translation></message>
     <message><source>Read street names</source><translation>Leggi i nomi delle vie</translation></message>
     <message><source>This build has no recorded voice prompts.</source><translation>Questa versione non contiene messaggi vocali registrati.</translation></message>
     <message><source>Test voice</source><translation>Prova voce</translation></message>

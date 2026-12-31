@@ -1638,7 +1638,7 @@ Page {
                         Label {
                             visible: voice.engine == "clips"
                             multiline: true
-                            text: voice.clipsAvailable ? qsTr("Built-in recorded prompts, no internet needed. A computer voice reads the street names.")
+                            text: voice.clipsAvailable ? qsTr("Built-in recorded prompts, no internet needed. The 5000 most frequent Hungarian street names are recorded too, a computer voice reads the others.")
                                                        : qsTr("This build has no recorded voice prompts.")
                             textStyle.base: SystemDefaults.TextStyles.SmallText
                         }

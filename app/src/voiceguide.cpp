@@ -62,6 +62,7 @@ QByteArray wavHeader(int dataSize, int rate, int channels)
 VoiceGuide::VoiceGuide(QObject *parent) :
     QObject(parent), m_nam(0), m_player(new MediaPlayer(this)),
     m_enabled(false), m_playing(false), m_clipsAvailable(false), m_streetNames(true),
+    m_streetsOpened(false),
     m_rate(0), m_channels(0)
 {
 #ifdef BBPORT_HAVE_NATIVE_TLS
@@ -124,6 +125,43 @@ void VoiceGuide::setStreetNames(bool on)
     emit configurationChanged();
 }
 
+// One Ogg/Opus clip as PCM. All clips must have the same format, they are chained.
+bool VoiceGuide::decodeClip(const QByteArray &opus, const QString &id, QByteArray *pcm)
+{
+    QByteArray wav;
+    if (!OggOpusDecoder::decodeToWav(opus, &wav) || wav.size() < 44) {
+        bbportLog("[voice] clip mancante o illeggibile: " + id);
+        return false;
+    }
+    const uchar *h = reinterpret_cast<const uchar *>(wav.constData());
+    const int channels = qFromLittleEndian<quint16>(h + 22);
+    const int rate = qFromLittleEndian<quint32>(h + 24);
+    if (m_rate == 0) { m_rate = rate; m_channels = channels; }
+    if (rate != m_rate || channels != m_channels) {
+        bbportLog(QString("[voice] clip %1: formato %2 Hz/%3 ch diverso").arg(id).arg(rate).arg(channels));
+        return false;
+    }
+    *pcm = wav.mid(44);
+    return true;
+}
+
+QByteArray VoiceGuide::recordedStreet(const std::string &name)
+{
+    if (!m_streetsOpened) {
+        m_streetsOpened = true;
+        const std::string dir((QDir::currentPath() + "/app/native/assets/voice/").toUtf8().constData());
+        m_streetsHu.open(dir + "streets-hu.pack");
+        m_streetsEn.open(dir + "streets-en.pack");
+        bbportLog(QString("[voice] recorded street names: %1").arg(m_streetsHu.count()));
+    }
+    // An English guide says road numbers in English; names exist in Hungarian only.
+    std::string clip = m_lang == "hu" ? std::string() : m_streetsEn.clip(name);
+    if (clip.empty()) clip = m_streetsHu.clip(name);
+    QByteArray pcm;
+    if (!clip.empty()) decodeClip(QByteArray(clip.data(), int(clip.size())), "street", &pcm);
+    return pcm;
+}
+
 // The name as PCM in the clips' format, empty when it cannot be read.
 QByteArray VoiceGuide::streetPcm(const QString &name)
 {
@@ -134,8 +172,10 @@ QByteArray VoiceGuide::streetPcm(const QString &name)
     QElapsedTimer t;
     t.start();
     std::vector<short> samples;
-    QByteArray pcm;
-    if (StreetVoice::synthesize(data.toUtf8().constData(), lang, StreetName::spoken(utf8, lang), m_rate, &samples)) {
+    QByteArray pcm = recordedStreet(utf8);
+    if (!pcm.isEmpty()) {
+        bbportLog(QString("[voice] street name recorded, %1 ms").arg(t.elapsed()));
+    } else if (StreetVoice::synthesize(data.toUtf8().constData(), lang, StreetName::spoken(utf8, lang), m_rate, &samples)) {
         pcm.reserve(int(samples.size()) * m_channels * 2);
         for (size_t i = 0; i < samples.size(); ++i)
             for (int c = 0; c < m_channels; ++c)
@@ -167,8 +207,9 @@ void VoiceGuide::prompt(const QStringList &clips, const QString &text)
 void VoiceGuide::test()
 {
     if (m_engine == "clips") {
+        // Hungarian in both languages: that is what is heard on the road.
         playClips(QStringList() << "dist_300" << "turn_right"
-                                << VoicePrompt::streetPrefix() + QString(m_lang == "hu" ? "Rákóczi út" : "Main Street")
+                                << VoicePrompt::streetPrefix() + QString("Rákóczi út")
                                 << "then" << "keep_left");
     } else if (serverConfigured()) {
         bool was = m_enabled;
@@ -194,21 +235,13 @@ void VoiceGuide::playClips(const QStringList &clips)
         }
         if (!m_pcm.contains(id)) {
             QFile f(clipPath(id));
-            QByteArray wav;
-            if (!f.open(QIODevice::ReadOnly) || !OggOpusDecoder::decodeToWav(f.readAll(), &wav) ||
-                wav.size() < 44) {
+            QByteArray one;
+            if (!f.open(QIODevice::ReadOnly)) {
                 bbportLog("[voice] clip mancante o illeggibile: " + id);
                 continue;
             }
-            const uchar *h = reinterpret_cast<const uchar *>(wav.constData());
-            int channels = qFromLittleEndian<quint16>(h + 22);
-            int rate = qFromLittleEndian<quint32>(h + 24);
-            if (m_rate == 0) { m_rate = rate; m_channels = channels; }
-            if (rate != m_rate || channels != m_channels) {
-                bbportLog(QString("[voice] clip %1: formato %2 Hz/%3 ch diverso").arg(id).arg(rate).arg(channels));
-                continue;
-            }
-            m_pcm.insert(id, wav.mid(44));
+            if (!decodeClip(f.readAll(), id, &one)) continue;
+            m_pcm.insert(id, one);
         }
         pcm += m_pcm.value(id);
     }

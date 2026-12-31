@@ -9,6 +9,8 @@
 #include <QStringList>
 #include <QTimer>
 
+#include "streetclips.hpp"
+
 class QNetworkAccessManager;
 class QNetworkReply;
 namespace bb { namespace multimedia { class MediaPlayer; } }
@@ -18,8 +20,9 @@ namespace bb { namespace multimedia { class MediaPlayer; } }
 // BB10 has no text-to-speech API. Two engines:
 // - "clips" (default, offline, no account): short Ogg/Opus phrases recorded
 //   with Piper at build time (tools/voice/), shipped in assets/voice/<lang>/
-//   and chained into one WAV per prompt (see VoicePrompt). Street names cannot
-//   be recorded in advance: eSpeak NG reads them (see StreetVoice).
+//   and chained into one WAV per prompt (see VoicePrompt). The frequent
+//   Hungarian street names are recorded too (StreetClips); eSpeak NG reads the
+//   others (StreetVoice), less clearly.
 // - "server": free text goes to the BerryAssistant
 // server (Piper, Italian voice "paola") via POST /v1/tts, which answers with
 // ~10 KB of Ogg/Opus; libopus decodes it to WAV and the system MediaPlayer
@@ -76,7 +79,9 @@ private:
     void playWav(const QByteArray &wav);
     void playClips(const QStringList &clips);
     QString clipPath(const QString &id) const;
+    bool decodeClip(const QByteArray &opus, const QString &id, QByteArray *pcm);
     QByteArray streetPcm(const QString &name);
+    QByteArray recordedStreet(const std::string &name);
 
     QNetworkAccessManager *m_nam;
     bb::multimedia::MediaPlayer *m_player;
@@ -88,7 +93,9 @@ private:
     bool m_clipsAvailable;
     bool m_streetNames;
     QHash<QString, QByteArray> m_pcm;   // decoded clip PCM (16-bit), by id
-    QHash<QString, QByteArray> m_streets;   // synthesized names, by name
+    QHash<QString, QByteArray> m_streets;   // names already said, by name
+    StreetClips m_streetsHu, m_streetsEn;   // opened with the first name
+    bool m_streetsOpened;
     int m_rate, m_channels;
     bool m_enabled;
     bool m_playing;
