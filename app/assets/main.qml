@@ -211,12 +211,14 @@ Page {
         ActionItem {
             title: qsTr("Save place")
             enabled: page.placeShown
+            imageSource: "asset:///ic_star.png"
             ActionBar.placement: ActionBarPlacement.InOverflow
             onTriggered: saveDialog.show()
         },
         ActionItem {
             title: qsTr("Report map error")
             enabled: page.placeShown
+            imageSource: "asset:///ic_report.png"
             ActionBar.placement: ActionBarPlacement.InOverflow
             onTriggered: notePrompt.show()
         },
