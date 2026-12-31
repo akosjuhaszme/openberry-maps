@@ -1,0 +1,31 @@
+name: Street voice
+
+# Records the frequent Hungarian street names with the voice of the prompts
+# (tools/voice/) and commits them to the branch it ran on.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [dev]
+    paths:
+      - tools/voice/street*
+      - .github/workflows/street-voice.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: street-voice-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  names:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install osmium
+      - name: OpenStreetMap extract
+        run: curl -sSfL -o /tmp/hu.osm.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
+      - run: python3 tools/voice/street_names.py /tmp/hu.osm.pbf /tmp/streets-hu.txt --limit 5000
