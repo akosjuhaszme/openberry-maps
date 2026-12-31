@@ -32,8 +32,15 @@ jobs:
           pip install osmium piper-tts==1.3.0
       - name: Names from the OpenStreetMap extract
         run: |
-          curl -sSfL --retry 8 --retry-delay 15 --retry-all-errors -o /tmp/hu.osm.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
-          python3 tools/voice/street_names.py /tmp/hu.osm.pbf /tmp/names-hu --limit 5000
+          # The list is kept in the repository; delete it to count again.
+          if [ ! -s tools/voice/names-hu.txt ]; then
+            for url in https://download.geofabrik.de/europe/hungary-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/hungary-latest.osm.pbf; do
+              curl -sSfL --connect-timeout 20 --retry 1 -o /tmp/hu.osm.pbf "$url" && break
+            done
+            python3 tools/voice/street_names.py /tmp/hu.osm.pbf tools/voice/names-hu.txt --limit 5000
+          fi
+          cp tools/voice/names-hu.txt /tmp/names-hu
           grep -E '^M?[0-9]+$' /tmp/names-hu > /tmp/names-en
           c++ -Iapp/src tools/voice/spoken.cpp app/src/streetname.cpp -o /tmp/spoken
           for l in hu en; do /tmp/spoken $l < /tmp/names-$l > /tmp/spoken-$l; done
@@ -44,7 +51,7 @@ jobs:
           done
       - name: Commit
         run: |
-          git add app/assets/voice/streets-*.pack
+          git add app/assets/voice/streets-*.pack tools/voice/names-hu.txt
           if git diff --cached --quiet; then echo unchanged; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
