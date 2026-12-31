@@ -269,6 +269,7 @@
     <message><source>Downloading: %1% of %2</source><translation>Download: %1% di %2</translation></message>
     <message><source>No map downloaded yet.</source><translation>Nessuna mappa scaricata.</translation></message>
     <message><source>Loading the list of maps…</source><translation>Caricamento dell'elenco delle mappe…</translation></message>
+    <message><source>%1 of %2 is downloaded. Tap Continue for the rest.</source><translation>Scaricati %1 di %2. Tocca Continua per il resto.</translation></message>
     <message><source>This map is not on the phone.</source><translation>Questa mappa non è sul telefono.</translation></message>
     <message><source>This map is on the phone.</source><translation>Questa mappa è sul telefono.</translation></message>
     <message><source>Map of %1 on the phone. A newer one is available (%2).</source><translation>Mappa del %1 sul telefono. Ne è disponibile una più recente (%2).</translation></message>
