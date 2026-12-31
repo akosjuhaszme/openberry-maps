@@ -13,6 +13,10 @@ The upstream Italian design notes are preserved in [PROGETTO.md](PROGETTO.md).
 If OpenBerry Maps is useful to you, you can support its development on
 [Ko-fi](https://ko-fi.com/akosjuhaszme). The link and a QR code are also on the app's About page.
 
+<p>
+  <img src="docs/screenshots/offline-maps.png" width="360" alt="Choosing a country map to download for offline use">
+</p>
+
 ## Disclaimer
 
 You drive, the app only helps. Road signs, traffic rules, the police and what you see on the road always come first. Set the route before you start, and don't handle the phone while driving.
