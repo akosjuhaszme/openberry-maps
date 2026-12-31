@@ -293,6 +293,10 @@ void MapController::attach(QObject *hostObj)
     m_routeLayer->setImplicitLayoutAnimationsEnabled(false);
     m_staleLayer = Container::create().layout(AbsoluteLayout::create());
     m_staleLayer->setImplicitLayoutAnimationsEnabled(false);
+    // The turned, shifted navigation view also shows what lies left of and above
+    // the origin of these layers, which they would cut off: blank map corners.
+    Container *const layers[] = { m_panLayer, m_tileLayer, m_overlay, m_routeLayer, m_staleLayer };
+    for (size_t i = 0; i < sizeof layers / sizeof layers[0]; ++i) layers[i]->setClipContentToBounds(false);
     m_panLayer->add(m_staleLayer);    // old zoom level, below everything else
     m_panLayer->add(m_tileLayer);
     m_panLayer->add(m_routeLayer);    // route line above the tiles...
@@ -532,11 +536,12 @@ void MapController::relayout()
                         m_staleShown.insert(k);
                     }
                 }
-                m_store->request(z, x, y, priority.value(k));
+                if (m_awake) m_store->request(z, x, y, priority.value(k));
             }
         }
     }
-    m_store->setWanted(wanted);
+    // Phone locked: nobody is looking, so nothing is fetched until it is unlocked.
+    m_store->setWanted(m_awake ? wanted : QSet<QString>());
     updateLoading();
     updateRouteOverlay(needed);
     updateLocationOverlay();
@@ -926,8 +931,12 @@ void MapController::onLockStateChanged(bb::platform::DeviceLockState::Type state
     bool unlocked = state != bb::platform::DeviceLockState::ScreenLocked
         && state != bb::platform::DeviceLockState::PasswordLocked;
     bbportLog(unlocked ? "[app] telefono sbloccato" : "[app] telefono bloccato (schermo spento)");
+    const bool changed = unlocked != m_awake;
     m_awake = unlocked;
     updateForeground();
+    if (!changed || !m_tileLayer) return;
+    if (!m_awake) m_store->setWanted(QSet<QString>());   // drop the queued tiles too
+    else if (!m_flinging && !m_pinching) relayout();     // fetch what is missing now
 }
 
 // ------------------------------------------------------------------ pin / search
