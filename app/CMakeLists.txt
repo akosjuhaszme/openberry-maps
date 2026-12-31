@@ -88,6 +88,7 @@ add_executable(OpenBerryMaps
     src/gpsutils.cpp
     src/speedlimits.cpp
     src/speedcameras.cpp
+    src/vignettes.cpp
     src/cameraalert.cpp
     src/trackfilter.cpp
     src/routebearing.cpp

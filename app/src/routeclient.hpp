@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QPointF>
 #include <QString>
+#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QVector>
@@ -12,6 +13,7 @@
 #include <QElapsedTimer>
 #include <QtGui/QColor>
 #include "speedlimits.hpp"
+#include "vignettes.hpp"
 
 class QNetworkAccessManager;
 class QNetworkReply;
@@ -79,6 +81,13 @@ public:
     Q_INVOKABLE bool avoid(const QString &kind) const;
     // Returns true if the value changed.
     Q_INVOKABLE bool setAvoid(const QString &kind, bool on);
+    // Hungarian county e-vignettes: with vignettesOnly() car routes use only the motorways
+    // of the counties set here ("routing/vignettesOnly", "routing/vignettes").
+    Q_INVOKABLE bool vignettesOnly() const;
+    Q_INVOKABLE void setVignettesOnly(bool on);
+    Q_INVOKABLE QStringList vignetteCounties() const;      // all there are
+    Q_INVOKABLE bool hasVignette(const QString &county) const;
+    Q_INVOKABLE void setVignette(const QString &county, bool on);
     // Public transport only: kind = "now" | "depart" | "arrive". Replans the
     // current route if there is one. (Driving uses TRAFFIC_UNAWARE, which
     // ignores times, so the time is not sent for the other modes.)
@@ -127,6 +136,10 @@ private slots:
 private:
     bool allow();
     void request(double fromLat, double fromLon, bool quiet, double headingDeg = -1);
+    void send(bool quiet);
+    // The route uses a motorway the driver has no vignette for: asks again with it blocked.
+    // False = keep this route. *leftover: metres that could not be avoided.
+    bool avoidUncovered(const QVector<QPointF> &points, const QVariantList &maneuvers, bool quiet, double *leftover);
     void requestLimits();
     void setBusy(bool busy);
 
@@ -141,6 +154,7 @@ private:
     QString m_mode;
     double m_toLat, m_toLon;
     double m_fromLat, m_fromLon;
+    double m_headingDeg;
     QString m_timeKind;
     QDateTime m_time;
     QVector<QPointF> m_points;
@@ -155,6 +169,10 @@ private:
     QDateTime m_arrival;
     SpeedLimits m_limits;
     QByteArray m_shape;
+    Vignettes m_vignettes;                      // loaded on first use
+    std::vector<Vignettes::Point> m_blocks;     // of the request in progress
+    int m_blockRounds;
+    bool m_blocksFailed;
 };
 
 #endif /* ROUTECLIENT_HPP_ */

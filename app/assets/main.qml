@@ -1370,7 +1370,12 @@ Page {
         },
         Sheet {
             id: settingsSheet
-            onClosed: keyPan.focusMap()
+            property bool vignettesChanged: false
+            onClosed: {
+                keyPan.focusMap();
+                if (vignettesChanged && routing.hasRoute && routing.mode == "DRIVE") page.replanRoute();
+                vignettesChanged = false;
+            }
             Page {
                 titleBar: TitleBar {
                     title: qsTr("Settings")
@@ -1731,6 +1736,55 @@ Page {
                             multiline: true
                             text: qsTr("Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.")
                             textStyle.base: SystemDefaults.TextStyles.SmallText
+                        }
+                        Container {
+                            layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                            topPadding: ui.du(1)
+                            Label {
+                                multiline: true
+                                text: qsTr("I only have county vignettes (Hungary)")
+                                layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                verticalAlignment: VerticalAlignment.Center
+                            }
+                            ToggleButton {
+                                id: vignetteToggle
+                                checked: routing.vignettesOnly()
+                                onCheckedChanged: {
+                                    if (checked == routing.vignettesOnly()) return;
+                                    routing.setVignettesOnly(checked);
+                                    settingsSheet.vignettesChanged = true;
+                                }
+                            }
+                        }
+                        Container {
+                            id: countyList
+                            visible: vignetteToggle.checked
+                            Label {
+                                multiline: true
+                                text: qsTr("Tick the counties you have a vignette for. Routes leave the motorway where it ends. Based on the 2026 decree: check the borders yourself.")
+                                textStyle.base: SystemDefaults.TextStyles.SmallText
+                            }
+                            attachedObjects: [
+                                ComponentDefinition {
+                                    id: countyBox
+                                    CheckBox {
+                                        onCheckedChanged: {
+                                            if (checked == routing.hasVignette(text)) return;
+                                            routing.setVignette(text, checked);
+                                            settingsSheet.vignettesChanged = true;
+                                        }
+                                    }
+                                }
+                            ]
+                            onCreationCompleted: {
+                                var counties = routing.vignetteCounties();
+                                for (var i = 0; i < counties.length; ++i) {
+                                    var box = countyBox.createObject();
+                                    box.text = counties[i];
+                                    box.checked = routing.hasVignette(counties[i]);
+                                    countyList.add(box);
+                                }
+                            }
                         }
                         Container {
                             layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
