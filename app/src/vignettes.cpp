@@ -55,7 +55,8 @@ int Vignettes::load(const std::string &csv)
         if (line.empty() || line[0] == '#' || semicolon == std::string::npos) continue;
 
         Section s;
-        size_t from = 0;
+        s.always = line[0] == '!';
+        size_t from = s.always ? 1 : 0;
         while (from <= semicolon) {
             size_t comma = line.find(',', from);
             if (comma == std::string::npos || comma > semicolon) comma = semicolon;
@@ -87,13 +88,14 @@ int Vignettes::load(const std::string &csv)
     return int(m_sections.size());
 }
 
-const Vignettes::Section *Vignettes::sectionAt(const Point &p) const
+const Vignettes::Section *Vignettes::sectionAt(const Point &p, bool toll) const
 {
     const double dLat = kNearM / kMetresPerLat, dLon = kNearM / kMetresPerLon;
     const Section *best = 0;
     double bestM = kNearM;
     for (size_t i = 0; i < m_sections.size(); ++i) {
         const Section &s = m_sections[i];
+        if (!toll && !s.always) continue;
         if (p.lat < s.minLat - dLat || p.lat > s.maxLat + dLat || p.lon < s.minLon - dLon || p.lon > s.maxLon + dLon) continue;
         for (size_t j = 1; j < s.line.size(); ++j) {
             const double m = metresToSegment(p, s.line[j - 1], s.line[j]);
@@ -116,17 +118,13 @@ std::vector<Vignettes::Stretch> Vignettes::uncovered(const double *lats, const d
         a.lat = lats[i - 1]; a.lon = lons[i - 1];
         b.lat = lats[i]; b.lon = lons[i];
         const double metres = metresBetween(a, b);
-        if (!toll[i] || !toll[i - 1]) {
-            close(&current, &out);
-            travelled += metres;
-            continue;
-        }
+        const bool onToll = toll[i] && toll[i - 1];
         const int parts = 1 + int(metres / kSampleM);
         for (int j = 1; j <= parts; ++j) {
             Point p;
             p.lat = a.lat + (b.lat - a.lat) * j / parts;
             p.lon = a.lon + (b.lon - a.lon) * j / parts;
-            const Section *s = sectionAt(p);
+            const Section *s = sectionAt(p, onToll);
             bool covered = true;
             if (s) {
                 covered = false;

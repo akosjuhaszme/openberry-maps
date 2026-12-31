@@ -2,8 +2,8 @@
 """Writes app/assets/vignettes/hu.csv: which county e-vignette covers which stretch of motorway.
 
 The counties and their km sections are Annex 1 of decree 45/2020. (XI. 28.) ITM
-(https://njt.jog.gov.hu/jogszabaly/2020-45-20-7Q), read on 2026-12-31. It changes about once a
-year: update COUNTIES and run this again. The geometry comes from the public Valhalla server
+(https://njt.jog.gov.hu/jogszabaly/2020-45-20-7Q.26, the version in force from 2027-01-01). It changes
+about once a year; a coming version is at the same address with the next number at the end: update COUNTIES and run this again. The geometry comes from the public Valhalla server
 (OpenStreetMap data, ODbL); the kilometres are counted along it from the decree's first section
 and match the decree's last one to about 1 km (printed at the end of each line).
 
@@ -23,7 +23,7 @@ ROADS = {
     "M1": ([(47.462, 18.965), (47.928, 17.097)], ("M1",), 2, 10.0, 172.6),
     "M2": ([(47.598, 19.129), (47.815, 19.093)], ("M2",), 2, 17.3, 999),
     "M3": ([(47.545, 19.135), (47.88, 20.83), (48.09, 22.28)], ("M3",), 2, 10.2, 999),
-    "M4": ([(47.425, 19.264), (47.185, 20.355)], ("M4",), 2, 20.5, 999),
+    "M4": ([(47.425, 19.264), (47.2607, 20.8491)], ("M4", "E 60"), 20, 20.5, 153.2),
     "M4 (Berettyóújfalu)": ([(47.52, 21.55), (47.05, 21.95)], ("E 79",), 20, 208, 242.3),
     "M5": ([(47.44, 19.13), (46.10, 19.90)], ("M5",), 2, 12.4, 999),
     "M6": ([(47.399, 18.984), (45.77, 18.61)], ("E 73",), 2, 14.1, 210.7),
@@ -36,6 +36,7 @@ ROADS = {
     "M35": ([(47.88, 21.0), (47.35, 21.60)], ("M35",), 2, 0.5, 999),
     "M43": ([(46.32, 20.05), (46.21, 20.791)], ("E 68",), 2, 0.8, 57.9),
     "M44": ([(47.05, 19.62), (46.711, 21.009)], ("M44",), 2, 0.4, 999),
+    "M49": ([(47.93, 22.10), (47.885, 22.565)], ("M49",), 2, 0, 999),
     "M60": ([(46.10, 18.63), (46.06, 18.14)], ("M60",), 2, -0.5, 999),
     "M70": ([(46.40, 16.80), (46.52, 16.50)], ("E 653",), 10, 0, 999),
     "M76": ([(46.55, 17.20), (46.72, 17.24)], ("M76",), 2, 0, 999),
@@ -47,7 +48,7 @@ ROADS = {
 # county, motorway, first and last km of its vignette (-9 / 999: the whole road). They overlap on purpose.
 COUNTIES = """\
 Bács-Kiskun;M5;52.68;139.3
-Bács-Kiskun;M44;0.39;43.95
+Bács-Kiskun;M44;0;43.95
 Baranya;M6;162.07;999
 Baranya;M60;-9;999
 Békés;M44;57.42;999
@@ -85,6 +86,7 @@ Pest;M7;-9;30
 Somogy;M7;90;190.2
 Somogy;M76;-9;999
 Szabolcs-Szatmár-Bereg;M3;203;999
+Szabolcs-Szatmár-Bereg;M49;-9;999
 Tolna;M6;74.75;172.49
 Vas;M86;-9;123.58
 Veszprém;M7;80;97.5
@@ -93,6 +95,8 @@ Zala;M70;-9;999
 Zala;M76;4.45;999"""
 RULES = [(c, m, float(a), float(b)) for c, m, a, b in (l.split(";") for l in COUNTIES.splitlines())]
 TOLERANCE_KM = 0.03
+# Toll roads OpenStreetMap doesn't know as such yet: "!" makes the app go by the geometry alone.
+NOT_TOLL_IN_OSM = ("M49",)
 
 
 def xy(p):
@@ -151,7 +155,7 @@ def simplify(points):
 def main():
     sys.setrecursionlimit(10000)
     print("# Motorway stretches of Hungary and the county e-vignettes valid there. Made by tools/vignettes/make_hu.py")
-    print("# Decree 45/2020. (XI. 28.) ITM, Annex 1; geometry (c) OpenStreetMap contributors, ODbL")
+    print("# Decree 45/2020. (XI. 28.) ITM, Annex 1, as in force from 2027-01-01; geometry (c) OpenStreetMap contributors, ODbL")
     for road, (through, names, shortest, km, last_km) in ROADS.items():
         for leg in route(through):
             shape = decode(leg["shape"])
@@ -163,7 +167,7 @@ def main():
 
                 def flush():
                     if current and len(stretch) > 1:
-                        print(",".join(current) + ";" + " ".join("%.5f %.5f" % p for p in simplify(stretch)))
+                        print(("!" if road in NOT_TOLL_IN_OSM else "") + ",".join(current) + ";" + " ".join("%.5f %.5f" % p for p in simplify(stretch)))
 
                 for i, p in enumerate(points):
                     q = points[i - 1] if i else p

@@ -1761,7 +1761,7 @@ Page {
                             visible: vignetteToggle.checked
                             Label {
                                 multiline: true
-                                text: qsTr("Tick the counties you have a vignette for. Routes leave the motorway where it ends. Based on the 2026 decree: check the borders yourself.")
+                                text: qsTr("Tick the counties you have a vignette for. Routes leave the motorway where it ends. Based on the 2027 decree: check the borders yourself.")
                                 textStyle.base: SystemDefaults.TextStyles.SmallText
                             }
                             attachedObjects: [
