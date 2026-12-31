@@ -1,0 +1,59 @@
+name: Street voice
+
+# Records the frequent Hungarian street names with the voices of the prompts
+# (tools/voice/) and commits them to the branch it ran on. Slow and 10+ MB per
+# commit: run it only when the voice, a respelling or the list changes.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [dev]
+    paths:
+      - tools/voice/street_clips.py
+      - tools/voice/spoken.cpp
+      - .github/workflows/street-voice.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: street-voice-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          pip install osmium piper-tts==1.3.0
+      - name: Names from the OpenStreetMap extract
+        run: |
+          # The list is kept in the repository; delete it to count again.
+          if [ ! -s tools/voice/names-hu.txt ]; then
+            for url in https://download.geofabrik.de/europe/hungary-latest.osm.pbf \
+                       https://download.openstreetmap.fr/extracts/europe/hungary-latest.osm.pbf; do
+              curl -sSfL --connect-timeout 20 --retry 1 -o /tmp/hu.osm.pbf "$url" && break
+            done
+            python3 tools/voice/street_names.py /tmp/hu.osm.pbf tools/voice/names-hu.txt --limit 5000
+          fi
+          cp tools/voice/names-hu.txt /tmp/names-hu
+          grep -E '^M?[0-9]+$' /tmp/names-hu > /tmp/names-en
+          c++ -Iapp/src tools/voice/spoken.cpp app/src/streetname.cpp -o /tmp/spoken
+          for l in hu en; do /tmp/spoken $l < /tmp/names-$l > /tmp/spoken-$l; done
+      - name: Record
+        run: |
+          for l in en hu; do
+            python3 tools/voice/street_clips.py $l /tmp/names-$l /tmp/spoken-$l app/assets/voice/streets-$l.pack
+          done
+      - name: Commit
+        run: |
+          git add app/assets/voice/streets-*.pack tools/voice/names-hu.txt
+          if git diff --cached --quiet; then echo unchanged; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record street names (tools/voice/street_clips.py)"
+          git push origin HEAD:${{ github.ref_name }}

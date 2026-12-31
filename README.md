@@ -83,9 +83,10 @@ Spoken turn-by-turn prompts work offline: short Hungarian and English phrases ar
 build time with [Piper](https://github.com/OHF-Voice/piper1-gpl) (free voices, see
 `THIRD_PARTY.md`) and chained on the phone. To change the wording, edit
 `tools/voice/phrases.json`; the `Voice clips` workflow regenerates `app/assets/voice/` on
-any branch except `dev`. The street to turn into is read by
-[eSpeak NG](https://github.com/espeak-ng/espeak-ng), also offline; it sounds more robotic than the
-recorded prompts and can be turned off in Settings. A self-hosted TTS server can be used instead in Settings.
+any branch except `dev`. The 5000 most frequent Hungarian street names
+(from OpenStreetMap, about 87 % of the streets) are recorded the same way by the `Street voice`
+workflow; [eSpeak NG](https://github.com/espeak-ng/espeak-ng) reads the others, also offline but
+less clearly. Street names can be turned off in Settings. A self-hosted TTS server can be used instead in Settings.
 
 ## Opening places from other apps
 

@@ -153,7 +153,7 @@ else()
 endif()
 # With the real synthesizer and the data that ships in the app.
 add_subdirectory(../third_party/espeak-ng espeak-ng)
-add_executable(streetname_tests streetname_tests.cpp ../app/src/streetname.cpp ../app/src/streetvoice.cpp)
+add_executable(streetname_tests streetname_tests.cpp ../app/src/streetclips.cpp ../app/src/streetname.cpp ../app/src/streetvoice.cpp)
 target_compile_features(streetname_tests PRIVATE cxx_std_11)
 target_include_directories(streetname_tests PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"

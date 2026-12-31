@@ -120,6 +120,7 @@ add_executable(OpenBerryMaps
     src/tls/socketconnect.cpp
     src/tls/tlsnetworkaccessmanager.cpp
     src/tls/tlsnetworkreply.cpp
+    src/streetclips.cpp
     src/streetname.cpp
     src/streetvoice.cpp
     src/voiceguide.cpp

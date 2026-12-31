@@ -15,7 +15,7 @@
     <message><source>Then</source><translation>Majd</translation></message>
     <message><source>Offline voice</source><translation>Offline hang</translation></message>
     <message><source>TTS server</source><translation>TTS-kiszolgáló</translation></message>
-    <message><source>Built-in recorded prompts, no internet needed. A computer voice reads the street names.</source><translation>Beépített, felvett hangutasítások, internet nélkül. Az utcaneveket gépi hang olvassa fel.</translation></message>
+    <message><source>Built-in recorded prompts, no internet needed. The 5000 most frequent Hungarian street names are recorded too, a computer voice reads the others.</source><translation>Beépített, felvett hangutasítások, internet nélkül. Az 5000 leggyakoribb magyar utcanév is felvétel, a többit gépi hang olvassa fel.</translation></message>
     <message><source>Read street names</source><translation>Utcanevek felolvasása</translation></message>
     <message><source>This build has no recorded voice prompts.</source><translation>Ebben a verzióban nincsenek felvett hangutasítások.</translation></message>
     <message><source>Test voice</source><translation>Hang kipróbálása</translation></message>

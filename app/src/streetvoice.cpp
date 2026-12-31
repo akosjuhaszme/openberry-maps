@@ -6,10 +6,11 @@
 
 namespace {
 
-const int kWordsPerMinute = 150;    // eSpeak NG's own 175 is hurried for a name
+const int kWordsPerMinute = 115;    // eSpeak NG's own 175 is hard to follow in a car
+const int kWordGap = 4;             // extra pause between the words, in 10 ms
 const int kPeak = 29000;            // the recorded clips peak close to full scale
 const int kMaxGain = 8;
-const int kPauseMs = 120;
+const int kPauseMs = 200;
 const int kMaxSeconds = 8;
 
 std::vector<short> *g_out = 0;
@@ -62,6 +63,7 @@ bool synthesize(const std::string &dataDir, const std::string &lang,
     if (text.empty() || rate <= 0 || !start(dataDir)) return false;
     if (espeak_SetVoiceByName(lang == "hu" ? "hu" : "en-us") != EE_OK) return false;
     espeak_SetParameter(espeakRATE, kWordsPerMinute, 0);
+    espeak_SetParameter(espeakWORDGAP, kWordGap, 0);
 
     std::vector<short> raw;
     g_out = &raw;
