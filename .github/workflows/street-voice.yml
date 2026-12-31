@@ -8,7 +8,7 @@ on:
   push:
     branches-ignore: [dev]
     paths:
-      - tools/voice/street*
+      - tools/voice/street_clips.py
       - tools/voice/spoken.cpp
       - .github/workflows/street-voice.yml
 

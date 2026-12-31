@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pick the Hungarian street names worth recording.
 
-Counts the names and numbers of the roads a car, bicycle or walker can turn
+The list in use is kept in tools/voice/names-hu.txt. Counts the names and numbers of the roads a car, bicycle or walker can turn
 into, in an OpenStreetMap extract, bigger roads counting more. Runs in CI
 (.github/workflows/street-voice.yml).
 
