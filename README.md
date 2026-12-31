@@ -60,6 +60,13 @@ downloaded in Settings. They work without internet and step in by themselves whe
 signal. Search and routing still need a connection. How the maps are made:
 `docs/adr/0002-offline-map-packs.md`.
 
+## County vignettes (Hungary)
+
+With "I only have county vignettes" on (Settings, off by default), car routes use only the motorways of the
+ticked counties and leave them where the vignette ends. The stretches come from Annex 1 of decree 45/2020.
+(XI. 28.) ITM, the geometry from OpenStreetMap (`tools/vignettes/make_hu.py`, to be run again when the decree changes).
+The app looks at the route it gets, blocks the uncovered stretches and asks again, four requests at most.
+
 ## Speed cameras
 
 While driving, guided or not, the app warns of fixed speed cameras ahead by voice and on the map. The list

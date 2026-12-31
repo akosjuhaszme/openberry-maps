@@ -11,6 +11,8 @@
 #include <vector>
 
 #include <QDate>
+#include <QDir>
+#include <QFile>
 #include <QCoreApplication>
 #include <QLocale>
 #include <QNetworkAccessManager>
@@ -25,6 +27,7 @@ namespace {
 
 // Cap route requests to keep use of the public routing service reasonable.
 const int kRoutesPerDay = 600;
+const int kMaxBlockRounds = 4;           // requests at most to find a way without a missing vignette
 const int kReplanPatienceMs = 30000;    // give up on an unanswered request after this
 const char kDefaultBaseUrl[] = "https://valhalla1.openstreetmap.de";
 const char kDefaultTransitBaseUrl[] = "https://api.transitous.org";
@@ -230,8 +233,8 @@ bool transitItinerary(const QVariantMap &itinerary, QVector<QPointF> *points,
 
 RouteClient::RouteClient(QObject *parent) :
     QObject(parent), m_nam(0), m_busy(false), m_mode("DRIVE"), m_toLat(0), m_toLon(0),
-    m_fromLat(0), m_fromLon(0), m_timeKind("now"), m_durationS(0),
-    m_usesMotorway(false), m_tripAvoidMotorways(false), m_tripId(0)
+    m_fromLat(0), m_fromLon(0), m_headingDeg(-1), m_timeKind("now"), m_durationS(0),
+    m_usesMotorway(false), m_tripAvoidMotorways(false), m_tripId(0), m_blockRounds(0), m_blocksFailed(false)
 {
     m_baseUrl = QString::fromLatin1(kDefaultBaseUrl);
     QString savedBaseUrl = QSettings().value("routing/baseUrl").toString();
@@ -310,6 +313,37 @@ bool RouteClient::setAvoid(const QString &kind, bool on)
     if (avoid(kind) == on) return false;
     QSettings().setValue("routing/avoid_" + kind, on);
     return true;
+}
+
+bool RouteClient::vignettesOnly() const
+{
+    return QSettings().value("routing/vignettesOnly", false).toBool();
+}
+
+void RouteClient::setVignettesOnly(bool on)
+{
+    QSettings().setValue("routing/vignettesOnly", on);
+}
+
+QStringList RouteClient::vignetteCounties() const
+{
+    // As written in app/assets/vignettes/hu.csv. Nógrád has no motorway, so no vignette either.
+    return QString::fromUtf8("Bács-Kiskun|Baranya|Békés|Borsod-Abaúj-Zemplén|Csongrád-Csanád|Fejér|"
+                             "Győr-Moson-Sopron|Hajdú-Bihar|Heves|Jász-Nagykun-Szolnok|Komárom-Esztergom|Pest|"
+                             "Somogy|Szabolcs-Szatmár-Bereg|Tolna|Vas|Veszprém|Zala").split('|');
+}
+
+bool RouteClient::hasVignette(const QString &county) const
+{
+    return QSettings().value("routing/vignettes").toStringList().contains(county);
+}
+
+void RouteClient::setVignette(const QString &county, bool on)
+{
+    QStringList owned = QSettings().value("routing/vignettes").toStringList();
+    owned.removeAll(county);
+    if (on) owned << county;
+    QSettings().setValue("routing/vignettes", owned);
 }
 
 QString RouteClient::summary() const
@@ -454,11 +488,61 @@ void RouteClient::clear()
 
 void RouteClient::request(double fromLat, double fromLon, bool quiet, double headingDeg)
 {
+    m_fromLat = fromLat;
+    m_fromLon = fromLon;
+    m_headingDeg = headingDeg;
+    m_blocks.clear();
+    m_blockRounds = 0;
+    m_blocksFailed = false;
+    send(quiet);
+}
+
+bool RouteClient::avoidUncovered(const QVector<QPointF> &points, const QVariantList &maneuvers, bool quiet, double *leftover)
+{
+    *leftover = 0;
+    if (m_mode != "DRIVE" || !vignettesOnly() || points.size() < 2) return false;
+    if (m_vignettes.empty()) {
+        QFile file(QDir::currentPath() + "/app/native/assets/vignettes/hu.csv");
+        if (file.open(QIODevice::ReadOnly)) {
+            const QByteArray data = file.readAll();
+            m_vignettes.load(std::string(data.constData(), data.size()));
+        }
+    }
+    const int n = points.size();
+    std::vector<double> lats(n), lons(n);
+    std::vector<char> toll(n, 0);
+    for (int i = 0; i < n; ++i) {
+        lats[i] = points.at(i).y();
+        lons[i] = points.at(i).x();
+    }
+    for (int i = 0; i < maneuvers.size(); ++i) {
+        const QVariantMap m = maneuvers.at(i).toMap();
+        if (!m.value("toll").toBool()) continue;
+        const int last = qMin(n - 1, m.value("end_shape_index").toInt());
+        for (int j = qMax(0, m.value("begin_shape_index").toInt()); j <= last; ++j) toll[j] = 1;
+    }
+    std::set<std::string> owned;
+    const QStringList counties = QSettings().value("routing/vignettes").toStringList();
+    for (int i = 0; i < counties.size(); ++i) owned.insert(counties.at(i).toUtf8().constData());
+    const std::vector<Vignettes::Stretch> stretches = m_vignettes.uncovered(&lats[0], &lons[0], &toll[0], n, owned);
+    for (size_t i = 0; i < stretches.size(); ++i) *leftover += stretches[i].metres;
+    if (stretches.empty()) return false;
+    const bool again = !m_blocksFailed && m_blockRounds < kMaxBlockRounds - 1 && Vignettes::block(stretches, &m_blocks);
+    bbportLog(QString("[route] %1 km of motorway without a vignette, %2").arg(*leftover / 1000.0, 0, 'f', 1)
+                  .arg(again ? QString("asking again with %1 blocks").arg(int(m_blocks.size())) : QString("kept")));
+    if (!again) return false;
+    ++m_blockRounds;
+    m_reply = 0;        // this answer is done with, nothing to abort
+    send(quiet);
+    return true;
+}
+
+void RouteClient::send(bool quiet)
+{
     if (!allow()) return;
     m_sinceRequest.start();
     if (m_reply) m_reply->abort();
-    m_fromLat = fromLat;
-    m_fromLon = fromLon;
+    const double fromLat = m_fromLat, fromLon = m_fromLon, headingDeg = m_headingDeg;
 
     QNetworkRequest req;
     if (m_mode == "TRANSIT") {
@@ -489,6 +573,16 @@ void RouteClient::request(double fromLat, double fromLon, bool quiet, double hea
         QVariantList locations;
         locations << origin << destination;
         body["locations"] = locations;
+        if (!m_blocks.empty() && m_mode == "DRIVE") {
+            QVariantList blocks;
+            for (size_t i = 0; i < m_blocks.size(); ++i) {
+                QVariantMap p;
+                p["lat"] = m_blocks[i].lat;
+                p["lon"] = m_blocks[i].lon;
+                blocks << p;
+            }
+            body["exclude_locations"] = blocks;
+        }
         body["costing"] = m_mode == "WALK" ? "pedestrian" :
                           (m_mode == "BICYCLE" ? "bicycle" : "auto");
         if (m_mode == "DRIVE") {
@@ -579,6 +673,14 @@ void RouteClient::onReply()
     if (status != 200 || trip.isEmpty()) {
         bbportLog(QString("[route] HTTP %1, Valhalla trip missing (%2: %3)")
                       .arg(status).arg(int(r->error())).arg(r->errorString()));
+        if (status >= 400 && status < 500 && status != 429 && !m_blocks.empty()) {
+            // No way around the blocked motorways: better the plain route than none.
+            m_blocks.clear();
+            m_blocksFailed = true;
+            m_reply = 0;
+            send(quiet);
+            return;
+        }
         if (quiet) {
             emit replanFailed();
         } else {
@@ -597,10 +699,12 @@ void RouteClient::onReply()
         return;
     }
     QVariantMap leg = legs.first().toMap();
-    m_shape = m_mode == "DRIVE" ? leg.value("shape").toByteArray() : QByteArray();
     QVector<QPointF> pts = polyline::decode(leg.value("shape").toByteArray(), 6);
     QVector<RouteStep> steps;
     QVariantList maneuvers = leg.value("maneuvers").toList();
+    double noVignetteM = 0;
+    if (avoidUncovered(pts, maneuvers, quiet, &noVignetteM)) return;
+    m_shape = m_mode == "DRIVE" ? leg.value("shape").toByteArray() : QByteArray();
     for (int i = 0; i < maneuvers.size(); ++i) {
         QVariantMap maneuver = maneuvers.at(i).toMap();
         RouteStep step;
@@ -675,6 +779,7 @@ void RouteClient::onReply()
     m_limits.clear();       // they belong to the old geometry
     emit routeChanged();
     requestLimits();
+    if (noVignetteM > 0 && !quiet) emit error(tr("This route uses a motorway you have no county vignette for."));
 }
 
 void RouteClient::requestLimits()

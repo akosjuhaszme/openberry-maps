@@ -183,3 +183,12 @@ target_include_directories(speedcameras_tests PRIVATE
 )
 target_compile_definitions(speedcameras_tests PRIVATE OBM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
 add_test(NAME speedcameras_tests COMMAND speedcameras_tests)
+
+add_executable(vignettes_tests vignettes_tests.cpp ../app/src/vignettes.cpp)
+target_compile_features(vignettes_tests PRIVATE cxx_std_11)
+target_include_directories(vignettes_tests PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/doctest"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../app/src"
+)
+target_compile_definitions(vignettes_tests PRIVATE OBM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
+add_test(NAME vignettes_tests COMMAND vignettes_tests)
