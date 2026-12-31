@@ -95,7 +95,7 @@ void Navigator::start()
     m_offRoute.reset();
     if (m_detourTrip != m_route->tripId()) {    // not for End and Start on the same trip
         m_detourTrip = m_route->tripId();
-        m_detours.newTrip();
+        m_detours.newTrip(m_clock.elapsed() / 1000.0);
     }
     m_leftRoute = false;
     m_avoidPending = false;

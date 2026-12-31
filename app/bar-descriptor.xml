@@ -11,10 +11,10 @@
        <asset path="arm/o.le-v7/OpenBerryMaps.so" entry="true" type="Qnx/Elf">OpenBerryMaps.so</asset>
     </configuration>
     <name>OpenBerry Maps</name>
-    <versionNumber>0.1.14</versionNumber>
+    <versionNumber>0.1.15</versionNumber>
     <!-- Without this the packager silently drops entryPoint and invoke-target. -->
     <platformVersion>10.3.0</platformVersion>
-    <buildId>47</buildId>
+    <buildId>48</buildId>
     <description>Maps and turn-by-turn navigation on open services, with OpenStreetMap data. Country maps downloadable for offline use; search and routing need internet. Fork of BerryMaps. Alpha version. Requires a rooted phone with Development Mode.</description>
     <author>OpenBerry Maps</author>
     <!-- No cascadesTheme: the app has always run with the phone's own theme (the old

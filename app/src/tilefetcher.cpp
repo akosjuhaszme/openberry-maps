@@ -299,13 +299,20 @@ bool openConn(Conn &c, QString *error)
     SocketConnect::Error connectError = SocketConnect::Failed;
     c.net.fd = SocketConnect::open(c.host.constData(), "443", kConnectTimeoutMs, fetcherStopping, c.owner, &connectError);
     if (c.net.fd < 0) { *error = QString("connect: ") + SocketConnect::errorText(connectError); return false; }
+    const qint64 tcpMs = t.elapsed();
     int ret;
     mbedtls_ssl_session_reset(&c.ssl);
     mbedtls_ssl_set_bio(&c.ssl, &c.net, mbedtls_net_send, mbedtls_net_recv, mbedtls_net_recv_timeout);
     if (c.haveSaved) mbedtls_ssl_set_session(&c.ssl, &c.saved);
     while ((ret = mbedtls_ssl_handshake(&c.ssl)) != 0) {
         if (ret == MBEDTLS_ERR_SSL_WANT_READ || ret == MBEDTLS_ERR_SSL_WANT_WRITE || ret == MBEDTLS_ERR_SSL_TIMEOUT) {
-            if (c.owner->stopping() || t.elapsed() > kHandshakeTimeoutMs) { *error = "handshake timeout"; mbedtls_net_free(&c.net); mbedtls_net_init(&c.net); return false; }
+            if (c.owner->stopping() || t.elapsed() > kHandshakeTimeoutMs) {
+                // Whether the server answered at all tells a dead mobile connection from a TLS fault.
+                *error = QString("handshake timeout (TCP in %1 ms, %2)").arg(tcpMs)
+                             .arg(c.ssl.MBEDTLS_PRIVATE(state) <= MBEDTLS_SSL_SERVER_HELLO ? "no answer" : "answer incomplete");
+                mbedtls_net_free(&c.net); mbedtls_net_init(&c.net);
+                return false;
+            }
             continue;
         }
         *error = "handshake: " + mbedErr(ret);
