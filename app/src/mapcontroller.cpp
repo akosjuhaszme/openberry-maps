@@ -775,6 +775,22 @@ void MapController::onStoreStatus(const QString &text)
     emit statusChanged();
 }
 
+QString MapController::recentLog() const
+{
+    QFile file(QDir::homePath() + "/openberrymaps.log");
+    if (!file.open(QIODevice::ReadOnly)) return QString();
+    const qint64 kTail = 64 * 1024;
+    const bool cut = file.size() > kTail;
+    if (cut) file.seek(file.size() - kTail);
+    QStringList lines = QString::fromUtf8(file.readAll()).split('\n', QString::SkipEmptyParts);
+    if (cut && !lines.isEmpty()) lines.removeFirst(); // half a line
+    QStringList out;
+    for (int i = lines.size() - 1; i >= 0; --i)
+        // The start and end of every connection would push out everything else.
+        if (!lines.at(i).contains("[BBport:tls] +") && !lines.at(i).contains("[BBport:tls] -")) out << lines.at(i);
+    return out.join("\n");
+}
+
 QString MapController::version() const
 {
     return bb::ApplicationInfo().version();

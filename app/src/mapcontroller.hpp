@@ -70,6 +70,8 @@ public:
     QString locationStatus() const;
     bool loading() const { return m_loading; }
     QString version() const;
+    // The end of the log for a feedback e-mail, newest line first.
+    Q_INVOKABLE QString recentLog() const;
     QString styleMode() const { return m_styleMode; }
     void setStyleMode(const QString &mode);
     bool contributeData() const;

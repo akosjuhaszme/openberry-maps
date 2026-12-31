@@ -2023,6 +2023,12 @@ Page {
             }
         },
         Sheet {
+            id: feedbackSheet
+            FeedbackPage {
+                onClosed: feedbackSheet.close()
+            }
+        },
+        Sheet {
             id: infoSheet
             onClosed: keyPan.focusMap()
             Page {
@@ -2042,6 +2048,10 @@ Page {
                         Label {
                             text: "OpenBerry Maps " + map.version
                             textStyle.base: SystemDefaults.TextStyles.TitleText
+                        }
+                        Button {
+                            text: qsTr("Send feedback")
+                            onClicked: feedbackSheet.open()
                         }
                         Header { title: qsTr("Gestures") }
                         Label {

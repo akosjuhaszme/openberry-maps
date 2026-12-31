@@ -294,4 +294,28 @@
     <message><source>No connection, trying again…</source><translation>Nessuna connessione, nuovo tentativo…</translation></message>
     <message><source>The downloaded map is damaged. Please download it again.</source><translation>La mappa scaricata è danneggiata. Scaricala di nuovo.</translation></message>
 </context>
+<context>
+    <name>FeedbackPage</name>
+    <message><source>Send feedback</source><translation>Invia un commento</translation></message>
+    <message><source>Close</source><translation>Chiudi</translation></message>
+    <message><source>Found a fault, or have an idea? Write an e-mail. English or Hungarian is fine. You see the whole message before you send it.</source><translation>Hai trovato un errore o hai un'idea? Scrivi un'e-mail in inglese o in ungherese. Vedi tutto il messaggio prima di inviarlo.</translation></message>
+    <message><source>Already filled in: %1</source><translation>Già compilato: %1</translation></message>
+    <message><source>Add the app's log</source><translation>Aggiungi il registro dell'app</translation></message>
+    <message><source>The log shows what the app did. It helps when something went wrong. Links, names in quotes and the places of map tiles in it are hidden.</source><translation>Il registro mostra cosa ha fatto l'app e aiuta in caso di errori. I link, i nomi tra virgolette e le posizioni dei riquadri della mappa sono nascosti.</translation></message>
+    <message><source>Write e-mail</source><translation>Scrivi e-mail</translation></message>
+    <message><source>No e-mail on this phone? Scan this code with another device to open the form on GitHub. It needs a GitHub account, and what you write there is public.</source><translation>Nessuna e-mail su questo telefono? Scansiona il codice con un altro dispositivo per aprire il modulo su GitHub. Serve un account GitHub e ciò che scrivi è pubblico.</translation></message>
+</context>
+<context>
+    <name>Feedback</name>
+    <message><source>What happened, or what would you like?</source><translation>Che cosa è successo, o che cosa vorresti?</translation></message>
+    <message><source>What did you do just before, and what did you expect?</source><translation>Che cosa hai fatto subito prima e che cosa ti aspettavi?</translation></message>
+    <message><source>Log, newest line first. Delete anything you do not want to send:</source><translation>Registro, dalla riga più recente. Elimina ciò che non vuoi inviare:</translation></message>
+    <message><source>feedback</source><translation>commento</translation></message>
+    <message><source>The e-mail composer did not open.</source><translation>L'editor e-mail non si è aperto.</translation></message>
+    <message><source>The e-mail composer did not open (error %1). Use the code below instead.</source><translation>L'editor e-mail non si è aperto (errore %1). Usa il codice qui sotto.</translation></message>
+</context>
+<context>
+    <name>main</name>
+    <message><source>Send feedback</source><translation>Invia un commento</translation></message>
+</context>
 </TS>

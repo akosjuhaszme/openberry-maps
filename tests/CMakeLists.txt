@@ -192,3 +192,7 @@ target_include_directories(vignettes_tests PRIVATE
 )
 target_compile_definitions(vignettes_tests PRIVATE OBM_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/..")
 add_test(NAME vignettes_tests COMMAND vignettes_tests)
+
+add_executable(logscrub_tests test_logscrub.cpp ../app/src/LogScrub.cpp)
+target_compile_features(logscrub_tests PRIVATE cxx_std_11)
+add_test(NAME logscrub_tests COMMAND logscrub_tests)
