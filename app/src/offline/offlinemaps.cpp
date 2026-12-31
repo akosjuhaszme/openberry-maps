@@ -155,7 +155,7 @@ QString OfflineMaps::stamp() const
 bool OfflineMaps::partial() const
 {
     return canDownload() && QSettings().value(QString("offline/%1/part").arg(m_country)).toString() == offer()->sha
-            && QFileInfo(partPath()).size() > 0;
+            && QFileInfo(partPath()).size() * 100 >= offer()->size;     // less than 1%: as good as nothing
 }
 
 int OfflineMaps::percent() const { return offer() ? int(m_done * 100 / offer()->size) : 0; }
