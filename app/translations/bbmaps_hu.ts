@@ -138,7 +138,7 @@
     <message><source>Avoid ferries</source><translation>Kompok elkerülése</translation></message>
     <message><source>Avoid unpaved roads</source><translation>Burkolatlan utak elkerülése</translation></message>
     <message><source>I only have county vignettes (Hungary)</source><translation>Csak megyei matricám van</translation></message>
-    <message><source>Tick the counties you have a vignette for. Routes leave the motorway where it ends. Based on the 2026 decree: check the borders yourself.</source><translation>Jelöld be, melyik megyére van matricád. Az útvonal ott hagyja el az autópályát, ahol véget ér. A 2026-ban érvényes rendelet alapján készült: a határokat magad is ellenőrizd.</translation></message>
+    <message><source>Tick the counties you have a vignette for. Routes leave the motorway where it ends. Based on the 2027 decree: check the borders yourself.</source><translation>Jelöld be, melyik megyére van matricád. Az útvonal ott hagyja el az autópályát, ahol véget ér. A 2027-ben érvényes rendelet alapján készült: a határokat magad is ellenőrizd.</translation></message>
     <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>A magyar autópályákhoz e-matrica kell: ha el akarod kerülni őket, kapcsold be az Autópályák elkerülése opciót.</translation></message>
     <message><source>Speed limit warning sound</source><translation>Figyelmeztető hang sebességtúllépéskor</translation></message>
     <message><source>Speed camera warning</source><translation>Traffipax-jelzés</translation></message>

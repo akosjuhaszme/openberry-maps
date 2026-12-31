@@ -22,7 +22,8 @@ public:
     // Most points the public Valhalla server takes as exclude_locations.
     enum { kMaxBlocks = 50 };
 
-    // Lines of "county,county;lat lon lat lon ..." (tools/vignettes/make_hu.py). Returns the number of stretches.
+    // Lines of "county,county;lat lon lat lon ..." (tools/vignettes/make_hu.py); "!" in
+    // front: a toll road even where the server doesn't say so. Returns the number of stretches.
     int load(const std::string &csv);
     bool empty() const { return m_sections.empty(); }
 
@@ -38,12 +39,13 @@ public:
 private:
     struct Section
     {
+        bool always;        // "!" in the file
         std::vector<std::string> counties;
         std::vector<Point> line;
         double minLat, maxLat, minLon, maxLon;
     };
 
-    const Section *sectionAt(const Point &p) const;
+    const Section *sectionAt(const Point &p, bool toll) const;
 
     std::vector<Section> m_sections;
 };

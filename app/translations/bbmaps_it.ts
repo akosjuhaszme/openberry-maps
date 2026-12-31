@@ -133,7 +133,7 @@
     <message><source>Avoid ferries</source><translation>Evita traghetti</translation></message>
     <message><source>Avoid unpaved roads</source><translation>Evita strade sterrate</translation></message>
     <message><source>I only have county vignettes (Hungary)</source><translation>Ho solo vignette di contea (Ungheria)</translation></message>
-    <message><source>Tick the counties you have a vignette for. Routes leave the motorway where it ends. Based on the 2026 decree: check the borders yourself.</source><translation>Seleziona le contee per cui hai la vignetta. I percorsi lasciano l'autostrada dove finisce. Basato sul decreto del 2026: verifica tu stesso i confini.</translation></message>
+    <message><source>Tick the counties you have a vignette for. Routes leave the motorway where it ends. Based on the 2027 decree: check the borders yourself.</source><translation>Seleziona le contee per cui hai la vignetta. I percorsi lasciano l'autostrada dove finisce. Basato sul decreto del 2027: verifica tu stesso i confini.</translation></message>
     <message><source>Hungarian motorways need an e-vignette: to skip them, turn on Avoid motorways.</source><translation>Le autostrade ungheresi richiedono la vignetta elettronica: per evitarle attiva Evita autostrade.</translation></message>
     <message><source>Speed limit warning sound</source><translation>Avviso sonoro limite di velocità</translation></message>
     <message><source>Speed camera warning</source><translation>Avviso autovelox</translation></message>

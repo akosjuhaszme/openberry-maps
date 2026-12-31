@@ -120,3 +120,12 @@ TEST_CASE("the bundled list")
     owned.insert("Heves");
     CHECK(v.uncovered(lats, lons, toll, 2, owned).empty());
 }
+
+TEST_CASE("\"!\": a new toll road the server does not know as one yet")
+{
+    Vignettes v;
+    REQUIRE(v.load("Pest;47.0 19.0 47.0 19.2656\n!Vas;47.1 19.0 47.1 19.2656\n") == 2);
+    CHECK(check(v, Route(47.0, 18.9, 19.95, 0), "").empty());
+    REQUIRE(check(v, Route(47.1, 18.9, 19.95, 0), "Pest").size() == 1);
+    CHECK(check(v, Route(47.1, 18.9, 19.95, 0), "Vas").empty());
+}
