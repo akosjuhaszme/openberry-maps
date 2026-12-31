@@ -278,6 +278,7 @@
     <message><source>Downloading: %1% of %2</source><translation>Letöltés: %1%, összesen %2</translation></message>
     <message><source>No map downloaded yet.</source><translation>Még nincs letöltött térkép.</translation></message>
     <message><source>Loading the list of maps…</source><translation>A térképek listájának betöltése…</translation></message>
+    <message><source>%1 of %2 is downloaded. Tap Continue for the rest.</source><translation>%1 letöltve ennyiből: %2. A többihez koppints a Folytatás gombra.</translation></message>
     <message><source>This map is not on the phone.</source><translation>Ez a térkép nincs a telefonon.</translation></message>
     <message><source>This map is on the phone.</source><translation>Ez a térkép a telefonon van.</translation></message>
     <message><source>Map of %1 on the phone. A newer one is available (%2).</source><translation>A telefonon lévő térkép dátuma: %1. Van újabb (%2).</translation></message>
