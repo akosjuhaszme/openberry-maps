@@ -32,7 +32,7 @@ jobs:
           pip install osmium piper-tts==1.3.0
       - name: Names from the OpenStreetMap extract
         run: |
-          curl -sSfL -o /tmp/hu.osm.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
+          curl -sSfL --retry 8 --retry-delay 15 --retry-all-errors -o /tmp/hu.osm.pbf https://download.geofabrik.de/europe/hungary-latest.osm.pbf
           python3 tools/voice/street_names.py /tmp/hu.osm.pbf /tmp/names-hu --limit 5000
           grep -E '^M?[0-9]+$' /tmp/names-hu > /tmp/names-en
           c++ -Iapp/src tools/voice/spoken.cpp app/src/streetname.cpp -o /tmp/spoken
