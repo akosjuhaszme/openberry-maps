@@ -3,3 +3,4 @@
 # Binary speech data and vendored source, kept byte for byte.
 app/assets/espeak-ng-data/** -text
 third_party/espeak-ng/src/** -text
+app/assets/voice/*.pack binary

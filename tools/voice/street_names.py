@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pick the Hungarian street names worth recording (tools/voice/streets-hu.txt).
+"""Pick the Hungarian street names worth recording.
 
 Counts the names and numbers of the roads a car, bicycle or walker can turn
 into, in an OpenStreetMap extract, bigger roads counting more. Runs in CI
@@ -28,7 +28,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pbf")
     ap.add_argument("out")
-    ap.add_argument("--limit", type=int, default=3000)
+    ap.add_argument("--limit", type=int, default=5000)
     args = ap.parse_args()
 
     names, numbers = collections.Counter(), collections.Counter()
