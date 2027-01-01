@@ -29,9 +29,6 @@
     <message><source>About</source><translation>Névjegy</translation></message>
     <message><source>Settings</source><translation>Beállítások</translation></message>
     <message><source>Send debug log</source><translation>Hibanapló küldése</translation></message>
-    <message><source>Support the project</source><translation>A projekt támogatása</translation></message>
-    <message><source>OpenBerry Maps is free and open source. If it is useful to you, you can support its development on Ko-fi:</source><translation>Az OpenBerry Maps ingyenes és nyílt forráskódú. Ha hasznosnak találod, a Ko-fi oldalon támogathatod a fejlesztését:</translation></message>
-    <message><source>Or scan the code with another phone:</source><translation>Vagy olvasd be a kódot egy másik telefonnal:</translation></message>
     <message><source>North up</source><translation>Északra</translation></message>
     <message><source>Heading up</source><translation>Menetirány</translation></message>
     <message><source>Search</source><translation>Keresés</translation></message>
@@ -98,7 +95,6 @@
     <message><source>Check yourself whether you need a vignette or have to pay a toll, and whether speed camera warnings are allowed where you drive. Fines, tolls and other costs are yours.</source><translation>Ellenőrizze saját maga, hogy kell-e matrica vagy útdíj, és hogy ahol vezet, ott megengedett-e a sebességmérő kamerákra figyelmeztetés. A bírság, az útdíj és minden más költség Önt terheli.</translation></message>
     <message><source>Don't rely on the app in an emergency or where a mistake could put anyone in danger. The online services it uses belong to others and can stop at any time.</source><translation>Ne hagyatkozzon az alkalmazásra vészhelyzetben, vagy ahol egy hiba bárkit veszélybe sodorhat. Az alkalmazás által használt online szolgáltatások másokéi, és bármikor leállhatnak.</translation></message>
     <message><source>OpenBerry Maps is free, open source, alpha software, provided as is, without any warranty. You use it at your own risk. As far as the law allows, its developers and contributors are not liable for any damage, loss, injury, fine or cost arising from its use.</source><translation>Az OpenBerry Maps ingyenes, nyílt forráskódú, alfa állapotú szoftver, amelyet jelen állapotában, mindenféle garancia nélkül adunk. Mindenki saját felelősségére használja. A jogszabályok által megengedett mértékig a fejlesztők és a közreműködők nem felelnek a használatából eredő semmilyen kárért, veszteségért, sérülésért, bírságért vagy költségért.</translation></message>
-    <message><source>Legal notice</source><translation>Jogi nyilatkozat</translation></message>
     <message><source>Before you start</source><translation>Mielőtt elindul</translation></message>
     <message><source>I understand and accept</source><translation>Megértettem és elfogadom</translation></message>
     <message><source>Transitous sources</source><translation>Transitous-adatforrások</translation></message>
@@ -118,12 +114,6 @@
     <message><source>Saved as Home</source><translation>Otthonként mentve</translation></message>
     <message><source>Saved as Work</source><translation>Munkahelyként mentve</translation></message>
     <message><source>Favorite name</source><translation>Kedvenc neve</translation></message>
-    <message><source>Gestures</source><translation>Gesztusok</translation></message>
-    <message><source>Drag to move the map; flick to scroll.\nPinch or double-tap to zoom in.\nPress and hold to look up an address.\nDirections on a place card plans a route; Start begins guidance.\nDuring guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.\nTap to show or hide the bottom bar.</source><translation>Húzza a térképet a mozgatáshoz, pöccintsen a görgetéshez.\nCsippentéssel vagy dupla koppintással nagyíthat.\nCím kereséséhez tartsa nyomva a térképet.\nA hely adatlapján az Útvonalterv útvonalat tervez; az Indítás elindítja a navigációt.\nNavigáció közben a hangutasítások némíthatók, a következő manőver pedig az Aktív keretben is megjelenik.\nKoppintson az alsó sáv megjelenítéséhez vagy elrejtéséhez.</translation></message>
-    <message><source>Keyboard</source><translation>Billentyűzet</translation></message>
-    <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions\nSlide a finger over the keys  move the map</source><translation>S  keresés\nI  nagyítás\nO  kicsinyítés\nM  saját helyzet\nEnter (kereséskor)  első találat\n1-5 (a találati listában, a szövegmezőn kívül)  találat kiválasztása\nN  navigáció indítása; navigáció közben saját helyzet követése\nE  navigáció befejezése\nR  útvonal újratervezése\nV  hang be/ki\nH  menetirány felül / észak felül\nSzóköz  útvonal lépései\nUjj végighúzása a billentyűkön  térkép mozgatása</translation></message>
-    <message><source>Data</source><translation>Adatok</translation></message>
-    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Térkép: %1.\nKeresés és címadatok: Photon és OpenStreetMap. Útvonalak: Valhalla; tömegközlekedés: Transitous.</translation></message>
     <message><source>Report map error</source><translation>Térképhiba jelentése</translation></message>
     <message><source>Report a map error</source><translation>Térképhiba jelentése</translation></message>
     <message><source>Describe what is wrong here, e.g. one-way street, no entry, wrong name. The note is public on OpenStreetMap.</source><translation>Írja le, mi a hiba itt, pl. egyirányú utca, behajtani tilos, rossz név. A megjegyzés nyilvános az OpenStreetMapen.</translation></message>
@@ -304,27 +294,103 @@
     <message><source>The downloaded map is damaged. Please download it again.</source><translation>A letöltött térkép sérült. Töltse le újra.</translation></message>
 </context>
 <context>
-    <name>FeedbackPage</name>
-    <message><source>Send feedback</source><translation>Visszajelzés küldése</translation></message>
-    <message><source>Close</source><translation>Bezárás</translation></message>
-    <message><source>Found a fault, or have an idea? Write an e-mail. English or Hungarian is fine. You see the whole message before you send it.</source><translation>Hibát talált, vagy van egy ötlete? Írjon e-mailt, akár magyarul. Küldés előtt a teljes levelet látja.</translation></message>
-    <message><source>Already filled in: %1</source><translation>Előre kitöltve: %1</translation></message>
-    <message><source>Add the app's log</source><translation>Az alkalmazás naplójának csatolása</translation></message>
-    <message><source>The log shows what the app did. It helps when something went wrong. Links, names in quotes and the places of map tiles in it are hidden.</source><translation>A napló megmutatja, mit csinált az alkalmazás. Hiba esetén segít. A linkeket, az idézőjelben álló neveket és a térképcsempék helyét kitakarjuk benne.</translation></message>
-    <message><source>Write e-mail</source><translation>E-mail írása</translation></message>
-    <message><source>No e-mail on this phone? Scan this code with another device to open the form on GitHub. It needs a GitHub account, and what you write there is public.</source><translation>Nincs e-mail ezen a telefonon? Olvassa be ezt a kódot egy másik eszközzel, és megnyílik az űrlap a GitHubon. GitHub-fiók kell hozzá, és amit oda ír, az nyilvános.</translation></message>
-</context>
-<context>
     <name>Feedback</name>
     <message><source>What happened, or what would you like?</source><translation>Mi történt, vagy mit szeretne?</translation></message>
     <message><source>What did you do just before, and what did you expect?</source><translation>Mit csinált közvetlenül előtte, és mit várt?</translation></message>
     <message><source>Log, newest line first. Delete anything you do not want to send:</source><translation>Napló, a legújabb sorral kezdve. Törölje, amit nem szeretne elküldeni:</translation></message>
-    <message><source>feedback</source><translation>visszajelzés</translation></message>
     <message><source>The e-mail composer did not open.</source><translation>Nem nyílt meg a levélíró.</translation></message>
     <message><source>The e-mail composer did not open (error %1). Use the code below instead.</source><translation>Nem nyílt meg a levélíró (hiba: %1). Használja helyette a lenti kódot.</translation></message>
 </context>
 <context>
     <name>main</name>
     <message><source>Send feedback</source><translation>Visszajelzés küldése</translation></message>
+</context>
+<context>
+    <name>AboutPage</name>
+    <message><source>About</source><translation>Névjegy</translation></message>
+    <message><source>Close</source><translation>Bezárás</translation></message>
+    <message><source>Help</source><translation>Súgó</translation></message>
+    <message><source>Changelog</source><translation>Újdonságok</translation></message>
+    <message><source>Version %1</source><translation>%1 verzió</translation></message>
+    <message><source>Maps and navigation on open services</source><translation>Térkép és navigáció nyílt szolgáltatásokkal</translation></message>
+    <message><source>Maps and turn-by-turn navigation for BlackBerry 10, without an account. A fork of BerryMaps by Damiano Lampisti.</source><translation>Térkép és lépésről lépésre navigáció BlackBerry 10-re, fiók nélkül. Damiano Lampisti BerryMaps alkalmazásából készült.</translation></message>
+    <message><source>Data</source><translation>Adatok</translation></message>
+    <message><source>Map: %1.
+Search and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Térkép: %1.
+Keresés és címadatok: Photon és OpenStreetMap. Útvonalak: Valhalla; tömegközlekedés: Transitous.</translation></message>
+    <message><source>Public transport data:</source><translation>Tömegközlekedési adatok:</translation></message>
+    <message><source>Transitous sources</source><translation>Transitous-adatforrások</translation></message>
+    <message><source>Legal notice</source><translation>Jogi nyilatkozat</translation></message>
+    <message><source>Licence</source><translation>Licenc</translation></message>
+    <message><source>Free software under the GNU GPL, version 3.</source><translation>Szabad szoftver a GNU GPL 3-as verziója alatt.</translation></message>
+    <message><source>Bug report / feedback</source><translation>Hibajelentés / visszajelzés</translation></message>
+    <message><source>Source code on GitHub</source><translation>Forráskód a GitHubon</translation></message>
+    <message><source>Support the project</source><translation>A projekt támogatása</translation></message>
+    <message><source>If OpenBerry Maps is useful to you, you can support its development on Ko-fi. Scan the code with another phone or open the link.</source><translation>Ha hasznos Önnek az OpenBerry Maps, a fejlesztését a Ko-fin támogathatja. Olvassa be a kódot egy másik telefonnal, vagy nyissa meg a linket.</translation></message>
+    <message><source>Open Ko-fi</source><translation>Ko-fi megnyitása</translation></message>
+    <message><source>Gestures</source><translation>Gesztusok</translation></message>
+    <message><source>Drag to move the map; flick to scroll.
+Pinch or double-tap to zoom in.
+Press and hold to look up an address.
+Directions on a place card plans a route; Start begins guidance.
+During guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.
+Tap to show or hide the bottom bar.</source><translation>Húzza a térképet a mozgatáshoz, pöccintsen a görgetéshez.
+Csippentéssel vagy dupla koppintással nagyíthat.
+Cím kereséséhez tartsa nyomva a térképet.
+A hely adatlapján az Útvonalterv útvonalat tervez; az Indítás elindítja a navigációt.
+Navigáció közben a hangutasítások némíthatók, a következő manőver pedig az Aktív keretben is megjelenik.
+Koppintson az alsó sáv megjelenítéséhez vagy elrejtéséhez.</translation></message>
+    <message><source>Keyboard</source><translation>Billentyűzet</translation></message>
+    <message><source>S  search
+I  zoom in
+O  zoom out
+M  my location
+Enter (in search)  first result
+1-5 (search list, outside the text field)  pick a result
+N  start guidance; while guiding, follow my position
+E  end guidance
+R  recalculate the route
+V  voice on/off
+H  heading up / north up
+Space  list of directions
+Slide a finger over the keys  move the map</source><translation>S  keresés
+I  nagyítás
+O  kicsinyítés
+M  saját helyzet
+Enter (kereséskor)  első találat
+1-5 (a találati listában, a szövegmezőn kívül)  találat kiválasztása
+N  navigáció indítása; navigáció közben saját helyzet követése
+E  navigáció befejezése
+R  útvonal újratervezése
+V  hang be/ki
+H  menetirány felül / észak felül
+Szóköz  útvonal lépései
+Ujj végighúzása a billentyűkön  térkép mozgatása</translation></message>
+    <message><source>Maps without internet</source><translation>Térkép internet nélkül</translation></message>
+    <message><source>Settings: download the map of a country. It steps in by itself where there is no signal. Search and routes still need a connection.</source><translation>Beállítások: töltse le egy ország térképét. Ahol nincs térerő, magától ez jelenik meg. A kereséshez és az útvonalhoz továbbra is kell internet.</translation></message>
+    <message><source>Places from other apps</source><translation>Helyek más alkalmazásokból</translation></message>
+    <message><source>Share an address or a map link and choose OpenBerry Maps. From Contacts and Calendar, copy the address, then open the search here.</source><translation>Osszon meg egy címet vagy térképlinket, és válassza az OpenBerry Mapset. A Névjegyekből és a Naptárból másolja ki a címet, majd nyissa meg itt a keresést.</translation></message>
+</context>
+<context>
+    <name>FeedbackPage</name>
+    <message><source>Bug report / feedback</source><translation>Hibajelentés / visszajelzés</translation></message>
+    <message><source>Close</source><translation>Bezárás</translation></message>
+    <message><source>How it works</source><translation>Hogyan működik?</translation></message>
+    <message><source>This opens an e-mail to %1. You see the whole message before you send it. English or Hungarian is fine.</source><translation>E-mailt nyit meg a %1 címre. Küldés előtt a teljes levelet látja. Magyarul is írhat.</translation></message>
+    <message><source>Details</source><translation>Részletek</translation></message>
+    <message><source>Category</source><translation>Kategória</translation></message>
+    <message><source>Bug report</source><translation>Hibajelentés</translation></message>
+    <message><source>Idea</source><translation>Ötlet</translation></message>
+    <message><source>Question</source><translation>Kérdés</translation></message>
+    <message><source>Short subject</source><translation>Rövid tárgy</translation></message>
+    <message><source>What happened? What did you do just before, and what did you expect?</source><translation>Mi történt? Mit csinált közvetlenül előtte, és mit várt?</translation></message>
+    <message><source>Describe it in a few sentences</source><translation>Írja le pár mondatban</translation></message>
+    <message><source>Added by itself: %1</source><translation>Magától bekerül: %1</translation></message>
+    <message><source>Technical options</source><translation>Technikai beállítások</translation></message>
+    <message><source>Add the app's log</source><translation>Az alkalmazás naplójának csatolása</translation></message>
+    <message><source>The log shows what the app did. It helps when something went wrong. Links, names in quotes and the places of map tiles in it are hidden.</source><translation>A napló megmutatja, mit csinált az alkalmazás. Hiba esetén segít. A linkeket, az idézőjelben álló neveket és a térképcsempék helyét kitakarjuk benne.</translation></message>
+    <message><source>Open the e-mail</source><translation>E-mail megnyitása</translation></message>
+    <message><source>No e-mail on this phone?</source><translation>Nincs e-mail ezen a telefonon?</translation></message>
+    <message><source>Scan this code with another device to open the form on GitHub. It needs a GitHub account, and what you write there is public.</source><translation>Olvassa be ezt a kódot egy másik eszközzel, és megnyílik az űrlap a GitHubon. GitHub-fiók kell hozzá, és amit oda ír, az nyilvános.</translation></message>
 </context>
 </TS>

@@ -2031,87 +2031,11 @@ Page {
         Sheet {
             id: infoSheet
             onClosed: keyPan.focusMap()
-            Page {
-                titleBar: TitleBar {
-                    title: qsTr("About")
-                    dismissAction: ActionItem {
-                        title: qsTr("Close")
-                        onTriggered: infoSheet.close()
-                    }
-                }
-                ScrollView {
-                    Container {
-                        leftPadding: ui.du(2)
-                        rightPadding: ui.du(2)
-                        topPadding: ui.du(2)
-                        bottomPadding: ui.du(2)
-                        Label {
-                            text: "OpenBerry Maps " + map.version
-                            textStyle.base: SystemDefaults.TextStyles.TitleText
-                        }
-                        Button {
-                            text: qsTr("Send feedback")
-                            onClicked: feedbackSheet.open()
-                        }
-                        Header { title: qsTr("Gestures") }
-                        Label {
-                            multiline: true
-                            text: qsTr("Drag to move the map; flick to scroll.\nPinch or double-tap to zoom in.\nPress and hold to look up an address.\nDirections on a place card plans a route; Start begins guidance.\nDuring guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.\nTap to show or hide the bottom bar.")
-                        }
-                        Header { title: qsTr("Keyboard") }
-                        Label {
-                            multiline: true
-                            text: qsTr("S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions\nSlide a finger over the keys  move the map")
-                        }
-                        Header {
-                            title: qsTr("Support the project")
-                            visible: page.supportUrl != ""
-                        }
-                        Label {
-                            visible: page.supportUrl != ""
-                            multiline: true
-                            text: qsTr("OpenBerry Maps is free and open source. If it is useful to you, you can support its development on Ko-fi:")
-                        }
-                        Label {
-                            visible: page.supportUrl != ""
-                            text: page.supportUrl
-                            content.flags: TextContentFlag.ActiveText
-                            textStyle.color: Color.create("#1a73e8")
-                        }
-                        Label {
-                            visible: page.supportUrl != ""
-                            multiline: true
-                            text: qsTr("Or scan the code with another phone:")
-                            textStyle.base: SystemDefaults.TextStyles.SmallText
-                        }
-                        // Black on white even in the dark theme, so any phone camera reads it.
-                        ImageView {
-                            visible: page.supportUrl != ""
-                            horizontalAlignment: HorizontalAlignment.Center
-                            preferredWidth: ui.du(40)
-                            preferredHeight: ui.du(40)
-                            scalingMethod: ScalingMethod.AspectFit
-                            imageSource: page.supportUrl != "" ? map.qrCodeUrl(page.supportUrl) : ""
-                        }
-                        Header { title: qsTr("Data") }
-                        Label {
-                            multiline: true
-                            text: qsTr("Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.")
-                                .arg(map.attribution)
-                        }
-                        Label {
-                            text: "<html>" + qsTr("Public transport data:") + " " +
-                                  "<a href=\"https://transitous.org/sources/\">" + qsTr("Transitous sources") + "</a></html>"
-                            textFormat: TextFormat.Html
-                            content.flags: TextContentFlag.ActiveText
-                        }
-                        Header { title: qsTr("Legal notice") }
-                        Label {
-                            multiline: true
-                            text: page.legalText
-                        }
-                    }
-                }
+            AboutPage {
+                supportUrl: page.supportUrl
+                legalText: page.legalText
+                onClosed: infoSheet.close()
+                onFeedback: feedbackSheet.open()
             }
         }
     ]
