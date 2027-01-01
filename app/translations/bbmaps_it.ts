@@ -29,9 +29,6 @@
     <message><source>About</source><translation>Info</translation></message>
     <message><source>Settings</source><translation>Impostazioni</translation></message>
     <message><source>Send debug log</source><translation>Invia log di debug</translation></message>
-    <message><source>Support the project</source><translation>Sostieni il progetto</translation></message>
-    <message><source>OpenBerry Maps is free and open source. If it is useful to you, you can support its development on Ko-fi:</source><translation>OpenBerry Maps è libero e open source. Se ti è utile, puoi sostenerne lo sviluppo su Ko-fi:</translation></message>
-    <message><source>Or scan the code with another phone:</source><translation>Oppure inquadra il codice con un altro telefono:</translation></message>
     <message><source>North up</source><translation>Nord in alto</translation></message>
     <message><source>Heading up</source><translation>Direzione di marcia</translation></message>
     <message><source>Search</source><translation>Cerca</translation></message>
@@ -98,7 +95,6 @@
     <message><source>Check yourself whether you need a vignette or have to pay a toll, and whether speed camera warnings are allowed where you drive. Fines, tolls and other costs are yours.</source><translation>Verifica tu stesso se serve una vignetta o si paga un pedaggio e se gli avvisi autovelox sono consentiti dove guidi. Multe, pedaggi e altri costi sono a tuo carico.</translation></message>
     <message><source>Don't rely on the app in an emergency or where a mistake could put anyone in danger. The online services it uses belong to others and can stop at any time.</source><translation>Non fare affidamento sull'app in caso di emergenza o dove un errore potrebbe mettere in pericolo qualcuno. I servizi online che usa appartengono ad altri e possono interrompersi in qualsiasi momento.</translation></message>
     <message><source>OpenBerry Maps is free, open source, alpha software, provided as is, without any warranty. You use it at your own risk. As far as the law allows, its developers and contributors are not liable for any damage, loss, injury, fine or cost arising from its use.</source><translation>OpenBerry Maps è un software gratuito, open source, in versione alpha, fornito così com'è, senza alcuna garanzia. Lo usi a tuo rischio. Nei limiti consentiti dalla legge, gli sviluppatori e i collaboratori non rispondono di danni, perdite, lesioni, multe o costi derivanti dal suo uso.</translation></message>
-    <message><source>Legal notice</source><translation>Avviso legale</translation></message>
     <message><source>Before you start</source><translation>Prima di iniziare</translation></message>
     <message><source>I understand and accept</source><translation>Ho capito e accetto</translation></message>
     <message><source>Transitous sources</source><translation>Fonti Transitous</translation></message>
@@ -118,12 +114,6 @@
     <message><source>Saved as Home</source><translation>Salvato come Casa</translation></message>
     <message><source>Saved as Work</source><translation>Salvato come Lavoro</translation></message>
     <message><source>Favorite name</source><translation>Nome del preferito</translation></message>
-    <message><source>Gestures</source><translation>Gesti</translation></message>
-    <message><source>Drag to move the map; flick to scroll.\nPinch or double-tap to zoom in.\nPress and hold to look up an address.\nDirections on a place card plans a route; Start begins guidance.\nDuring guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.\nTap to show or hide the bottom bar.</source><translation>Trascina per spostare la mappa, lancia per scorrere.\nPizzica o tocca due volte per ingrandire.\nTieni premuto per cercare l'indirizzo di un punto.\nIndicazioni nella scheda di un luogo calcola il percorso; Avvia inizia la guida.\nDurante la guida puoi silenziare le indicazioni vocali; la prossima manovra appare anche nell'Active Frame.\nTocca per mostrare o nascondere la barra in basso.</translation></message>
-    <message><source>Keyboard</source><translation>Tastiera</translation></message>
-    <message><source>S  search\nI  zoom in\nO  zoom out\nM  my location\nEnter (in search)  first result\n1-5 (search list, outside the text field)  pick a result\nN  start guidance; while guiding, follow my position\nE  end guidance\nR  recalculate the route\nV  voice on/off\nH  heading up / north up\nSpace  list of directions\nSlide a finger over the keys  move the map</source><translation>S  cerca\nI  ingrandisci\nO  riduci\nM  la mia posizione\nInvio (nella ricerca)  primo risultato\n1-5 (elenco risultati, fuori dal campo di testo)  scegli un risultato\nN  avvia la navigazione; durante la guida segui la mia posizione\nE  termina la navigazione\nR  ricalcola il percorso\nV  voce sì/no\nH  direzione in alto / nord in alto\nSpazio  elenco delle indicazioni\nScorri un dito sui tasti  sposta la mappa</translation></message>
-    <message><source>Data</source><translation>Dati</translation></message>
-    <message><source>Map: %1.\nSearch and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Mappa: %1.\nRicerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla; trasporto pubblico: Transitous.</translation></message>
     <message><source>Live (BKK): </source><translation>Dal vivo (BKK): </translation></message>
     <message><source>Data: BKK</source><translation>Dati: BKK</translation></message>
     <message><source>Car routes</source><translation>Percorsi in auto</translation></message>
@@ -295,27 +285,103 @@
     <message><source>The downloaded map is damaged. Please download it again.</source><translation>La mappa scaricata è danneggiata. Scaricala di nuovo.</translation></message>
 </context>
 <context>
-    <name>FeedbackPage</name>
-    <message><source>Send feedback</source><translation>Invia un commento</translation></message>
-    <message><source>Close</source><translation>Chiudi</translation></message>
-    <message><source>Found a fault, or have an idea? Write an e-mail. English or Hungarian is fine. You see the whole message before you send it.</source><translation>Hai trovato un errore o hai un'idea? Scrivi un'e-mail in inglese o in ungherese. Vedi tutto il messaggio prima di inviarlo.</translation></message>
-    <message><source>Already filled in: %1</source><translation>Già compilato: %1</translation></message>
-    <message><source>Add the app's log</source><translation>Aggiungi il registro dell'app</translation></message>
-    <message><source>The log shows what the app did. It helps when something went wrong. Links, names in quotes and the places of map tiles in it are hidden.</source><translation>Il registro mostra cosa ha fatto l'app e aiuta in caso di errori. I link, i nomi tra virgolette e le posizioni dei riquadri della mappa sono nascosti.</translation></message>
-    <message><source>Write e-mail</source><translation>Scrivi e-mail</translation></message>
-    <message><source>No e-mail on this phone? Scan this code with another device to open the form on GitHub. It needs a GitHub account, and what you write there is public.</source><translation>Nessuna e-mail su questo telefono? Scansiona il codice con un altro dispositivo per aprire il modulo su GitHub. Serve un account GitHub e ciò che scrivi è pubblico.</translation></message>
-</context>
-<context>
     <name>Feedback</name>
     <message><source>What happened, or what would you like?</source><translation>Che cosa è successo, o che cosa vorresti?</translation></message>
     <message><source>What did you do just before, and what did you expect?</source><translation>Che cosa hai fatto subito prima e che cosa ti aspettavi?</translation></message>
     <message><source>Log, newest line first. Delete anything you do not want to send:</source><translation>Registro, dalla riga più recente. Elimina ciò che non vuoi inviare:</translation></message>
-    <message><source>feedback</source><translation>commento</translation></message>
     <message><source>The e-mail composer did not open.</source><translation>L'editor e-mail non si è aperto.</translation></message>
     <message><source>The e-mail composer did not open (error %1). Use the code below instead.</source><translation>L'editor e-mail non si è aperto (errore %1). Usa il codice qui sotto.</translation></message>
 </context>
 <context>
     <name>main</name>
     <message><source>Send feedback</source><translation>Invia un commento</translation></message>
+</context>
+<context>
+    <name>AboutPage</name>
+    <message><source>About</source><translation>Info</translation></message>
+    <message><source>Close</source><translation>Chiudi</translation></message>
+    <message><source>Help</source><translation>Aiuto</translation></message>
+    <message><source>Changelog</source><translation>Novità</translation></message>
+    <message><source>Version %1</source><translation>Versione %1</translation></message>
+    <message><source>Maps and navigation on open services</source><translation>Mappe e navigazione con servizi aperti</translation></message>
+    <message><source>Maps and turn-by-turn navigation for BlackBerry 10, without an account. A fork of BerryMaps by Damiano Lampisti.</source><translation>Mappe e navigazione passo passo per BlackBerry 10, senza account. Derivata da BerryMaps di Damiano Lampisti.</translation></message>
+    <message><source>Data</source><translation>Dati</translation></message>
+    <message><source>Map: %1.
+Search and address data: Photon and OpenStreetMap. Routes: Valhalla; public transport: Transitous.</source><translation>Mappa: %1.
+Ricerca e indirizzi: Photon e OpenStreetMap. Percorsi: Valhalla; trasporto pubblico: Transitous.</translation></message>
+    <message><source>Public transport data:</source><translation>Dati sul trasporto pubblico:</translation></message>
+    <message><source>Transitous sources</source><translation>Fonti Transitous</translation></message>
+    <message><source>Legal notice</source><translation>Avviso legale</translation></message>
+    <message><source>Licence</source><translation>Licenza</translation></message>
+    <message><source>Free software under the GNU GPL, version 3.</source><translation>Software libero con licenza GNU GPL, versione 3.</translation></message>
+    <message><source>Bug report / feedback</source><translation>Segnala un errore / commenta</translation></message>
+    <message><source>Source code on GitHub</source><translation>Codice sorgente su GitHub</translation></message>
+    <message><source>Support the project</source><translation>Sostieni il progetto</translation></message>
+    <message><source>If OpenBerry Maps is useful to you, you can support its development on Ko-fi. Scan the code with another phone or open the link.</source><translation>Se OpenBerry Maps ti è utile, puoi sostenerne lo sviluppo su Ko-fi. Scansiona il codice con un altro telefono o apri il link.</translation></message>
+    <message><source>Open Ko-fi</source><translation>Apri Ko-fi</translation></message>
+    <message><source>Gestures</source><translation>Gesti</translation></message>
+    <message><source>Drag to move the map; flick to scroll.
+Pinch or double-tap to zoom in.
+Press and hold to look up an address.
+Directions on a place card plans a route; Start begins guidance.
+During guidance, voice prompts can be muted, and the next manoeuvre also appears in the Active Frame.
+Tap to show or hide the bottom bar.</source><translation>Trascina per spostare la mappa, lancia per scorrere.
+Pizzica o tocca due volte per ingrandire.
+Tieni premuto per cercare l'indirizzo di un punto.
+Indicazioni nella scheda di un luogo calcola il percorso; Avvia inizia la guida.
+Durante la guida puoi silenziare le indicazioni vocali; la prossima manovra appare anche nell'Active Frame.
+Tocca per mostrare o nascondere la barra in basso.</translation></message>
+    <message><source>Keyboard</source><translation>Tastiera</translation></message>
+    <message><source>S  search
+I  zoom in
+O  zoom out
+M  my location
+Enter (in search)  first result
+1-5 (search list, outside the text field)  pick a result
+N  start guidance; while guiding, follow my position
+E  end guidance
+R  recalculate the route
+V  voice on/off
+H  heading up / north up
+Space  list of directions
+Slide a finger over the keys  move the map</source><translation>S  cerca
+I  ingrandisci
+O  riduci
+M  la mia posizione
+Invio (nella ricerca)  primo risultato
+1-5 (elenco risultati, fuori dal campo di testo)  scegli un risultato
+N  avvia la navigazione; durante la guida segui la mia posizione
+E  termina la navigazione
+R  ricalcola il percorso
+V  voce sì/no
+H  direzione in alto / nord in alto
+Spazio  elenco delle indicazioni
+Scorri un dito sui tasti  sposta la mappa</translation></message>
+    <message><source>Maps without internet</source><translation>Mappe senza internet</translation></message>
+    <message><source>Settings: download the map of a country. It steps in by itself where there is no signal. Search and routes still need a connection.</source><translation>Impostazioni: scarica la mappa di un paese. Entra in funzione da sola dove non c'è segnale. Ricerca e percorsi richiedono comunque la connessione.</translation></message>
+    <message><source>Places from other apps</source><translation>Luoghi da altre app</translation></message>
+    <message><source>Share an address or a map link and choose OpenBerry Maps. From Contacts and Calendar, copy the address, then open the search here.</source><translation>Condividi un indirizzo o un link di mappa e scegli OpenBerry Maps. Da Contatti e Calendario copia l'indirizzo, poi apri qui la ricerca.</translation></message>
+</context>
+<context>
+    <name>FeedbackPage</name>
+    <message><source>Bug report / feedback</source><translation>Segnala un errore / commenta</translation></message>
+    <message><source>Close</source><translation>Chiudi</translation></message>
+    <message><source>How it works</source><translation>Come funziona</translation></message>
+    <message><source>This opens an e-mail to %1. You see the whole message before you send it. English or Hungarian is fine.</source><translation>Apre un'e-mail per %1. Vedi tutto il messaggio prima di inviarlo. Scrivi in inglese o in ungherese.</translation></message>
+    <message><source>Details</source><translation>Dettagli</translation></message>
+    <message><source>Category</source><translation>Categoria</translation></message>
+    <message><source>Bug report</source><translation>Segnalazione di errore</translation></message>
+    <message><source>Idea</source><translation>Idea</translation></message>
+    <message><source>Question</source><translation>Domanda</translation></message>
+    <message><source>Short subject</source><translation>Oggetto breve</translation></message>
+    <message><source>What happened? What did you do just before, and what did you expect?</source><translation>Cosa è successo? Cosa hai fatto subito prima e cosa ti aspettavi?</translation></message>
+    <message><source>Describe it in a few sentences</source><translation>Descrivilo in poche frasi</translation></message>
+    <message><source>Added by itself: %1</source><translation>Aggiunto da solo: %1</translation></message>
+    <message><source>Technical options</source><translation>Opzioni tecniche</translation></message>
+    <message><source>Add the app's log</source><translation>Aggiungi il registro dell'app</translation></message>
+    <message><source>The log shows what the app did. It helps when something went wrong. Links, names in quotes and the places of map tiles in it are hidden.</source><translation>Il registro mostra cosa ha fatto l'app e aiuta in caso di errori. I link, i nomi tra virgolette e le posizioni dei riquadri della mappa sono nascosti.</translation></message>
+    <message><source>Open the e-mail</source><translation>Apri l'e-mail</translation></message>
+    <message><source>No e-mail on this phone?</source><translation>Nessuna e-mail su questo telefono?</translation></message>
+    <message><source>Scan this code with another device to open the form on GitHub. It needs a GitHub account, and what you write there is public.</source><translation>Scansiona il codice con un altro dispositivo per aprire il modulo su GitHub. Serve un account GitHub e ciò che scrivi è pubblico.</translation></message>
 </context>
 </TS>

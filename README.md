@@ -142,4 +142,4 @@ The app's log is written to
 
 ## Feedback
 
-Swipe down from the top > *About* > *Send feedback* opens the phone's mail composer with the app and phone version filled in. The app's log goes in only if you tick it, with names and links hidden, and nothing is sent until you press Send. You can also use the [form on GitHub](https://github.com/akosjuhaszme/openberry-maps/issues/new/choose).
+Swipe down from the top > *About* > *Bug report / feedback* is a short form that opens the phone's mail composer with your text and the app and phone version filled in. The app's log goes in only if you tick it, with names and links hidden, and nothing is sent until you press Send. You can also use the [form on GitHub](https://github.com/akosjuhaszme/openberry-maps/issues/new/choose).
